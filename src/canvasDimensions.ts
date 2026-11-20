@@ -38,6 +38,14 @@ export function getCanonicalDimensions(
       baseWidth = 1200;
       baseHeight = 630;
       break;
+    case 'x-post':
+      baseWidth = 1600;
+      baseHeight = 900;
+      break;
+    case 'product-hunt':
+      baseWidth = 1270;
+      baseHeight = 760;
+      break;
     case '16-9':
       baseWidth = 1920;
       baseHeight = 1080;
@@ -66,6 +74,14 @@ export function getCanonicalDimensions(
       baseWidth = 1280;
       baseHeight = 720;
       break;
+    case 'app-store-iphone':
+      baseWidth = 1320;
+      baseHeight = 2868;
+      break;
+    case 'app-store-ipad':
+      baseWidth = 2064;
+      baseHeight = 2752;
+      break;
     default:
       baseWidth = 1200;
       baseHeight = 630;
@@ -75,17 +91,22 @@ export function getCanonicalDimensions(
   if (scale === 1) {
     return { width: baseWidth, height: baseHeight };
   } else if (scale === 2) {
-    if (aspectId === '16-9' || aspectId === 'youtube') return { width: 2560, height: 1440 }; // 2K QHD
+    if (aspectId === '16-9' || aspectId === 'youtube' || aspectId === 'x-post') return { width: 2560, height: 1440 }; // 2K QHD
+    if (aspectId === 'app-store-iphone') return { width: 1767, height: 3840 };
+    if (aspectId === 'app-store-ipad') return { width: 2880, height: 3840 };
     return { width: baseWidth * 2, height: baseHeight * 2 };
   } else {
     // 4K Ultra HD resolution
     if (aspectId === 'og') return { width: 3840, height: 2016 };
-    if (aspectId === '16-9' || aspectId === 'youtube') return { width: 3840, height: 2160 };
+    if (aspectId === '16-9' || aspectId === 'youtube' || aspectId === 'x-post') return { width: 3840, height: 2160 };
+    if (aspectId === 'product-hunt') return { width: 3840, height: 2298 };
     if (aspectId === '4-3') return { width: 3200, height: 2400 };
     if (aspectId === '1-1') return { width: 3840, height: 3840 };
     if (aspectId === 'ig-post') return { width: 3072, height: 3840 };
     if (aspectId === 'ig-story') return { width: 2160, height: 3840 };
     if (aspectId === 'linkedin') return { width: 3840, height: 2006 };
+    if (aspectId === 'app-store-iphone') return { width: 1767, height: 3840 };
+    if (aspectId === 'app-store-ipad') return { width: 2880, height: 3840 };
     return { width: baseWidth * 3, height: baseHeight * 3 };
   }
 }

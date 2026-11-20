@@ -6,10 +6,12 @@ import { textBoxIssue, textHorizontalExtent } from '../text/geometry';
 import { validateText } from '../text/document';
 import { artworkFontCSS, createArtworkPreparationStats, prepareArtworkImages, stableArtworkLayout } from './prepareArtworkExport';
 import { validateComposition, secondaryRequired, boxOutsideCanvas } from '../composition/document';
+import { adaptCuratedLayoutToCanvas } from '../templates/collection/responsive';
 
 export interface MockupExportTarget {
   width: number; height: number; outputWidth: number; outputHeight: number;
   format: 'png' | 'webp' | 'jpeg'; id?: string; label?: string;
+  adaptTemplate?: boolean;
 }
 const noop = () => {};
 
@@ -46,23 +48,41 @@ export async function prepareMockupExport(input: MockupArtworkProps, requested: 
   const dispose = () => { if (!disposed) { disposed = true; flushSync(() => root.unmount()); host.remove(); } };
   const metrics = { resources: createArtworkPreparationStats(), preparationMs: 0, targets: targets.map(target => ({ id: target.id, width: target.width, height: target.height, outputWidth: target.outputWidth, outputHeight: target.outputHeight, layoutMs: 0, rasterMs: 0 })) };
   const preparationStart = performance.now();
+  const targetPropsList = targets.map(target => {
+    if (!target.adaptTemplate || !props.compositionDocument?.templateId) return props;
+    const adapted = adaptCuratedLayoutToCanvas({
+      templateContext: props.templateContext,
+      compositionDocument: props.compositionDocument,
+      textDocument: props.textDocument,
+      targetSize: { width: target.width, height: target.height },
+    });
+    if (!adapted.adapted) return props;
+    return {
+      ...props,
+      compositionDocument: adapted.compositionDocument,
+      textDocument: adapted.textDocument,
+    };
+  });
   try {
-    flushSync(() => root.render(<>{targets.map((target, index) => <div key={index} data-export-target={index} style={{ position: 'relative', width: target.width, height: target.height }}>
-      <MockupArtwork {...props} preview={false} canvasRef={null} canvasLogicalSize={{ width: target.width, height: target.height }}
-        effectivePaddingX={Math.min(props.padding, Math.max(0, (target.width - 120) / 2))}
-        effectivePaddingY={Math.min(props.padding, Math.max(0, (target.height - 120) / 2))} handleNaturalSceneSize={noop} />
-    </div>)}</>));
+    flushSync(() => root.render(<>{targets.map((target, index) => {
+      const targetProps = targetPropsList[index];
+      return <div key={index} data-export-target={index} style={{ position: 'relative', width: target.width, height: target.height }}>
+        <MockupArtwork {...targetProps} preview={false} canvasRef={null} canvasLogicalSize={{ width: target.width, height: target.height }}
+          effectivePaddingX={Math.min(targetProps.padding, Math.max(0, (target.width - 120) / 2))}
+          effectivePaddingY={Math.min(targetProps.padding, Math.max(0, (target.height - 120) / 2))} handleNaturalSceneSize={noop} />
+      </div>;
+    })}</>));
     await prepareArtworkImages(host, resolveBlob, metrics.resources);
     const fontEmbedCSS = await artworkFontCSS(host, undefined, metrics.resources);
     metrics.preparationMs = performance.now() - preparationStart;
     const artworks = [...host.querySelectorAll<HTMLElement>('[data-export-target] > [data-canvas-root]')];
     const issues: string[] = [];
     for (let index = 0; index < targets.length; index++) {
-      const start = performance.now(), target = targets[index], artwork = artworks[index];
+      const start = performance.now(), target = targets[index], artwork = artworks[index], targetProps = targetPropsList[index];
       await stableArtworkLayout(artwork);
-      for (let layerIndex = 0; layerIndex < props.textDocument.layers.length; layerIndex++) {
-        const layer = props.textDocument.layers[layerIndex];
-        if (props.compositionDocument?.hiddenIds.includes(layer.id)) continue;
+      for (let layerIndex = 0; layerIndex < targetProps.textDocument.layers.length; layerIndex++) {
+        const layer = targetProps.textDocument.layers[layerIndex];
+        if (targetProps.compositionDocument?.hiddenIds.includes(layer.id)) continue;
         let issue = '';
         try { validateText(layer); } catch (error) { issue = (error as Error).message; }
         if (!issue && layer.content.trim()) {

@@ -1,0 +1,595 @@
+import type { CompositionDocument, GraphicObject, ObjectFrame, ShapeObject } from '../../composition/types';
+import type { CanvasTextDocument, CanvasTextLayer } from '../../text/types';
+import type { TemplateContext } from '../types';
+import { validateText } from '../../text/document';
+import { getCuratedTemplateEntry } from './apply';
+
+export interface TargetCanvasSize {
+  width: number;
+  height: number;
+}
+
+export interface AdaptiveCuratedInput {
+  templateContext?: TemplateContext | null;
+  compositionDocument?: CompositionDocument | null;
+  textDocument: CanvasTextDocument;
+  targetSize: TargetCanvasSize;
+}
+
+export interface AdaptiveCuratedResult {
+  compositionDocument: CompositionDocument | null;
+  textDocument: CanvasTextDocument;
+  adapted: boolean;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+function scaleLetterSpacing(letterSpacing: number | undefined, scale: number): number | undefined {
+  if (letterSpacing === undefined || !Number.isFinite(letterSpacing)) return letterSpacing;
+  return clamp(Math.round(letterSpacing * scale * 100) / 100, -40, 40);
+}
+
+function clampFrameInside(frame: ObjectFrame, allowBleed = false): ObjectFrame {
+  const widthRatio = clamp(frame.widthRatio, 0.01, allowBleed ? 3 : 1);
+  const heightRatio = clamp(frame.heightRatio, 0.001, allowBleed ? 3 : 1);
+  if (allowBleed) {
+    return { ...frame, widthRatio, heightRatio };
+  }
+  const halfW = widthRatio / 2;
+  const halfH = heightRatio / 2;
+  return {
+    ...frame,
+    widthRatio,
+    heightRatio,
+    centerX: clamp(frame.centerX, halfW, 1 - halfW),
+    centerY: clamp(frame.centerY, halfH, 1 - halfH),
+  };
+}
+
+function safeTextLayer(
+  base: CanvasTextLayer,
+  patch: Partial<CanvasTextLayer>,
+  target: TargetCanvasSize
+): CanvasTextLayer {
+  const minWidthRatio = Math.min(0.92, Math.max(0.08, 68 / Math.max(1, target.width)));
+  const widthRatio = clamp(patch.widthRatio ?? base.widthRatio, minWidthRatio, 0.94);
+  const halfW = widthRatio / 2;
+  const centerX = clamp(patch.centerX ?? base.centerX, halfW + 0.02, 1 - halfW - 0.02);
+  const centerY = clamp(patch.centerY ?? base.centerY, 0.035, 0.965);
+  const fontSize = clamp(Math.round(patch.fontSize ?? base.fontSize), 10, 240);
+  const next: CanvasTextLayer = {
+    ...base,
+    ...patch,
+    centerX,
+    centerY,
+    widthRatio,
+    fontSize,
+  };
+  return validateText(next);
+}
+
+function estimateLineCount(content: string, widthPx: number, fontSize: number): number {
+  const lines = content.split('\n');
+  const charsPerLine = Math.max(4, Math.floor(widthPx / Math.max(6, fontSize * 0.56)));
+  let total = 0;
+  for (const line of lines) {
+    total += Math.max(1, Math.ceil(Math.max(1, line.trim().length) / charsPerLine));
+  }
+  return total;
+}
+
+function fitFontToBox(
+  content: string,
+  desiredFontSize: number,
+  widthPx: number,
+  maxHeightPx: number,
+  lineHeight = 1.15
+): number {
+  let size = clamp(Math.round(desiredFontSize), 10, 220);
+  while (size > 11) {
+    const lines = estimateLineCount(content, widthPx, size);
+    const estHeight = lines * size * lineHeight;
+    if (estHeight <= maxHeightPx) break;
+    size = Math.max(11, Math.floor(size * 0.92));
+  }
+  return size;
+}
+
+function adaptButtonObject(
+  button: Extract<GraphicObject, { kind: 'button' }>,
+  bpButton: Extract<GraphicObject, { kind: 'button' }> | undefined,
+  frame: ObjectFrame,
+  fontScale: number,
+  target: TargetCanvasSize
+): Extract<GraphicObject, { kind: 'button' }> {
+  const safeFrame = clampFrameInside(frame, false);
+  const boxW = Math.max(72, safeFrame.widthRatio * target.width);
+  const boxH = Math.max(28, safeFrame.heightRatio * target.height);
+  const baseFont = bpButton?.fontSize ?? button.fontSize;
+  const basePad = bpButton?.padding ?? button.padding;
+  const baseRadius = bpButton?.radius ?? button.radius;
+  let padding = clamp(Math.round(basePad * fontScale), 4, Math.max(4, Math.floor(boxH * 0.22)));
+  const maxFontByHeight = Math.max(10, Math.floor((boxH - padding * 2 - 4) / 1.35));
+  const charCount = Math.max(1, button.text.trim().length);
+  const maxFontByWidth = Math.max(10, Math.floor((boxW - padding * 2 - 8) / (charCount * 0.65)));
+  const fontSize = clamp(Math.round(baseFont * fontScale), 10, Math.min(maxFontByHeight, maxFontByWidth));
+  if (fontSize * 1.35 + padding * 2 > boxH - 2) {
+    padding = Math.max(2, Math.floor((boxH - fontSize * 1.35 - 2) / 2));
+  }
+  const radius = clamp(Math.round(baseRadius * fontScale), 4, 999);
+  return {
+    ...button,
+    frame: safeFrame,
+    fontSize,
+    padding,
+    radius,
+    referenceSize: { width: Math.round(boxW), height: Math.round(boxH) },
+  };
+}
+
+function adaptDecorationsForReflow(
+  decorations: readonly ShapeObject[],
+  mode: 'portrait' | 'square' | 'landscape'
+): ShapeObject[] {
+  return decorations.map(node => {
+    const f = node.frame;
+    const isLeftSidePanel =
+      node.shape === 'rect' &&
+      f.heightRatio >= 0.85 &&
+      f.widthRatio <= 0.6 &&
+      f.centerX - f.widthRatio / 2 <= 0.05;
+    const isRightSidePanel =
+      node.shape === 'rect' &&
+      f.heightRatio >= 0.85 &&
+      f.widthRatio <= 0.6 &&
+      f.centerX + f.widthRatio / 2 >= 0.95;
+    const isHorizontalRule =
+      (node.shape === 'line' || (node.shape === 'rect' && f.heightRatio <= 0.01)) && f.widthRatio >= 0.5;
+
+    if (mode === 'portrait' || mode === 'square') {
+      if (isLeftSidePanel) {
+        return {
+          ...node,
+          frame: { centerX: 0.5, centerY: 0.21, widthRatio: 1, heightRatio: 0.42, rotation: 0 },
+        };
+      }
+      if (isRightSidePanel) {
+        return {
+          ...node,
+          frame: { centerX: 0.5, centerY: 0.72, widthRatio: 1, heightRatio: 0.56, rotation: 0 },
+        };
+      }
+      if (isHorizontalRule) {
+        const isTopRule = f.centerY < 0.35;
+        return {
+          ...node,
+          frame: {
+            centerX: 0.5,
+            centerY: isTopRule ? 0.095 : 0.915,
+            widthRatio: 0.86,
+            heightRatio: f.heightRatio,
+            rotation: 0,
+          },
+        };
+      }
+      if (node.shape === 'rect' && f.widthRatio >= 0.4 && f.heightRatio >= 0.35) {
+        // Accent backdrop block (e.g. Cover Story burgundy panel) stays behind the media area.
+        return {
+          ...node,
+          frame: { centerX: 0.54, centerY: 0.68, widthRatio: 0.92, heightRatio: 0.52, rotation: 0 },
+        };
+      }
+      return { ...node, frame: { ...f } };
+    }
+
+    // Landscape reflow from a portrait blueprint
+    if (node.shape === 'rect' && f.widthRatio >= 0.4 && f.heightRatio >= 0.35) {
+      return {
+        ...node,
+        frame: { centerX: 0.75, centerY: 0.52, widthRatio: 0.52, heightRatio: 0.96, rotation: 0 },
+      };
+    }
+    if (isHorizontalRule) {
+      return {
+        ...node,
+        frame: { centerX: 0.24, centerY: 0.145, widthRatio: 0.38, heightRatio: f.heightRatio, rotation: 0 },
+      };
+    }
+    return { ...node, frame: { ...f } };
+  });
+}
+
+function buildRoleMap(templateContext?: TemplateContext | null): Map<string, string> {
+  const byId = new Map<string, string>();
+  const roles = templateContext?.textRoles;
+  if (!roles) return byId;
+  for (const [role, id] of Object.entries(roles)) {
+    if (typeof id === 'string' && id) byId.set(id, role);
+  }
+  return byId;
+}
+
+/**
+ * Adapts a curated template's composition & text layers cleanly to any target canvas aspect ratio
+ * (X 1600×900, Product Hunt 1270×760, X Square 1080×1080, Instagram 1080×1350, Story 1080×1920,
+ * App Store iPhone 1320×2868, App Store iPad 2064×2752, or Custom W×H) while preserving all user
+ * edits (copy, colors, fonts, screenshots, hidden layers, and custom annotations).
+ */
+export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): AdaptiveCuratedResult {
+  const { templateContext, compositionDocument: doc, textDocument, targetSize } = input;
+  const templateId = doc?.templateId || templateContext?.id;
+  const entry = getCuratedTemplateEntry(templateId);
+  if (!entry || !doc || targetSize.width <= 0 || targetSize.height <= 0) {
+    return { compositionDocument: doc ?? null, textDocument, adapted: false };
+  }
+
+  const bp = entry.blueprint;
+  const sw = bp.canvas.width;
+  const sh = bp.canvas.height;
+  const tw = targetSize.width;
+  const th = targetSize.height;
+  const srcRatio = sw / sh;
+  const dstRatio = tw / th;
+  const ratioDelta = dstRatio / srcRatio;
+
+  const roleById = buildRoleMap(templateContext);
+  const bpTextByRole = new Map<string, typeof bp.text[number]['layer']>(
+    bp.text.map(item => [String(item.role), item.layer])
+  );
+  const hasSecondary = doc.detailVisible && !doc.hiddenIds.includes('secondary');
+
+  // 1. Same orientation / moderate aspect shift: crisp proportional scaling from canonical blueprint
+  if (ratioDelta >= 0.72 && ratioDelta <= 1.38) {
+    const scale = Math.min(tw / sw, th / sh);
+    const layers = textDocument.layers.map(layer => {
+      const role = roleById.get(layer.id);
+      const bpLayer = role ? bpTextByRole.get(role) : undefined;
+      if (!bpLayer) {
+        // User-added custom text layer: scale safely without clipping
+        const scaledSize = fitFontToBox(
+          layer.content,
+          layer.fontSize * Math.min(1, scale),
+          layer.widthRatio * tw,
+          th * 0.25,
+          layer.lineHeight ?? 1.2
+        );
+        return safeTextLayer(layer, { fontSize: scaledSize, letterSpacing: scaleLetterSpacing(layer.letterSpacing, scale) }, targetSize);
+      }
+      const targetWidthPx = bpLayer.widthRatio * tw;
+      const estimatedOrigHeight = estimateLineCount(bpLayer.content, bpLayer.widthRatio * sw, bpLayer.fontSize) * bpLayer.fontSize * (bpLayer.lineHeight ?? 1.2);
+      const maxHeightPx = Math.max(estimatedOrigHeight * (th / sh) * 1.15, bpLayer.fontSize * scale * 1.35);
+      const nextFontSize = fitFontToBox(
+        layer.content,
+        bpLayer.fontSize * scale,
+        targetWidthPx,
+        maxHeightPx,
+        layer.lineHeight ?? bpLayer.lineHeight ?? 1.2
+      );
+      const fontRatio = bpLayer.fontSize > 0 ? nextFontSize / bpLayer.fontSize : scale;
+      return safeTextLayer(
+        layer,
+        {
+          centerX: bpLayer.centerX,
+          centerY: bpLayer.centerY,
+          widthRatio: bpLayer.widthRatio,
+          fontSize: nextFontSize,
+          align: bpLayer.align,
+          lineHeight: bpLayer.lineHeight,
+          letterSpacing: scaleLetterSpacing(bpLayer.letterSpacing, fontRatio),
+        },
+        targetSize
+      );
+    });
+
+    const objects = doc.objects.map(node => {
+      if (node.kind === 'button' && bp.cta && node.id === bp.cta.id) {
+        return adaptButtonObject(node, bp.cta, bp.cta.frame, scale, targetSize);
+      }
+      if (node.id === 'brand-mark' && entry.brandMark) {
+        const sizePx = Math.max(18, Math.round(entry.brandMark.frame.widthRatio * sw * scale));
+        return {
+          ...node,
+          frame: clampFrameInside({
+            ...entry.brandMark.frame,
+            widthRatio: sizePx / tw,
+            heightRatio: sizePx / th,
+          }),
+        };
+      }
+      return node;
+    });
+
+    const decorations = doc.decorations.map(node => {
+      const bpDec = bp.decorations.find(d => d.id === node.id);
+      return bpDec ? { ...node, frame: structuredClone(bpDec.frame) } : node;
+    });
+
+    return {
+      adapted: true,
+      textDocument: { ...textDocument, layers },
+      compositionDocument: {
+        ...doc,
+        placements: structuredClone(bp.placements),
+        ...(bp.singlePlacement ? { singlePlacement: structuredClone(bp.singlePlacement) } : {}),
+        objects,
+        decorations,
+      },
+    };
+  }
+
+  // 2. Cross-orientation semantic reflow: Portrait, Square, or Wide Landscape
+  const mode: 'portrait' | 'square' | 'landscape' =
+    dstRatio < 0.88 ? 'portrait' : dstRatio > 1.25 ? 'landscape' : 'square';
+
+  const hasCta = doc.objects.some(o => o.kind === 'button' && !o.hidden && !doc.hiddenIds.includes(o.id));
+  const hasBrandMark = doc.objects.some(o => o.id === 'brand-mark' && !o.hidden && !doc.hiddenIds.includes(o.id));
+  const isBeforeAfter = Boolean(templateContext?.textRoles?.['after-heading']);
+
+  const marginX = mode === 'landscape' ? 0.05 : 0.07;
+  const contentW = mode === 'landscape' ? 0.39 : 1 - marginX * 2;
+
+  const layers = textDocument.layers.map(layer => {
+    const role = roleById.get(layer.id);
+    const bpLayer = role ? bpTextByRole.get(role) : undefined;
+    const origFontSize = bpLayer?.fontSize ?? layer.fontSize;
+    const origSpacing = bpLayer?.letterSpacing ?? layer.letterSpacing;
+
+    if (mode === 'portrait' || mode === 'square') {
+      const isPortrait = mode === 'portrait';
+      const headerY = isPortrait ? 0.05 : 0.058;
+      const brandLeftX = hasBrandMark ? marginX + 0.045 : marginX;
+      const headlineW = isBeforeAfter ? 0.41 : contentW;
+
+      switch (role) {
+        case 'brand': {
+          const fs = clamp(Math.round(tw * 0.028), 16, 42);
+          return safeTextLayer(layer, {
+            centerX: brandLeftX + 0.22,
+            centerY: headerY,
+            widthRatio: 0.44,
+            fontSize: fs,
+            align: 'left',
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        case 'eyebrow':
+        case 'badge': {
+          const fs = clamp(Math.round(tw * 0.015), 11, 24);
+          return safeTextLayer(layer, {
+            centerX: 1 - marginX - 0.22,
+            centerY: role === 'badge' && bpTextByRole.has('eyebrow') ? headerY + 0.035 : headerY,
+            widthRatio: 0.44,
+            fontSize: fs,
+            align: 'right',
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        case 'headline': {
+          const maxH = th * (isPortrait ? 0.14 : 0.145);
+          const desired = tw * (isBeforeAfter ? 0.085 : isPortrait ? 0.076 : 0.068);
+          const fs = fitFontToBox(layer.content, desired, headlineW * tw, maxH, Math.min(layer.lineHeight ?? 1.06, 1.08));
+          return safeTextLayer(layer, {
+            centerX: isBeforeAfter ? marginX + headlineW / 2 : 0.5,
+            centerY: isPortrait ? 0.165 : 0.175,
+            widthRatio: headlineW,
+            fontSize: fs,
+            align: isBeforeAfter ? 'left' : 'left',
+            lineHeight: Math.min(layer.lineHeight ?? 1.06, 1.08),
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        case 'after-heading': {
+          const maxH = th * 0.13;
+          const fs = fitFontToBox(layer.content, tw * 0.085, headlineW * tw, maxH, 1.04);
+          return safeTextLayer(layer, {
+            centerX: 1 - marginX - headlineW / 2,
+            centerY: isPortrait ? 0.165 : 0.175,
+            widthRatio: headlineW,
+            fontSize: fs,
+            align: 'left',
+            lineHeight: 1.04,
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        case 'description': {
+          const descW = isBeforeAfter ? 0.41 : contentW;
+          const desired = tw * (isPortrait ? 0.027 : 0.025);
+          const fs = fitFontToBox(layer.content, desired, descW * tw, th * 0.08, layer.lineHeight ?? 1.3);
+          return safeTextLayer(layer, {
+            centerX: isBeforeAfter ? marginX + descW / 2 : 0.5,
+            centerY: isPortrait ? (hasCta ? 0.275 : 0.30) : (hasCta ? 0.295 : 0.32),
+            widthRatio: descW,
+            fontSize: fs,
+            align: 'left',
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        case 'after-caption': {
+          const fs = fitFontToBox(layer.content, tw * 0.024, 0.41 * tw, th * 0.06, 1.25);
+          return safeTextLayer(layer, {
+            centerX: 1 - marginX - 0.205,
+            centerY: isPortrait ? 0.30 : 0.32,
+            widthRatio: 0.41,
+            fontSize: fs,
+            align: 'left',
+          }, targetSize);
+        }
+        case 'before-label': {
+          const fs = clamp(Math.round(tw * 0.014), 11, 22);
+          return safeTextLayer(layer, { centerX: marginX + 0.2, centerY: 0.41, widthRatio: 0.4, fontSize: fs, align: 'left' }, targetSize);
+        }
+        case 'after-label': {
+          const fs = clamp(Math.round(tw * 0.014), 11, 22);
+          return safeTextLayer(layer, { centerX: 1 - marginX - 0.2, centerY: 0.41, widthRatio: 0.4, fontSize: fs, align: 'left' }, targetSize);
+        }
+        case 'credit': {
+          const fs = clamp(Math.round(tw * 0.022), 13, 32);
+          return safeTextLayer(layer, { centerX: marginX + 0.2, centerY: 0.355, widthRatio: 0.4, fontSize: fs, align: 'left' }, targetSize);
+        }
+        case 'annotation': {
+          const fs = clamp(Math.round(tw * 0.018), 12, 26);
+          return safeTextLayer(layer, { centerX: 1 - marginX - 0.22, centerY: 0.355, widthRatio: 0.44, fontSize: fs, align: 'right' }, targetSize);
+        }
+        case 'website': {
+          const fs = clamp(Math.round(tw * 0.018), 12, 28);
+          return safeTextLayer(layer, {
+            centerX: marginX + 0.21,
+            centerY: 0.948,
+            widthRatio: 0.42,
+            fontSize: fs,
+            align: 'left',
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        case 'disclosure': {
+          const fs = clamp(Math.round(tw * 0.015), 11, 24);
+          return safeTextLayer(layer, {
+            centerX: 1 - marginX - 0.21,
+            centerY: 0.948,
+            widthRatio: 0.42,
+            fontSize: fs,
+            align: 'right',
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        default: {
+          const scale = Math.min(tw / sw, th / sh);
+          const fs = fitFontToBox(layer.content, layer.fontSize * Math.min(1, scale), Math.min(contentW, layer.widthRatio) * tw, th * 0.12, layer.lineHeight ?? 1.2);
+          return safeTextLayer(layer, { widthRatio: Math.min(contentW, layer.widthRatio), fontSize: fs }, targetSize);
+        }
+      }
+    }
+
+    // Wide Landscape reflow (e.g. Portrait template -> X 1600×900 / Product Hunt 1270×760 / LinkedIn 1200×627)
+    const leftCenter = marginX + contentW / 2;
+    switch (role) {
+      case 'brand': {
+        const fs = clamp(Math.round(th * 0.044), 16, 40);
+        const bx = hasBrandMark ? marginX + 0.032 : marginX;
+        return safeTextLayer(layer, { centerX: bx + 0.16, centerY: 0.085, widthRatio: 0.32, fontSize: fs, align: 'left' }, targetSize);
+      }
+      case 'eyebrow':
+      case 'badge': {
+        const fs = clamp(Math.round(th * 0.021), 11, 20);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: role === 'badge' ? 0.215 : 0.175, widthRatio: contentW, fontSize: fs, align: 'left' }, targetSize);
+      }
+      case 'headline': {
+        const fs = fitFontToBox(layer.content, th * 0.095, contentW * tw, th * 0.28, Math.min(layer.lineHeight ?? 1.06, 1.08));
+        return safeTextLayer(layer, {
+          centerX: leftCenter,
+          centerY: 0.36,
+          widthRatio: contentW,
+          fontSize: fs,
+          align: 'left',
+          lineHeight: Math.min(layer.lineHeight ?? 1.06, 1.08),
+          letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+        }, targetSize);
+      }
+      case 'description': {
+        const fs = fitFontToBox(layer.content, th * 0.032, contentW * tw, th * 0.14, layer.lineHeight ?? 1.3);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.60, widthRatio: contentW, fontSize: fs, align: 'left' }, targetSize);
+      }
+      case 'credit': {
+        const fs = clamp(Math.round(th * 0.034), 14, 28);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.72, widthRatio: contentW, fontSize: fs, align: 'left' }, targetSize);
+      }
+      case 'annotation': {
+        const fs = clamp(Math.round(th * 0.023), 12, 22);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.785, widthRatio: contentW, fontSize: fs, align: 'left' }, targetSize);
+      }
+      case 'website': {
+        const fs = clamp(Math.round(th * 0.024), 12, 22);
+        return safeTextLayer(layer, { centerX: marginX + 0.11, centerY: 0.915, widthRatio: 0.22, fontSize: fs, align: 'left' }, targetSize);
+      }
+      case 'disclosure': {
+        const fs = clamp(Math.round(th * 0.020), 11, 18);
+        return safeTextLayer(layer, { centerX: marginX + 0.28, centerY: 0.915, widthRatio: 0.22, fontSize: fs, align: 'right' }, targetSize);
+      }
+      default: {
+        const scale = Math.min(tw / sw, th / sh);
+        const fs = fitFontToBox(layer.content, layer.fontSize * Math.min(1, scale), contentW * tw, th * 0.12, layer.lineHeight ?? 1.2);
+        return safeTextLayer(layer, { centerX: leftCenter, widthRatio: Math.min(contentW, layer.widthRatio), fontSize: fs }, targetSize);
+      }
+    }
+  });
+
+  // Compute media placements for target orientation
+  let placements = structuredClone(doc.placements);
+  let singlePlacement = doc.singlePlacement ? structuredClone(doc.singlePlacement) : undefined;
+
+  if (mode === 'portrait') {
+    if (isBeforeAfter && hasSecondary) {
+      placements = {
+        main: { centerX: 0.5, centerY: 0.555, widthRatio: 0.86, heightRatio: 0.22, rotation: 0 },
+        secondary: { centerX: 0.5, centerY: 0.795, widthRatio: 0.86, heightRatio: 0.22, rotation: 0 },
+      };
+    } else {
+      placements = {
+        main: { centerX: hasSecondary ? 0.47 : 0.5, centerY: hasSecondary ? 0.60 : 0.665, widthRatio: 0.86, heightRatio: hasSecondary ? 0.31 : 0.43, rotation: 0 },
+        secondary: { centerX: 0.62, centerY: 0.79, widthRatio: 0.62, heightRatio: 0.22, rotation: 0 },
+      };
+    }
+    singlePlacement = { centerX: 0.5, centerY: 0.665, widthRatio: 0.86, heightRatio: 0.43, rotation: 0 };
+  } else if (mode === 'square') {
+    placements = {
+      main: { centerX: hasSecondary ? 0.46 : 0.5, centerY: hasSecondary ? 0.64 : 0.67, widthRatio: hasSecondary ? 0.76 : 0.84, heightRatio: 0.40, rotation: 0 },
+      secondary: { centerX: 0.69, centerY: 0.785, widthRatio: 0.48, heightRatio: 0.24, rotation: 0 },
+    };
+    singlePlacement = { centerX: 0.5, centerY: 0.67, widthRatio: 0.84, heightRatio: 0.42, rotation: 0 };
+  } else {
+    // Wide landscape
+    placements = {
+      main: { centerX: hasSecondary ? 0.76 : 0.72, centerY: 0.50, widthRatio: hasSecondary ? 0.36 : 0.46, heightRatio: 0.78, rotation: -2 },
+      secondary: { centerX: 0.56, centerY: 0.68, widthRatio: 0.24, heightRatio: 0.42, rotation: 2 },
+    };
+    singlePlacement = { centerX: 0.72, centerY: 0.50, widthRatio: 0.46, heightRatio: 0.78, rotation: 0 };
+  }
+
+  const uiScale = Math.min(tw / sw, th / sh);
+  const objects = doc.objects.map(node => {
+    if (node.kind === 'button') {
+      const btnFrame: ObjectFrame =
+        mode === 'landscape'
+          ? { centerX: marginX + 0.10, centerY: 0.74, widthRatio: 0.20, heightRatio: 0.082, rotation: 0 }
+          : mode === 'portrait'
+            ? { centerX: marginX + 0.18, centerY: 0.355, widthRatio: 0.36, heightRatio: 0.044, rotation: 0 }
+            : { centerX: marginX + 0.17, centerY: 0.375, widthRatio: 0.34, heightRatio: 0.056, rotation: 0 };
+      return adaptButtonObject(
+        node,
+        bp.cta && node.id === bp.cta.id ? bp.cta : undefined,
+        btnFrame,
+        Math.max(0.75, Math.min(1.4, uiScale)),
+        targetSize
+      );
+    }
+    if (node.id === 'brand-mark') {
+      const markPx = clamp(Math.round(Math.min(tw, th) * 0.028), 20, 44);
+      const y = mode === 'landscape' ? 0.085 : mode === 'portrait' ? 0.05 : 0.058;
+      return {
+        ...node,
+        frame: clampFrameInside({
+          centerX: marginX + markPx / 2 / tw,
+          centerY: y,
+          widthRatio: markPx / tw,
+          heightRatio: markPx / th,
+          rotation: 0,
+        }),
+      };
+    }
+    return node;
+  });
+
+  const decorations = adaptDecorationsForReflow(doc.decorations, mode);
+
+  return {
+    adapted: true,
+    textDocument: { ...textDocument, layers },
+    compositionDocument: {
+      ...doc,
+      placements,
+      ...(singlePlacement ? { singlePlacement } : {}),
+      objects,
+      decorations,
+    },
+  };
+}

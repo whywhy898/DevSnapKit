@@ -42,6 +42,10 @@ const templates: { blueprint: CuratedTemplateBlueprint; background: string; bran
 const templateFor = (id: string | undefined) => templates.find(template => template.blueprint.id === id);
 const blueprintFor = (id: string | undefined) => templateFor(id)?.blueprint;
 
+export function getCuratedTemplateEntry(id: string | undefined) {
+  return templateFor(id) ?? null;
+}
+
 export function buildCuratedSnapshot(before: EditorSnapshot, id: string, prefix: string): EditorSnapshot {
   if (id === 'editorial-honey') return buildDesignedSnapshot(before, id, prefix);
   const template = templateFor(id);

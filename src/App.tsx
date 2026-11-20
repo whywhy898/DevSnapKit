@@ -8,6 +8,7 @@ import { TemplateMenu } from './templates/TemplateMenu';
 import { getSceneTemplate, sceneExportDefaults, sceneTemplateId } from './templates/collection/scenes';
 import { createHoneyComposition } from './composition/designedCatalog';
 import { buildCuratedSnapshot, restoreCuratedLayout, resetCuratedStyles } from './templates/collection/apply';
+import { adaptCuratedLayoutToCanvas } from './templates/collection/responsive';
 import { isCuratedTemplateAvailable } from './templates/collection/catalog';
 import { canApplyCuratedTemplate } from './templates/collection/access';
 import type { CuratedTemplateId } from './templates/collection/types';
@@ -57,6 +58,9 @@ import { useEditorHistory, EditorSnapshot } from './useHistory';
 import { CanvasStage, SceneSize } from './CanvasLayout';
 import { MockupArtwork, type MockupArtworkProps } from './MockupArtwork';
 import { exportMockup, freezeArtworkProps, prepareMockupExport, exportTargetLabel } from './export/exportMockup';
+import { buildZipBlob } from './export/zip';
+import { LAUNCH_PACK_PRESETS, PLATFORM_PRESETS } from './platformPresets';
+import { PlatformIcon, PlatformSizePicker } from './PlatformSizePicker';
 import { ArtworkTasks, readArtworkFile, decodeArtworkImage } from './export/artworkTasks';
 import { stableArtworkLayout } from './export/prepareArtworkExport';
 import { PosterEditor } from './poster/PosterEditor';
@@ -97,18 +101,13 @@ interface FrozenMockupExport {
   parent: HTMLElement;
 }
 
-const ASPECT_RATIOS: AspectOption[] = [
-  { id: 'auto', label: 'Auto', shortLabel: 'Auto', desc: 'Adapts to screenshot', styleClass: '' },
-  { id: 'og', label: 'Twitter / OG', shortLabel: 'Twitter', desc: '1200 × 630', styleClass: '' },
-  { id: '16-9', label: '16:9 Landscape', shortLabel: '16:9', desc: '1920 × 1080', styleClass: '' },
-  { id: '1-1', label: '1:1 Square', shortLabel: '1:1', desc: '1080 × 1080', styleClass: '' },
-  { id: '4-3', label: '4:3 Showcase', shortLabel: '4:3', desc: '1200 × 900', styleClass: '' },
-  // Social Media Presets (F6)
-  { id: 'ig-post', label: 'Instagram Post', shortLabel: 'IG Post', desc: '1080 × 1350', styleClass: '' },
-  { id: 'ig-story', label: 'Instagram Story / TikTok', shortLabel: 'Story', desc: '1080 × 1920', styleClass: '' },
-  { id: 'linkedin', label: 'LinkedIn Post', shortLabel: 'LinkedIn', desc: '1200 × 627', styleClass: '' },
-  { id: 'youtube', label: 'YouTube Thumbnail', shortLabel: 'YouTube', desc: '1280 × 720', styleClass: '' },
-];
+const ASPECT_RATIOS: AspectOption[] = PLATFORM_PRESETS.map(preset => ({
+  id: preset.id,
+  label: preset.label,
+  shortLabel: preset.shortLabel,
+  desc: preset.desc,
+  styleClass: '',
+}));
 
 function customAspect(size: SceneSize): AspectOption {
   return { id: 'custom', label: 'Custom', shortLabel: 'Custom', desc: `${size.width} × ${size.height}`, styleClass: '' };
@@ -1086,16 +1085,54 @@ export default function App() {
     setDimensionError('');
   }, [canvasLogicalSize.width, canvasLogicalSize.height, aspectRatio.id]);
 
-  const applyCustomCanvasSize = () => {
-    const width = Number(dimensionDraft.width), height = Number(dimensionDraft.height);
+  const handleSelectCanvasSize = useCallback((nextAspectId: string, nextCustom?: SceneSize) => {
+    const resolvedCustom = nextCustom ?? customCanvasSize;
+    const targetOption =
+      nextAspectId === 'custom'
+        ? customAspect(resolvedCustom)
+        : ASPECT_RATIOS.find(option => option.id === nextAspectId) || ASPECT_RATIOS[0];
+    const targetSize = getCanonicalDimensions(
+      targetOption.id,
+      1,
+      0,
+      0,
+      canonicalAutoW,
+      canonicalAutoH,
+      resolvedCustom.width,
+      resolvedCustom.height
+    );
+
+    if (compositionDocument?.templateId && isCuratedTemplateAvailable(compositionDocument.templateId)) {
+      const adapted = adaptCuratedLayoutToCanvas({
+        templateContext,
+        compositionDocument,
+        textDocument,
+        targetSize,
+      });
+      if (adapted.adapted) {
+        if (nextCustom) setCustomCanvasSize(resolvedCustom);
+        setAspectRatio(targetOption);
+        setCompositionDocument(adapted.compositionDocument);
+        setTextDocument(adapted.textDocument);
+        setDimensionError('');
+        return;
+      }
+    }
+
+    if (nextCustom) setCustomCanvasSize(resolvedCustom);
+    setAspectRatio(targetOption);
+    setDimensionError('');
+  }, [customCanvasSize, canonicalAutoW, canonicalAutoH, compositionDocument, templateContext, textDocument]);
+
+  const applyCustomCanvasSize = (override?: SceneSize) => {
+    const width = override ? override.width : Number(dimensionDraft.width);
+    const height = override ? override.height : Number(dimensionDraft.height);
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
       setDimensionError('Enter a valid width and height.');
       return;
     }
     const next = { width: Math.max(200, Math.min(8000, Math.round(width))), height: Math.max(200, Math.min(8000, Math.round(height))) };
-    setCustomCanvasSize(next);
-    setAspectRatio(customAspect(next));
-    setDimensionError('');
+    handleSelectCanvasSize('custom', next);
   };
 
   // A curated preset only counts as the current one while all four of its dimensions still match
@@ -1703,6 +1740,65 @@ export default function App() {
     }
   };
 
+  // Launch Pack ZIP Export (Pro Feature): auto-reflows active templates per platform size into 1 clean ZIP
+  const handleDownloadLaunchPackZip = async (overrideAspectIds?: string[]) => {
+    if (!isProUnlocked) {
+      setShowProModal(true);
+      return;
+    }
+    const aspectIds = overrideAspectIds && overrideAspectIds.length > 0 ? overrideAspectIds : selectedBatchAspects;
+    if (aspectIds.length === 0) {
+      alert('Please select at least one platform size to export.');
+      return;
+    }
+
+    const context = await beginExport(); if (!context) return;
+    const format = context.format;
+    const chosenAspects = aspectIds.map(id => ({ ...(aspectOptions.find(option => option.id === id) || ASPECT_RATIOS[0]) }));
+    const targets = chosenAspects.map(aspect => {
+      const base = getCanonicalDimensions(aspect.id, 1, 0, 0, context.auto.width, context.auto.height, context.custom.width, context.custom.height);
+      const out = getCanonicalDimensions(aspect.id, context.scale, 0, 0, context.auto.width, context.auto.height, context.custom.width, context.custom.height);
+      return { ...base, outputWidth: out.width, outputHeight: out.height, format, id: aspect.id, label: aspect.label, adaptTemplate: true };
+    });
+    const total = targets.length;
+    let session: Awaited<ReturnType<typeof prepareMockupExport>> | undefined;
+
+    try {
+      session = await prepareMockupExport(context.artwork, targets, context.parent);
+      const entries: { name: string; data: Uint8Array }[] = [];
+      for (let i = 0; i < total; i++) {
+        const target = targets[i];
+        setBatchProgress({ current: i + 1, total });
+        const blob = await session.rasterize(i);
+        if (blob) {
+          const indexPrefix = String(i + 1).padStart(2, '0');
+          const safeSlug = String(target.id || 'canvas').replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+          entries.push({
+            name: `${indexPrefix}-${safeSlug}-${target.outputWidth}x${target.outputHeight}.${format}`,
+            data: new Uint8Array(await blob.arrayBuffer()),
+          });
+          trackEvent('export_image', { format, scale: context.scale, aspect: target.id, method: 'launch_pack_zip' });
+        }
+      }
+      if (entries.length > 0) {
+        const zipBlob = buildZipBlob(entries);
+        const downloadUrl = URL.createObjectURL(zipBlob);
+        const link = document.createElement('a');
+        link.download = `devsnapkit-launch-pack-${Date.now()}.zip`;
+        link.href = downloadUrl;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
+      }
+    } catch (err) {
+      console.error('Launch Pack ZIP export failed:', err);
+      setTextError(err instanceof Error ? err.message : 'Launch Pack export encountered an issue.');
+    } finally {
+      session?.dispose();
+      finishExport();
+      setBatchProgress(null);
+    }
+  };
+
   // Copy 2x HD Image to Clipboard
   const handleCopyClipboard = async () => {
     if (!canvasRef.current || exportLock.current) return;
@@ -1962,9 +2058,36 @@ export default function App() {
       if (!equalValues(initial, editorHistory.getLatestSnapshot())) { setTextError('Your canvas changed while preparing the template. Apply it again.'); return; }
       let valid = false; flushSync(() => { valid = textEditor.finish(); });
       if (!valid || editorHistory.isInTransaction()) return;
-      const next = buildCuratedSnapshot(demoInput(editorHistory.getLatestSnapshot()), id, prefix);
+      let next = buildCuratedSnapshot(demoInput(editorHistory.getLatestSnapshot()), id, prefix);
       if (next.imageSrc !== prepared.imageSrc || next.secondarySrc !== prepared.secondarySrc) return;
       if (request !== templateRequest.current || !canApplyCuratedTemplate(id, templateAccess.current)) return;
+      // Preserve an explicitly selected platform size (e.g. X / Product Hunt / App Store) by reflowing into it.
+      if (!resetDemo && initial.aspectRatioId !== 'auto' && initial.aspectRatioId !== 'custom') {
+        const chosenSize = getCanonicalDimensions(
+          initial.aspectRatioId,
+          1,
+          0,
+          0,
+          canonicalAutoW,
+          canonicalAutoH,
+          initial.customCanvasSize.width,
+          initial.customCanvasSize.height
+        );
+        const adapted = adaptCuratedLayoutToCanvas({
+          templateContext: next.templateContext,
+          compositionDocument: next.compositionDocument,
+          textDocument: next.textDocument,
+          targetSize: chosenSize,
+        });
+        if (adapted.adapted) {
+          next = {
+            ...next,
+            aspectRatioId: initial.aspectRatioId,
+            compositionDocument: adapted.compositionDocument,
+            textDocument: adapted.textDocument,
+          };
+        }
+      }
       if (editorHistory.applyCommand(next)) { textEditor.select(null); setSelectedObject(null); setSidebarTab('style'); setShowDemoTemplatesMenu(false); }
     } catch (error) { if (request === templateRequest.current) setTextError(error instanceof Error ? error.message : 'Could not prepare designed template.'); }
     finally { if (request === templateRequest.current) { applyingTemplate.current = false; setPreparingTemplate(false); } }
@@ -2183,8 +2306,24 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
 
           
+          {/* Top Stage Bar: Destination-first Platform Size Picker + Canvas Toolbar */}
+          <div className="w-full max-w-[1180px] shrink-0 mb-1.5 flex flex-wrap items-center justify-between gap-2 z-20">
+            <PlatformSizePicker
+              activeAspectId={aspectRatio.id}
+              canvasSize={canvasLogicalSize}
+              autoSize={{ width: canonicalAutoW, height: canonicalAutoH }}
+              customSize={customCanvasSize}
+              isTemplateActive={Boolean(compositionDocument?.templateId && isCuratedTemplateAvailable(compositionDocument.templateId))}
+              light={themeMode === 'light'}
+              onSelectPreset={id => {
+                handleSelectCanvasSize(id);
+                setShowDockMoreRatios(false);
+              }}
+              onApplyCustomSize={size => applyCustomCanvasSize(size)}
+            />
+
           {/* Top Canvas Action Bar: History & Shortcuts (F1/F2) */}
-          <div data-canvas-toolbar className="relative shrink-0 mb-1 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
+          <div data-canvas-toolbar className="relative shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
             <button type="button" aria-label="Add text" disabled={isExporting || textDocument.layers.length >= 20}
               onClick={() => { finishCompositionEdit(); setSelectedObject(null); setElementSection('text'); setSidebarTab('text'); textEditor.add(); }}
               className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-xs disabled:opacity-40"
@@ -2374,10 +2513,35 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       <Download className="w-4 h-4" />
                       <span>{isExporting ? 'Exporting...' : `Download ${exportResolutionLabel} (${dynamicExportDimensions.width}×${dynamicExportDimensions.height})`}</span>
                     </button>
+
+                    {/* Quick Launch Pack ZIP CTA inside Export Popover */}
+                    <button
+                      type="button"
+                      data-export-launch-pack-popover
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        if (!isProUnlocked) {
+                          setShowProModal(true);
+                          return;
+                        }
+                        handleDownloadLaunchPackZip(LAUNCH_PACK_PRESETS[0].aspectIds);
+                      }}
+                      disabled={isExporting}
+                      className="w-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35 text-xs font-semibold py-2 px-3 rounded-xl transition-all flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        {isProUnlocked ? <Layers className="w-3.5 h-3.5 text-amber-300" /> : <Lock className="w-3.5 h-3.5 text-amber-300" />}
+                        <span>Launch Pack ZIP (4 sizes)</span>
+                      </span>
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">
+                        {isProUnlocked ? 'ZIP' : 'PRO'}
+                      </span>
+                    </button>
                   </div>
                 </>
               )}
             </div>
+          </div>
           </div>
 
           {templateContext && getTemplate(templateContext.id) && <div data-template-status className="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs py-1 text-slate-600 dark:text-slate-300">
@@ -2491,7 +2655,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <button
                   key={opt.id}
                   onClick={() => {
-                    setAspectRatio(opt);
+                    handleSelectCanvasSize(opt.id);
                     setShowDockMoreRatios(false);
                   }}
                   onFocus={(event) => {
@@ -2542,7 +2706,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           key={opt.id}
                           type="button"
                           onClick={() => {
-                            setAspectRatio(opt);
+                            handleSelectCanvasSize(opt.id);
                             setShowDockMoreRatios(false);
                           }}
                           className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
@@ -4158,20 +4322,26 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 </form>
                 {dimensionError && <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{dimensionError}</p>}
                 <div className="grid grid-cols-2 gap-1.5">
-                  {aspectOptions.map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setAspectRatio(opt)}
-                      className={`text-left px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer active:scale-[0.98] ${
-                        aspectRatio.id === opt.id 
-                          ? 'bg-white/[0.08] border-white/30 text-white shadow-sm ring-1 ring-white/20' 
-                          : 'bg-white/[0.02] border-white/[0.06] text-white/60 hover:text-white hover:border-white/15 hover:bg-white/[0.05]'
-                      }`}
-                    >
-                      <span className="block">{opt.label}</span>
-                      <span className="block text-[10px] opacity-65">{opt.id === 'auto' ? `${canonicalAutoW} × ${canonicalAutoH}` : opt.desc}</span>
-                    </button>
-                  ))}
+                  {aspectOptions.map((opt) => {
+                    const presetMeta = PLATFORM_PRESETS.find(p => p.id === opt.id);
+                    return (
+                      <button
+                        key={opt.id}
+                        onClick={() => handleSelectCanvasSize(opt.id)}
+                        className={`text-left px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer active:scale-[0.98] flex items-center gap-2 ${
+                          aspectRatio.id === opt.id
+                            ? 'bg-white/[0.08] border-white/30 text-white shadow-sm ring-1 ring-white/20'
+                            : 'bg-white/[0.02] border-white/[0.06] text-white/60 hover:text-white hover:border-white/15 hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        <PlatformIcon kind={presetMeta?.icon || 'custom'} className="w-4 h-4 shrink-0" />
+                        <span className="min-w-0">
+                          <span className="block truncate">{opt.label}</span>
+                          <span className="block text-[10px] opacity-65 font-mono">{opt.id === 'auto' ? `${canonicalAutoW} × ${canonicalAutoH}` : opt.desc}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -4214,7 +4384,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
                     {isProUnlocked ? <Layers className="w-3.5 h-3.5 text-amber-400" /> : <Lock className="w-3.5 h-3.5 text-amber-400" />}
-                    <span>Batch Multi-Size Export</span>
+                    <span>Launch Pack · Batch Export</span>
                   </span>
                   {!isProUnlocked && (
                     <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
@@ -4223,19 +4393,52 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   )}
                 </div>
 
-                <p className="text-[11px] text-white/50">
-                  {isProUnlocked ? 'Generate all platform sizes in one click with zero layout distortion:' : 'Upgrade to Pro to export multiple sizes at once.'}
+                <p className="text-[11px] text-white/50 leading-relaxed">
+                  {isProUnlocked
+                    ? 'Export a full multi-platform Launch Pack in 1 click — active templates auto-reflow for every size.'
+                    : 'Save 30 min per launch: auto-reflow & export Product Hunt, X, LinkedIn, and App Store sizes in 1 ZIP.'}
                 </p>
 
-                <div className="space-y-1.5 text-xs">
+                {/* 1-Click Launch Pack Presets */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  {LAUNCH_PACK_PRESETS.map(pack => {
+                    const isPackSelected =
+                      isProUnlocked &&
+                      pack.aspectIds.length === selectedBatchAspects.length &&
+                      pack.aspectIds.every(id => selectedBatchAspects.includes(id));
+                    return (
+                      <button
+                        key={pack.id}
+                        type="button"
+                        data-launch-pack-preset={pack.id}
+                        onClick={event => {
+                          if (!isProUnlocked) return;
+                          event.stopPropagation();
+                          setSelectedBatchAspects([...pack.aspectIds]);
+                        }}
+                        className={`text-left px-2 py-1.5 rounded-lg border text-[10.5px] transition-all cursor-pointer ${
+                          isPackSelected
+                            ? 'bg-amber-500/20 border-amber-400/60 text-amber-100 font-semibold'
+                            : 'bg-white/[0.02] border-white/[0.08] text-white/70 hover:text-white hover:border-white/20'
+                        }`}
+                      >
+                        <span className="block font-bold truncate">{pack.name}</span>
+                        <span className="block text-[9.5px] opacity-70 truncate">{pack.subtitle}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-1.5 text-xs max-h-56 overflow-y-auto pr-0.5">
                   {aspectOptions.map((opt) => {
                     const isChecked = isProUnlocked && selectedBatchAspects.includes(opt.id);
+                    const presetMeta = PLATFORM_PRESETS.find(p => p.id === opt.id);
                     return (
                       <label
                         key={opt.id}
                         className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/[0.06] hover:border-white/15 cursor-pointer transition-colors"
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <input
                             type="checkbox"
                             checked={isChecked}
@@ -4248,36 +4451,57 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                                 setSelectedBatchAspects(selectedBatchAspects.filter((id) => id !== opt.id));
                               }
                             }}
-                            className="accent-indigo-400 rounded cursor-pointer"
+                            className="accent-indigo-400 rounded cursor-pointer shrink-0"
                           />
-                          <span className="text-white/80 font-medium">{opt.label}</span>
+                          <PlatformIcon kind={presetMeta?.icon || 'custom'} className="w-3.5 h-3.5 shrink-0" />
+                          <span className="text-white/80 font-medium truncate">{opt.label}</span>
                         </div>
-                        <span className="text-[11px] text-white/40">{opt.id === 'auto' ? `${canonicalAutoW} × ${canonicalAutoH}` : opt.desc}</span>
+                        <span className="text-[11px] font-mono text-white/40 shrink-0">{opt.id === 'auto' ? `${canonicalAutoW} × ${canonicalAutoH}` : opt.desc}</span>
                       </label>
                     );
                   })}
                 </div>
 
-                <button
-                  onClick={() => {
-                    if (!isProUnlocked) {
-                      setShowProModal(true);
-                      return;
-                    }
-                    handleBatchExport();
-                  }}
-                  disabled={isExporting || (isProUnlocked && selectedBatchAspects.length === 0)}
-                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-bold py-2 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 active:scale-[0.98]"
-                >
-                  {isProUnlocked ? <Download className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                  <span>
-                    {!isProUnlocked
-                      ? 'Unlock Batch Export in Pro'
-                      : batchProgress
-                      ? `Exporting ${batchProgress.current}/${batchProgress.total}...`
-                      : `Export ${selectedBatchAspects.length} Sizes (${exportScale === 4 ? '4K' : exportScale + 'x'})`}
-                  </span>
-                </button>
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    data-launch-pack-zip
+                    onClick={() => {
+                      if (!isProUnlocked) {
+                        setShowProModal(true);
+                        return;
+                      }
+                      handleDownloadLaunchPackZip();
+                    }}
+                    disabled={isExporting || (isProUnlocked && selectedBatchAspects.length === 0)}
+                    className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-bold py-2 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 active:scale-[0.98]"
+                  >
+                    {isProUnlocked ? <Download className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                    <span>
+                      {!isProUnlocked
+                        ? 'Unlock Launch Pack ZIP in Pro'
+                        : batchProgress
+                        ? `Packing ${batchProgress.current}/${batchProgress.total}...`
+                        : `Download Launch Pack (.zip · ${selectedBatchAspects.length})`}
+                    </span>
+                  </button>
+
+                  {isProUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() => handleBatchExport()}
+                      disabled={isExporting || selectedBatchAspects.length === 0}
+                      className="w-full bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border border-white/10 text-[11px] font-semibold py-1.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>
+                        {batchProgress
+                          ? `Exporting ${batchProgress.current}/${batchProgress.total}...`
+                          : `Export ${selectedBatchAspects.length} Sizes (${exportScale === 4 ? '4K' : exportScale + 'x'})`}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}
