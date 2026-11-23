@@ -34,11 +34,22 @@ export interface ShapeObject extends GraphicBase {
   fill: string; stroke?: string; strokeWidth?: number; radius?: number; shadow?: string;
 }
 export type GraphicObject = ButtonObject | ShapeObject;
+export interface AdaptiveTextBaseline {
+  canvas: { width: number; height: number };
+  centerX: number;
+  centerY: number;
+  widthRatio: number;
+  fontSize: number;
+  lineHeight?: number;
+  letterSpacing?: number;
+}
 export interface CompositionDocument {
   version: 1; mediaLayout: 'independent' | 'legacy'; templateId?: CuratedTemplateId | 'spotlight-launch';
   /** Absent in legacy documents, which retain their original media rendering. */
   mediaPresentation?: Partial<Record<MediaSlot, SlotPresentation>>;
   adaptiveMediaLayout?: 'auto' | 'manual';
+  /** Immutable authored geometry baselines for user-added text layers during adaptive reflow. */
+  adaptiveTextBaselines?: Record<string, AdaptiveTextBaseline>;
   singlePlacement?: ObjectFrame;
   placements: Record<MediaSlot, ObjectFrame>;
   detailVisible: boolean; detailFit: 'contain' | 'cover'; detailAlign: 'center' | 'top' | 'bottom' | 'left' | 'right';

@@ -923,7 +923,35 @@ export default function App() {
   };
   const effectivePaddingX = Math.min(padding, Math.max(0, (canvasLogicalSize.width - 120) / 2));
   const effectivePaddingY = Math.min(padding, Math.max(0, (canvasLogicalSize.height - 120) / 2));
-  const textEditor = useCanvasTextEditor(currentSnapshot, setTextDocument, canvasLogicalSize, { beginTransaction, commitTransaction, cancelTransaction }, canvasRef,
+  const handleUserTextDocumentChange = useCallback((next: typeof textDocument) => {
+    const prev = editorHistory.getLatestSnapshot().textDocument;
+    setTextDocument(next);
+    setCompositionDocument(doc => {
+      if (!doc?.adaptiveTextBaselines) return doc;
+      let changed = false;
+      const updated = { ...doc.adaptiveTextBaselines };
+      for (const layer of next.layers) {
+        const old = prev.layers.find(item => item.id === layer.id);
+        if (
+          updated[layer.id] &&
+          old &&
+          (old.fontSize !== layer.fontSize ||
+            old.centerX !== layer.centerX ||
+            old.centerY !== layer.centerY ||
+            old.widthRatio !== layer.widthRatio ||
+            old.lineHeight !== layer.lineHeight ||
+            old.letterSpacing !== layer.letterSpacing)
+        ) {
+          delete updated[layer.id];
+          changed = true;
+        }
+      }
+      if (!changed) return doc;
+      const { adaptiveTextBaselines: _drop, ...rest } = doc;
+      return Object.keys(updated).length ? { ...rest, adaptiveTextBaselines: updated } : rest;
+    });
+  }, [editorHistory]);
+  const textEditor = useCanvasTextEditor(currentSnapshot, handleUserTextDocumentChange, canvasLogicalSize, { beginTransaction, commitTransaction, cancelTransaction }, canvasRef,
     media => {
       if (compositionDocument?.mediaLayout === 'independent') setCompositionDocument(doc => doc ? reserveCompositionTextMargin(doc, canvasLogicalSize, media) : doc);
       else setPadding(value => Math.max(value, 104));
@@ -1107,6 +1135,7 @@ export default function App() {
         templateContext,
         compositionDocument,
         textDocument,
+        sourceSize: canvasLogicalSize,
         targetSize,
       });
       if (adapted.adapted) {
@@ -1122,7 +1151,7 @@ export default function App() {
     if (nextCustom) setCustomCanvasSize(resolvedCustom);
     setAspectRatio(targetOption);
     setDimensionError('');
-  }, [customCanvasSize, canonicalAutoW, canonicalAutoH, compositionDocument, templateContext, textDocument]);
+  }, [customCanvasSize, canonicalAutoW, canonicalAutoH, canvasLogicalSize, compositionDocument, templateContext, textDocument]);
 
   const applyCustomCanvasSize = (override?: SceneSize) => {
     const width = override ? override.width : Number(dimensionDraft.width);
@@ -2077,6 +2106,7 @@ export default function App() {
           templateContext: next.templateContext,
           compositionDocument: next.compositionDocument,
           textDocument: next.textDocument,
+          sourceSize: next.customCanvasSize,
           targetSize: chosenSize,
         });
         if (adapted.adapted) {

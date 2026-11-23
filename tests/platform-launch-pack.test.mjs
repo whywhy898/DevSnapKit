@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
@@ -233,6 +234,134 @@ test('adaptCuratedLayoutToCanvas reflows curated templates cleanly across landsc
   }
 });
 
+test('all 19 catalog templates are 100% path-independent across 7x7 target/intermediate matrix (931 combinations) and preserve custom user text baselines', () => {
+  const { CURATED_TEMPLATE_CATALOG } = load('src/templates/collection/catalog.ts');
+  const { buildCuratedSnapshot } = load('src/templates/collection/apply.ts');
+  const { adaptCuratedLayoutToCanvas } = load('src/templates/collection/responsive.ts');
+  const { getCanonicalDimensions } = load('src/canvasDimensions.ts');
+
+  const baseSnapshot = {
+    exportScale: 2, exportFormat: 'png', templateContext: null,
+    primaryMediaOrigin: { kind: 'builtin' }, secondaryMediaOrigin: { kind: 'builtin' },
+    compositionDocument: null, textDocument: { version: 1, layers: [] },
+    gradientId: 'sunset', selectedPreset: 'saas-dashboard', imageSrc: '', imageName: '',
+    windowTheme: 'browser', windowTitle: 'demo.example', padding: 48, roundedCorners: 12,
+    shadowLevel: 'soft', shadowOpacity: 35, activeCuratedLayout: null, cornerStyle: 'default',
+    layoutPreset: 'flat', aspectRatioId: 'auto', customCanvasSize: { width: 1500, height: 900 },
+    secondarySrc: null, secondaryName: '', layoutMode: 'single', duoLayout: 'side',
+    bgType: 'solid', solidColor: '#ffffff', isCustomGradient: false,
+    customGradColor1: '#000000', customGradColor2: '#ffffff', customGradAngle: 135,
+    selectedPattern: 'dots', vfxNoise: false, vfxNoiseOpacity: 20, vfxGlow: false,
+    vfxGlowColor: '#6366f1', vfxGlowOpacity: 30, customBrandWatermark: '', logoDataUrl: null,
+    logoPos: 'bottom-left', logoScale: 1, logoOpacity: 1, qrUrl: '', qrPos: 'bottom-right',
+    qrScale: 1, bgImageSrc: null, bgImageBlur: 0, bgImageOpacity: 1, bgImageFit: 'cover',
+    hideMockup: false, mockupZoom: 100, mockupOffsetX: 0, mockupOffsetY: 0,
+    imageZoom: 100, imageOffsetX: 0, imageOffsetY: 0,
+  };
+
+  const sizes = ['product-hunt', 'x-post', '1-1', 'ig-post', 'ig-story', 'app-store-iphone', 'app-store-ipad']
+    .map(id => ({ id, size: getCanonicalDimensions(id, 1, 0, 0) }));
+
+  assert.equal(CURATED_TEMPLATE_CATALOG.length, 19);
+  let checked = 0;
+  for (const tpl of CURATED_TEMPLATE_CATALOG) {
+    const applied = buildCuratedSnapshot(baseSnapshot, tpl.id, `matrix-${tpl.id}`);
+    for (const target of sizes) {
+      const direct = adaptCuratedLayoutToCanvas({
+        templateContext: applied.templateContext,
+        compositionDocument: applied.compositionDocument,
+        textDocument: applied.textDocument,
+        sourceSize: applied.customCanvasSize,
+        targetSize: target.size,
+      });
+      for (const mid of sizes) {
+        const viaMid = adaptCuratedLayoutToCanvas({
+          templateContext: applied.templateContext,
+          compositionDocument: applied.compositionDocument,
+          textDocument: applied.textDocument,
+          sourceSize: applied.customCanvasSize,
+          targetSize: mid.size,
+        });
+        const indirect = adaptCuratedLayoutToCanvas({
+          templateContext: applied.templateContext,
+          compositionDocument: viaMid.compositionDocument,
+          textDocument: viaMid.textDocument,
+          sourceSize: mid.size,
+          targetSize: target.size,
+        });
+        assert.deepEqual(
+          indirect.compositionDocument,
+          direct.compositionDocument,
+          `${tpl.id}: composition drifted via ${mid.id} -> ${target.id}`
+        );
+        assert.deepEqual(
+          indirect.textDocument,
+          direct.textDocument,
+          `${tpl.id}: text drifted via ${mid.id} -> ${target.id}`
+        );
+        checked++;
+      }
+    }
+  }
+  assert.equal(checked, 19 * 7 * 7);
+
+  // User-added custom text ("Manual note") restores exact 48px and box on iPhone after X Square and 200x200
+  const paper = buildCuratedSnapshot(baseSnapshot, 'paper-launch-duo', 'custom-text-test');
+  const iphoneSize = getCanonicalDimensions('app-store-iphone', 1, 0, 0);
+  const squareSize = getCanonicalDimensions('1-1', 1, 0, 0);
+  const tinySize = { width: 200, height: 200 };
+  const onIphone = adaptCuratedLayoutToCanvas({
+    templateContext: paper.templateContext,
+    compositionDocument: paper.compositionDocument,
+    textDocument: paper.textDocument,
+    sourceSize: paper.customCanvasSize,
+    targetSize: iphoneSize,
+  });
+  const manualLayer = {
+    id: 'user-manual-note',
+    content: 'Manual note',
+    centerX: 0.5,
+    centerY: 0.42,
+    widthRatio: 0.45,
+    font: 'manrope',
+    fontSize: 48,
+    weight: 700,
+    italic: false,
+    color: '#111827',
+    align: 'center',
+    lineHeight: 1.2,
+  };
+  const withManual = {
+    templateContext: paper.templateContext,
+    compositionDocument: {
+      ...onIphone.compositionDocument,
+      order: [...onIphone.compositionDocument.order, manualLayer.id],
+      knownTextIds: [...(onIphone.compositionDocument.knownTextIds ?? []), manualLayer.id],
+    },
+    textDocument: { ...onIphone.textDocument, layers: [...onIphone.textDocument.layers, manualLayer] },
+  };
+  const viaSquare = adaptCuratedLayoutToCanvas({ ...withManual, sourceSize: iphoneSize, targetSize: squareSize });
+  const viaTiny = adaptCuratedLayoutToCanvas({
+    templateContext: paper.templateContext,
+    compositionDocument: viaSquare.compositionDocument,
+    textDocument: viaSquare.textDocument,
+    sourceSize: squareSize,
+    targetSize: tinySize,
+  });
+  const backOnIphone = adaptCuratedLayoutToCanvas({
+    templateContext: paper.templateContext,
+    compositionDocument: viaTiny.compositionDocument,
+    textDocument: viaTiny.textDocument,
+    sourceSize: tinySize,
+    targetSize: iphoneSize,
+  });
+  const restoredManual = backOnIphone.textDocument.layers.find(l => l.id === manualLayer.id);
+  assert.equal(restoredManual.fontSize, 48);
+  assert.equal(restoredManual.centerX, 0.5);
+  assert.equal(restoredManual.centerY, 0.42);
+  assert.equal(restoredManual.widthRatio, 0.45);
+});
+
 test('Platform Size Picker, responsive template reflow, and Launch Pack ZIP export work end-to-end in browser', async t => {
   const base = await serveBuild(t);
   const browser = await launchBrowser();
@@ -268,6 +397,7 @@ test('Platform Size Picker, responsive template reflow, and Launch Pack ZIP expo
             const bytes = new Uint8Array(buf);
             const tail = bytes.slice(Math.max(0, bytes.length - 8192));
             dl.size = buf.byteLength;
+            dl.bytes = Array.from(bytes);
             dl.text = Array.from(tail, b => String.fromCharCode(b)).join('');
           });
         }
@@ -382,9 +512,12 @@ test('Platform Size Picker, responsive template reflow, and Launch Pack ZIP expo
   assert.equal(dl.hasLI, true);
   assert.equal(dl.hasOG, true);
 
-  // 5. Verify P3 unified naming for Facebook / OG in both picker and sidebar
+  // 5. Verify P3 unified naming for Facebook / OG in picker, sidebar, AND bottom dock shortcut (OG, not Twitter)
   const sidebarOgLabel = await page.$eval('[data-batch-option="og"]', el => el.textContent || '');
   assert.ok(sidebarOgLabel.includes('Facebook / OG'), `Expected unified Facebook / OG label, got: ${sidebarOgLabel}`);
+  const dockButtons = await page.$$eval('.dock-aspect-options button', els => els.map(el => el.textContent?.trim()));
+  assert.ok(dockButtons.includes('OG'), `Expected OG shortcut in bottom dock, got: ${dockButtons.join(', ')}`);
+  assert.ok(!dockButtons.includes('Twitter'), `Legacy Twitter label must not appear in bottom dock: ${dockButtons.join(', ')}`);
 
   // 6. Verify P2 App Store Kit default 2x output labels match exact Apple pixels (1320×2868, 2064×2752)
   await page.click('[data-export-scale="2"]');
@@ -457,6 +590,60 @@ test('Platform Size Picker, responsive template reflow, and Launch Pack ZIP expo
   const darkBg = await page.$eval('[data-platform-size-menu]', el => getComputedStyle(el).backgroundColor);
   assert.notEqual(darkBg, 'rgba(0, 0, 0, 0)', 'Dark mode size menu must have an opaque background');
   assert.equal(darkBg, 'rgb(18, 21, 31)');
+  await page.keyboard.press('Escape');
+
+  // 10. Verify P1 Metric Focus Social Pack 1x produces identical PNG bytes whether exported from Product Hunt or X
+  await page.click('[data-platform-size-trigger]');
+  await page.waitForSelector('[data-platform-option="product-hunt"]');
+  await page.click('[data-platform-option="product-hunt"]');
+  await page.click('[data-template-trigger]');
+  await page.waitForSelector('[data-template-gallery]');
+  await page.click('button[aria-label="Apply Metric Focus template"]');
+  await page.waitForFunction(() => document.querySelector('[data-composition-decoration="north-panel"]'));
+  await page.evaluate(() => {
+    const tab = [...document.querySelectorAll('aside button')].find(b => b.textContent?.trim() === 'Export');
+    tab?.click();
+  });
+  await page.waitForSelector('[data-launch-pack-preset="social-pack"]');
+  await page.click('[data-export-scale="1"]');
+  await page.click('[data-launch-pack-preset="social-pack"]');
+
+  const zipIdx1 = await page.evaluate(() => window.__capturedDownloads.length);
+  await page.click('[data-launch-pack-zip]');
+  await page.waitForFunction(idx => window.__capturedDownloads.length > idx && window.__capturedDownloads[idx].size > 1000, { timeout: 60000 }, zipIdx1);
+
+  // Switch canvas to X (1600x900) and export the exact same Social Pack 1x
+  await page.click('[data-platform-size-trigger]');
+  await page.waitForSelector('[data-platform-option="x-post"]');
+  await page.click('[data-platform-option="x-post"]');
+  await page.waitForFunction(() => document.querySelector('[data-platform-size-trigger]')?.textContent?.includes('1600 × 900'));
+
+  const zipIdx2 = await page.evaluate(() => window.__capturedDownloads.length);
+  await page.click('[data-launch-pack-zip]');
+  await page.waitForFunction(idx => window.__capturedDownloads.length > idx && window.__capturedDownloads[idx].size > 1000, { timeout: 60000 }, zipIdx2);
+
+  // Parse stored PKZIP entries and assert byte-for-byte identical PNG SHA-256 for all 4 images
+  const extractZipEntries = rawBytes => {
+    const buf = Buffer.from(rawBytes);
+    const out = new Map();
+    let offset = 0;
+    while (offset + 30 <= buf.length && buf.readUInt32LE(offset) === 0x04034b50) {
+      const compSize = buf.readUInt32LE(offset + 18);
+      const nameLen = buf.readUInt16LE(offset + 26);
+      const extraLen = buf.readUInt16LE(offset + 28);
+      const name = buf.subarray(offset + 30, offset + 30 + nameLen).toString('utf8');
+      const dataStart = offset + 30 + nameLen + extraLen;
+      const data = buf.subarray(dataStart, dataStart + compSize);
+      out.set(name, createHash('sha256').update(data).digest('hex'));
+      offset = dataStart + compSize;
+    }
+    return out;
+  };
+  const [rawZip1, rawZip2] = await page.evaluate((i1, i2) => [window.__capturedDownloads[i1].bytes, window.__capturedDownloads[i2].bytes], zipIdx1, zipIdx2);
+  const hashes1 = extractZipEntries(rawZip1);
+  const hashes2 = extractZipEntries(rawZip2);
+  assert.equal(hashes1.size, 4);
+  assert.deepEqual([...hashes2.entries()], [...hashes1.entries()], 'Metric Focus Social Pack 1x PNGs must be byte-identical regardless of active canvas path');
 
   assert.deepEqual(errors, []);
   await page.close();

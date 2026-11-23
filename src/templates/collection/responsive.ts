@@ -1,7 +1,8 @@
-import type { CompositionDocument, GraphicObject, ObjectFrame, ShapeObject } from '../../composition/types';
+import type { AdaptiveTextBaseline, CompositionDocument, GraphicObject, ObjectFrame, ShapeObject } from '../../composition/types';
 import type { CanvasTextDocument, CanvasTextLayer } from '../../text/types';
 import type { TemplateContext } from '../types';
 import { validateText } from '../../text/document';
+import { createHoneyComposition } from '../../composition/designedCatalog';
 import { getCuratedTemplateEntry } from './apply';
 
 export interface TargetCanvasSize {
@@ -13,6 +14,7 @@ export interface AdaptiveCuratedInput {
   templateContext?: TemplateContext | null;
   compositionDocument?: CompositionDocument | null;
   textDocument: CanvasTextDocument;
+  sourceSize?: TargetCanvasSize;
   targetSize: TargetCanvasSize;
 }
 
@@ -22,10 +24,95 @@ export interface AdaptiveCuratedResult {
   adapted: boolean;
 }
 
+interface CanonicalTemplateLayout {
+  canvas: TargetCanvasSize;
+  placements: CompositionDocument['placements'];
+  singlePlacement?: ObjectFrame;
+  cta?: Extract<GraphicObject, { kind: 'button' }>;
+  brandMark?: GraphicObject;
+  decorations: ShapeObject[];
+  textByRole: Map<string, Omit<CanvasTextLayer, 'id'>>;
+}
+
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
+function buildEditorialHoneyLayout(): CanonicalTemplateLayout {
+  const honey = createHoneyComposition();
+  const layer = (
+    content: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    fontSize: number,
+    extra: Partial<Omit<CanvasTextLayer, 'id'>> = {}
+  ): Omit<CanvasTextLayer, 'id'> => ({
+    content,
+    centerX: (x + width / 2) / 1600,
+    centerY: (y + height / 2) / 1200,
+    widthRatio: width / 1600,
+    font: 'manrope',
+    fontSize,
+    weight: 400,
+    italic: false,
+    color: '#242313',
+    align: 'left',
+    lineHeight: 1.25,
+    ...extra,
+  });
+
+  const textByRole = new Map<string, Omit<CanvasTextLayer, 'id'>>([
+    ['brand', layer('Bloomboard', 130, 63, 600, 40, 31, { weight: 800, letterSpacing: -1.5 })],
+    ['badge', layer('Build something good', 1270, 82, 240, 18, 14, { weight: 600, letterSpacing: 1.6, textTransform: 'uppercase', align: 'center' })],
+    ['eyebrow', layer('Your next chapter in discovery', 80, 232, 470, 16, 13, { weight: 800, letterSpacing: 2.6, textTransform: 'uppercase', color: '#8d711e' })],
+    ['headline', layer('Make room\nfor your\nnext idea.', 80, 282, 470, 236.52, 73, { weight: 800, lineHeight: 1.08, letterSpacing: -4.3 })],
+    ['description', layer('Projects. People. Possibilities.\nA calmer way to move forward.', 80, 555, 450, 73.6, 23, { lineHeight: 1.6, color: '#746f56' })],
+    ['detail-label', layer('How it works', 100, 820, 200, 13, 10, { weight: 600, color: '#8c7c45', letterSpacing: 1, textTransform: 'uppercase' })],
+    ['detail-status', layer('Illustrative workflow', 310, 820, 200, 13, 10, { weight: 600, color: '#8c7c45', letterSpacing: 1, textTransform: 'uppercase', align: 'right' })],
+    ['detail-heading', layer('Small steps. Thoughtful progress.', 100, 846, 410, 22, 17, { weight: 800, letterSpacing: -0.3 })],
+    ['disclosure', layer('Product preview · All names and numbers are illustrative', 600, 1060, 910, 20, 13, { color: '#756743', align: 'center' })],
+    ['website', layer('bloomboard.example ↗', 80, 1130, 700, 32, 24, { weight: 800, letterSpacing: -0.6 })],
+    ['credit', layer('Visual crafted with DevSnapKit', 1000, 1134, 520, 22, 16, { color: '#9d9379', align: 'right' })],
+  ]);
+
+  const cta = honey.objects.find((o): o is Extract<GraphicObject, { kind: 'button' }> => o.kind === 'button');
+  const brandMark = honey.objects.find(o => o.id === 'brand-mark');
+  return {
+    canvas: { width: 1600, height: 1200 },
+    placements: honey.placements,
+    cta,
+    brandMark,
+    decorations: honey.decorations,
+    textByRole,
+  };
+}
+
+let cachedEditorialHoney: CanonicalTemplateLayout | null = null;
+
+function resolveCanonicalLayout(templateId: string | undefined): CanonicalTemplateLayout | null {
+  if (!templateId) return null;
+  if (templateId === 'editorial-honey') {
+    cachedEditorialHoney ??= buildEditorialHoneyLayout();
+    return cachedEditorialHoney;
+  }
+  const entry = getCuratedTemplateEntry(templateId);
+  if (!entry) return null;
+  const bp = entry.blueprint;
+  return {
+    canvas: bp.canvas,
+    placements: bp.placements,
+    singlePlacement: bp.singlePlacement,
+    cta: bp.cta,
+    brandMark: entry.brandMark,
+    decorations: bp.decorations,
+    textByRole: new Map<string, Omit<CanvasTextLayer, 'id'>>(
+      bp.text.map(item => [String(item.role), item.layer])
+    ),
+  };
+}
+
 function scaleLetterSpacing(letterSpacing: number | undefined, scale: number): number | undefined {
-  if (letterSpacing === undefined || !Number.isFinite(letterSpacing)) return letterSpacing;
+  if (letterSpacing === undefined || !Number.isFinite(letterSpacing)) return undefined;
   return clamp(Math.round(letterSpacing * scale * 100) / 100, -40, 40);
 }
 
@@ -117,7 +204,7 @@ function safeTextLayer(
   const minWidthRatio = Math.min(0.94, Math.max(0.08, 66 / Math.max(1, target.width)));
   let widthRatio = clamp(patch.widthRatio ?? base.widthRatio, minWidthRatio, 0.94);
   const lineHeight = patch.lineHeight ?? base.lineHeight ?? 1.2;
-  let letterSpacing = patch.letterSpacing !== undefined ? patch.letterSpacing : base.letterSpacing;
+  let letterSpacing = 'letterSpacing' in patch ? patch.letterSpacing : base.letterSpacing;
   if (isCompact && letterSpacing !== undefined && letterSpacing > 0.5) {
     letterSpacing = Math.round(Math.min(letterSpacing, 0.5) * 100) / 100;
   }
@@ -174,6 +261,58 @@ function safeTextLayer(
   if (letterSpacing === undefined) delete next.letterSpacing;
   else next.letterSpacing = letterSpacing;
   return validateText(next);
+}
+
+/**
+ * Reflows a user-added custom text layer strictly from its immutable authored baseline,
+ * guaranteeing that round-tripping through any intermediate canvas size (including 200x200)
+ * restores the exact original fontSize and text box on the authored canvas.
+ */
+function adaptCustomTextFromBaseline(
+  layer: CanvasTextLayer,
+  baseline: AdaptiveTextBaseline,
+  target: TargetCanvasSize
+): CanvasTextLayer {
+  if (baseline.canvas.width === target.width && baseline.canvas.height === target.height) {
+    const restored: CanvasTextLayer = {
+      ...layer,
+      centerX: baseline.centerX,
+      centerY: baseline.centerY,
+      widthRatio: baseline.widthRatio,
+      fontSize: baseline.fontSize,
+      ...(baseline.lineHeight !== undefined ? { lineHeight: baseline.lineHeight } : {}),
+    };
+    if (baseline.letterSpacing === undefined) delete restored.letterSpacing;
+    else restored.letterSpacing = baseline.letterSpacing;
+    return validateText(restored);
+  }
+
+  const scale = Math.min(target.width / baseline.canvas.width, target.height / baseline.canvas.height);
+  const minFont = Math.min(target.width, target.height) < 420 ? 8 : 10;
+  const targetWidthRatio = clamp(baseline.widthRatio, Math.min(0.92, 66 / Math.max(1, target.width)), 0.92);
+  const lineHeight = baseline.lineHeight ?? 1.2;
+  const scaledSize = fitFontToBox(
+    layer.content,
+    baseline.fontSize * Math.min(1, scale),
+    targetWidthRatio * target.width,
+    target.height * 0.3,
+    lineHeight,
+    minFont,
+    scaleLetterSpacing(baseline.letterSpacing, Math.min(1, scale)) ?? 0
+  );
+  const fontRatio = baseline.fontSize > 0 ? scaledSize / baseline.fontSize : Math.min(1, scale);
+  return safeTextLayer(
+    layer,
+    {
+      centerX: baseline.centerX,
+      centerY: baseline.centerY,
+      widthRatio: targetWidthRatio,
+      fontSize: scaledSize,
+      lineHeight,
+      letterSpacing: scaleLetterSpacing(baseline.letterSpacing, fontRatio),
+    },
+    target
+  );
 }
 
 function adaptButtonObject(
@@ -267,7 +406,6 @@ function adaptDecorationsForReflow(
         };
       }
       if (node.shape === 'rect' && f.widthRatio >= 0.4 && f.heightRatio >= 0.35) {
-        // Accent backdrop block (e.g. Cover Story burgundy panel) stays behind the media area.
         return {
           ...node,
           frame: { centerX: 0.54, centerY: 0.68, widthRatio: 0.92, heightRatio: 0.52, rotation: 0 },
@@ -276,7 +414,19 @@ function adaptDecorationsForReflow(
       return { ...node, frame: structuredClone(f) };
     }
 
-    // Landscape reflow from a portrait blueprint
+    // Landscape reflow from a portrait or square blueprint
+    if (isLeftSidePanel) {
+      return {
+        ...node,
+        frame: { centerX: 0.25, centerY: 0.5, widthRatio: 0.5, heightRatio: 1, rotation: 0 },
+      };
+    }
+    if (isRightSidePanel) {
+      return {
+        ...node,
+        frame: { centerX: 0.75, centerY: 0.5, widthRatio: 0.5, heightRatio: 1, rotation: 0 },
+      };
+    }
     if (node.shape === 'rect' && f.widthRatio >= 0.4 && f.heightRatio >= 0.35) {
       return {
         ...node,
@@ -304,22 +454,19 @@ function buildRoleMap(templateContext?: TemplateContext | null): Map<string, str
 }
 
 /**
- * Adapts a curated template's composition & text layers cleanly to any target canvas aspect ratio
- * (X 1600×900, Product Hunt 1270×760, X Square 1080×1080, Instagram 1080×1350, Story 1080×1920,
- * App Store iPhone 1320×2868, App Store iPad 2064×2752, or Custom W×H) while preserving all user
- * edits (copy, colors, fonts, screenshots, hidden layers, and custom annotations).
+ * Pure, path-independent template reflow engine covering all 19 curated catalog templates
+ * and user-added custom text layers across any target canvas aspect ratio.
  */
 export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): AdaptiveCuratedResult {
-  const { templateContext, compositionDocument: doc, textDocument, targetSize } = input;
+  const { templateContext, compositionDocument: doc, textDocument, sourceSize, targetSize } = input;
   const templateId = doc?.templateId || templateContext?.id;
-  const entry = getCuratedTemplateEntry(templateId);
-  if (!entry || !doc || targetSize.width <= 0 || targetSize.height <= 0) {
+  const canonical = resolveCanonicalLayout(templateId);
+  if (!canonical || !doc || targetSize.width <= 0 || targetSize.height <= 0) {
     return { compositionDocument: doc ?? null, textDocument, adapted: false };
   }
 
-  const bp = entry.blueprint;
-  const sw = bp.canvas.width;
-  const sh = bp.canvas.height;
+  const sw = canonical.canvas.width;
+  const sh = canonical.canvas.height;
   const tw = targetSize.width;
   const th = targetSize.height;
   const srcRatio = sw / sh;
@@ -327,37 +474,62 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
   const ratioDelta = dstRatio / srcRatio;
 
   const roleById = buildRoleMap(templateContext);
-  const bpTextByRole = new Map<string, typeof bp.text[number]['layer']>(
-    bp.text.map(item => [String(item.role), item.layer])
-  );
+  const bpTextByRole = canonical.textByRole;
   const hasSecondary = doc.detailVisible && !doc.hiddenIds.includes('secondary');
 
-  // 1. Same orientation / moderate aspect shift: crisp proportional scaling from canonical blueprint
+  // Capture / preserve immutable baselines for user-added (non-blueprint) text layers
+  const existingBaselines = doc.adaptiveTextBaselines ?? {};
+  const nextBaselines: Record<string, AdaptiveTextBaseline> = {};
+  const activeLayerIds = new Set(textDocument.layers.map(l => l.id));
+  for (const [id, baseline] of Object.entries(existingBaselines)) {
+    if (activeLayerIds.has(id)) nextBaselines[id] = baseline;
+  }
+  const customSourceCanvas = sourceSize && sourceSize.width > 0 && sourceSize.height > 0 ? sourceSize : canonical.canvas;
+  for (const layer of textDocument.layers) {
+    const role = roleById.get(layer.id);
+    const bpLayer = role ? bpTextByRole.get(role) : undefined;
+    if (!bpLayer && !nextBaselines[layer.id]) {
+      nextBaselines[layer.id] = {
+        canvas: { width: customSourceCanvas.width, height: customSourceCanvas.height },
+        centerX: layer.centerX,
+        centerY: layer.centerY,
+        widthRatio: layer.widthRatio,
+        fontSize: layer.fontSize,
+        ...(layer.lineHeight !== undefined ? { lineHeight: layer.lineHeight } : {}),
+        ...(layer.letterSpacing !== undefined ? { letterSpacing: layer.letterSpacing } : {}),
+      };
+    }
+  }
+  const baselinesPatch = Object.keys(nextBaselines).length > 0 ? { adaptiveTextBaselines: nextBaselines } : { adaptiveTextBaselines: undefined };
+
+  // Strip any stale singlePlacement before writing canonical result
+  const { singlePlacement: _dropSingle, adaptiveTextBaselines: _dropBaselines, ...docBase } = doc;
+
+  // 1. Same orientation / moderate aspect shift: pure proportional scaling from canonical blueprint
   if (ratioDelta >= 0.72 && ratioDelta <= 1.38) {
     const scale = Math.min(tw / sw, th / sh);
+    const minFont = Math.min(tw, th) < 420 ? 8 : 10;
     const layers = textDocument.layers.map(layer => {
       const role = roleById.get(layer.id);
       const bpLayer = role ? bpTextByRole.get(role) : undefined;
       if (!bpLayer) {
-        // User-added custom text layer: scale safely without clipping
-        const scaledSize = fitFontToBox(
-          layer.content,
-          layer.fontSize * Math.min(1, scale),
-          layer.widthRatio * tw,
-          th * 0.25,
-          layer.lineHeight ?? 1.2
-        );
-        return safeTextLayer(layer, { fontSize: scaledSize, letterSpacing: scaleLetterSpacing(layer.letterSpacing, scale) }, targetSize);
+        return adaptCustomTextFromBaseline(layer, nextBaselines[layer.id], targetSize);
       }
+      const bpLineHeight = bpLayer.lineHeight ?? 1.2;
       const targetWidthPx = bpLayer.widthRatio * tw;
-      const estimatedOrigHeight = estimateLineCount(bpLayer.content, bpLayer.widthRatio * sw, bpLayer.fontSize) * bpLayer.fontSize * (bpLayer.lineHeight ?? 1.2);
+      const estimatedOrigHeight =
+        estimateLineCount(bpLayer.content, bpLayer.widthRatio * sw, bpLayer.fontSize, bpLayer.letterSpacing ?? 0) *
+        bpLayer.fontSize *
+        bpLineHeight;
       const maxHeightPx = Math.max(estimatedOrigHeight * (th / sh) * 1.15, bpLayer.fontSize * scale * 1.35);
       const nextFontSize = fitFontToBox(
         layer.content,
         bpLayer.fontSize * scale,
         targetWidthPx,
         maxHeightPx,
-        layer.lineHeight ?? bpLayer.lineHeight ?? 1.2
+        bpLineHeight,
+        minFont,
+        scaleLetterSpacing(bpLayer.letterSpacing, scale) ?? 0
       );
       const fontRatio = bpLayer.fontSize > 0 ? nextFontSize / bpLayer.fontSize : scale;
       return safeTextLayer(
@@ -368,7 +540,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
           widthRatio: bpLayer.widthRatio,
           fontSize: nextFontSize,
           align: bpLayer.align,
-          lineHeight: bpLayer.lineHeight,
+          lineHeight: bpLineHeight,
           letterSpacing: scaleLetterSpacing(bpLayer.letterSpacing, fontRatio),
         },
         targetSize
@@ -376,15 +548,15 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
     });
 
     const objects = doc.objects.map(node => {
-      if (node.kind === 'button' && bp.cta && node.id === bp.cta.id) {
-        return adaptButtonObject(node, bp.cta, bp.cta.frame, scale, targetSize);
+      if (node.kind === 'button' && canonical.cta && node.id === canonical.cta.id) {
+        return adaptButtonObject(node, canonical.cta, canonical.cta.frame, scale, targetSize);
       }
-      if (node.id === 'brand-mark' && entry.brandMark) {
-        const sizePx = Math.max(18, Math.round(entry.brandMark.frame.widthRatio * sw * scale));
+      if (node.id === 'brand-mark' && canonical.brandMark) {
+        const sizePx = Math.max(16, Math.round(canonical.brandMark.frame.widthRatio * sw * scale));
         return {
           ...node,
           frame: clampFrameInside({
-            ...entry.brandMark.frame,
+            ...canonical.brandMark.frame,
             widthRatio: sizePx / tw,
             heightRatio: sizePx / th,
           }),
@@ -394,20 +566,23 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
     });
 
     const decorations = doc.decorations.map(node => {
-      const bpDec = bp.decorations.find(d => d.id === node.id);
+      const bpDec = canonical.decorations.find(d => d.id === node.id);
       return bpDec ? { ...node, frame: structuredClone(bpDec.frame) } : node;
     });
+
+    const nextDoc: CompositionDocument = {
+      ...docBase,
+      placements: structuredClone(canonical.placements),
+      ...(canonical.singlePlacement ? { singlePlacement: structuredClone(canonical.singlePlacement) } : {}),
+      objects,
+      decorations,
+    };
+    if (baselinesPatch.adaptiveTextBaselines) nextDoc.adaptiveTextBaselines = baselinesPatch.adaptiveTextBaselines;
 
     return {
       adapted: true,
       textDocument: { ...textDocument, layers },
-      compositionDocument: {
-        ...doc,
-        placements: structuredClone(bp.placements),
-        ...(bp.singlePlacement ? { singlePlacement: structuredClone(bp.singlePlacement) } : {}),
-        objects,
-        decorations,
-      },
+      compositionDocument: nextDoc,
     };
   }
 
@@ -417,24 +592,30 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
 
   const hasCta = doc.objects.some(o => o.kind === 'button' && !o.hidden && !doc.hiddenIds.includes(o.id));
   const hasBrandMark = doc.objects.some(o => o.id === 'brand-mark' && !o.hidden && !doc.hiddenIds.includes(o.id));
-  const isBeforeAfter = Boolean(templateContext?.textRoles?.['after-heading']);
+  const isBeforeAfter = Boolean(bpTextByRole.has('after-heading'));
+  const hasMetric = Boolean(bpTextByRole.has('metric'));
 
   const marginX = mode === 'landscape' ? 0.05 : 0.07;
   const contentW = mode === 'landscape' ? 0.39 : 1 - marginX * 2;
-
   const minRoleFont = Math.min(tw, th) < 420 ? 8 : 10;
+
   const layers = textDocument.layers.map(layer => {
     const role = roleById.get(layer.id);
     const bpLayer = role ? bpTextByRole.get(role) : undefined;
-    const origFontSize = bpLayer?.fontSize ?? layer.fontSize;
-    const origSpacing = bpLayer?.letterSpacing ?? layer.letterSpacing;
-    const origLineHeight = bpLayer?.lineHeight ?? layer.lineHeight;
+    if (!bpLayer) {
+      return adaptCustomTextFromBaseline(layer, nextBaselines[layer.id], targetSize);
+    }
+
+    // Strictly derive all base typography/geometry from immutable bpLayer (never mutated layer)
+    const origFontSize = bpLayer.fontSize;
+    const origSpacing = bpLayer.letterSpacing;
+    const origLineHeight = bpLayer.lineHeight ?? 1.2;
 
     if (mode === 'portrait' || mode === 'square') {
       const isPortrait = mode === 'portrait';
       const headerY = isPortrait ? 0.05 : 0.058;
       const brandLeftX = hasBrandMark ? marginX + 0.045 : marginX;
-      const headlineW = isBeforeAfter ? 0.41 : contentW;
+      const headlineW = isBeforeAfter ? 0.41 : hasMetric ? 0.52 : contentW;
 
       switch (role) {
         case 'brand': {
@@ -464,16 +645,43 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         }
         case 'headline': {
           const maxH = th * (isPortrait ? 0.14 : 0.145);
-          const desired = tw * (isBeforeAfter ? 0.085 : isPortrait ? 0.076 : 0.068);
-          const targetLineHeight = Math.min(origLineHeight ?? 1.06, 1.08);
+          const desired = tw * (isBeforeAfter ? 0.085 : hasMetric ? 0.068 : isPortrait ? 0.076 : 0.068);
+          const targetLineHeight = Math.min(origLineHeight, 1.08);
           const fs = fitFontToBox(layer.content, desired, headlineW * tw, maxH, targetLineHeight, minRoleFont);
           return safeTextLayer(layer, {
-            centerX: isBeforeAfter ? marginX + headlineW / 2 : 0.5,
+            centerX: isBeforeAfter || hasMetric ? marginX + headlineW / 2 : 0.5,
             centerY: isPortrait ? 0.165 : 0.175,
             widthRatio: headlineW,
             fontSize: fs,
             align: 'left',
             lineHeight: targetLineHeight,
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        case 'metric': {
+          const metricW = 0.32;
+          const maxH = th * 0.12;
+          const fs = fitFontToBox(layer.content, tw * 0.092, metricW * tw, maxH, 1.0, minRoleFont);
+          return safeTextLayer(layer, {
+            centerX: 1 - marginX - metricW / 2,
+            centerY: isPortrait ? 0.16 : 0.168,
+            widthRatio: metricW,
+            fontSize: fs,
+            align: 'right',
+            lineHeight: 1.0,
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
+        }
+        case 'metric-label': {
+          const labelW = 0.36;
+          const fs = clamp(Math.round(tw * 0.015), minRoleFont, 22);
+          return safeTextLayer(layer, {
+            centerX: 1 - marginX - labelW / 2,
+            centerY: isPortrait ? 0.245 : 0.258,
+            widthRatio: labelW,
+            fontSize: fs,
+            align: 'right',
+            lineHeight: origLineHeight,
             letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
         }
@@ -493,7 +701,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         case 'description': {
           const descW = isBeforeAfter ? 0.41 : contentW;
           const desired = tw * (isPortrait ? 0.027 : 0.025);
-          const fs = fitFontToBox(layer.content, desired, descW * tw, th * 0.08, origLineHeight ?? 1.3, minRoleFont);
+          const fs = fitFontToBox(layer.content, desired, descW * tw, th * 0.08, origLineHeight, minRoleFont);
           return safeTextLayer(layer, {
             centerX: isBeforeAfter ? marginX + descW / 2 : 0.5,
             centerY: isPortrait ? (hasCta ? 0.275 : 0.30) : (hasCta ? 0.295 : 0.32),
@@ -558,14 +766,25 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         }
         default: {
           const scale = Math.min(tw / sw, th / sh);
-          const fs = fitFontToBox(layer.content, layer.fontSize * Math.min(1, scale), Math.min(contentW, layer.widthRatio) * tw, th * 0.12, origLineHeight ?? 1.2, minRoleFont);
-          return safeTextLayer(layer, { widthRatio: Math.min(contentW, layer.widthRatio), fontSize: fs }, targetSize);
+          const bpWidth = Math.min(contentW, bpLayer.widthRatio);
+          const fs = fitFontToBox(layer.content, origFontSize * Math.min(1, scale), bpWidth * tw, th * 0.12, origLineHeight, minRoleFont);
+          return safeTextLayer(layer, {
+            centerX: bpLayer.centerX,
+            centerY: bpLayer.centerY,
+            widthRatio: bpWidth,
+            fontSize: fs,
+            align: bpLayer.align,
+            lineHeight: origLineHeight,
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+          }, targetSize);
         }
       }
     }
 
-    // Wide Landscape reflow (e.g. Portrait template -> X 1600×900 / Product Hunt 1270×760 / LinkedIn 1200×627)
+    // Wide Landscape reflow (e.g. Portrait or Square template -> X 1600×900 / Product Hunt 1270×760 / LinkedIn 1200×627)
     const leftCenter = marginX + contentW / 2;
+    const rightCenter = 0.72;
+    const rightW = 0.44;
     switch (role) {
       case 'brand': {
         const fs = clamp(Math.round(th * 0.044), minRoleFont, 40);
@@ -578,11 +797,11 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         return safeTextLayer(layer, { centerX: leftCenter, centerY: role === 'badge' ? 0.215 : 0.175, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'headline': {
-        const targetLineHeight = Math.min(origLineHeight ?? 1.06, 1.08);
-        const fs = fitFontToBox(layer.content, th * 0.095, contentW * tw, th * 0.28, targetLineHeight, minRoleFont);
+        const targetLineHeight = Math.min(origLineHeight, 1.08);
+        const fs = fitFontToBox(layer.content, th * (isBeforeAfter ? 0.11 : 0.095), contentW * tw, th * 0.28, targetLineHeight, minRoleFont);
         return safeTextLayer(layer, {
           centerX: leftCenter,
-          centerY: 0.36,
+          centerY: isBeforeAfter ? 0.25 : 0.36,
           widthRatio: contentW,
           fontSize: fs,
           align: 'left',
@@ -590,9 +809,41 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
           letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
         }, targetSize);
       }
+      case 'after-heading': {
+        const fs = fitFontToBox(layer.content, th * 0.11, rightW * tw, th * 0.22, 1.04, minRoleFont);
+        return safeTextLayer(layer, {
+          centerX: rightCenter,
+          centerY: 0.25,
+          widthRatio: rightW,
+          fontSize: fs,
+          align: 'left',
+          lineHeight: 1.04,
+          letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+        }, targetSize);
+      }
+      case 'before-label': {
+        const fs = clamp(Math.round(th * 0.021), minRoleFont, 20);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.39, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+      }
+      case 'after-label': {
+        const fs = clamp(Math.round(th * 0.021), minRoleFont, 20);
+        return safeTextLayer(layer, { centerX: rightCenter, centerY: 0.39, widthRatio: rightW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+      }
+      case 'metric': {
+        const fs = fitFontToBox(layer.content, th * 0.14, rightW * tw, th * 0.22, 1.0, minRoleFont);
+        return safeTextLayer(layer, { centerX: rightCenter, centerY: 0.20, widthRatio: rightW, fontSize: fs, align: 'left', lineHeight: 1.0, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+      }
+      case 'metric-label': {
+        const fs = clamp(Math.round(th * 0.022), minRoleFont, 20);
+        return safeTextLayer(layer, { centerX: rightCenter, centerY: 0.33, widthRatio: rightW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+      }
       case 'description': {
-        const fs = fitFontToBox(layer.content, th * 0.032, contentW * tw, th * 0.14, origLineHeight ?? 1.3, minRoleFont);
-        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.60, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+        const fs = fitFontToBox(layer.content, th * 0.032, contentW * tw, th * 0.14, origLineHeight, minRoleFont);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: isBeforeAfter ? 0.84 : 0.60, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+      }
+      case 'after-caption': {
+        const fs = fitFontToBox(layer.content, th * 0.032, rightW * tw, th * 0.10, origLineHeight, minRoleFont);
+        return safeTextLayer(layer, { centerX: rightCenter, centerY: 0.84, widthRatio: rightW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'credit': {
         const fs = clamp(Math.round(th * 0.034), minRoleFont, 28);
@@ -612,15 +863,24 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
       }
       default: {
         const scale = Math.min(tw / sw, th / sh);
-        const fs = fitFontToBox(layer.content, layer.fontSize * Math.min(1, scale), contentW * tw, th * 0.12, origLineHeight ?? 1.2, minRoleFont);
-        return safeTextLayer(layer, { centerX: leftCenter, widthRatio: Math.min(contentW, layer.widthRatio), fontSize: fs }, targetSize);
+        const bpWidth = Math.min(contentW, bpLayer.widthRatio);
+        const fs = fitFontToBox(layer.content, origFontSize * Math.min(1, scale), bpWidth * tw, th * 0.12, origLineHeight, minRoleFont);
+        return safeTextLayer(layer, {
+          centerX: leftCenter,
+          centerY: bpLayer.centerY,
+          widthRatio: bpWidth,
+          fontSize: fs,
+          align: bpLayer.align,
+          lineHeight: origLineHeight,
+          letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+        }, targetSize);
       }
     }
   });
 
-  // Compute media placements for target orientation
-  let placements = structuredClone(doc.placements);
-  let singlePlacement = doc.singlePlacement ? structuredClone(doc.singlePlacement) : undefined;
+  // Compute media placements purely from canonical blueprint flags + target orientation
+  let placements: CompositionDocument['placements'];
+  let singlePlacement: ObjectFrame | undefined;
 
   if (mode === 'portrait') {
     if (isBeforeAfter && hasSecondary) {
@@ -634,20 +894,32 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         secondary: { centerX: 0.62, centerY: 0.79, widthRatio: 0.62, heightRatio: 0.22, rotation: 0 },
       };
     }
-    singlePlacement = { centerX: 0.5, centerY: 0.665, widthRatio: 0.86, heightRatio: 0.43, rotation: 0 };
+    if (canonical.singlePlacement) {
+      singlePlacement = { centerX: 0.5, centerY: 0.665, widthRatio: 0.86, heightRatio: 0.43, rotation: 0 };
+    }
   } else if (mode === 'square') {
     placements = {
       main: { centerX: hasSecondary ? 0.46 : 0.5, centerY: hasSecondary ? 0.64 : 0.67, widthRatio: hasSecondary ? 0.76 : 0.84, heightRatio: 0.40, rotation: 0 },
       secondary: { centerX: 0.69, centerY: 0.785, widthRatio: 0.48, heightRatio: 0.24, rotation: 0 },
     };
-    singlePlacement = { centerX: 0.5, centerY: 0.67, widthRatio: 0.84, heightRatio: 0.42, rotation: 0 };
+    if (canonical.singlePlacement) {
+      singlePlacement = { centerX: 0.5, centerY: 0.67, widthRatio: 0.84, heightRatio: 0.42, rotation: 0 };
+    }
   } else {
-    // Wide landscape
-    placements = {
-      main: { centerX: hasSecondary ? 0.76 : 0.72, centerY: 0.50, widthRatio: hasSecondary ? 0.36 : 0.46, heightRatio: 0.78, rotation: -2 },
-      secondary: { centerX: 0.56, centerY: 0.68, widthRatio: 0.24, heightRatio: 0.42, rotation: 2 },
-    };
-    singlePlacement = { centerX: 0.72, centerY: 0.50, widthRatio: 0.46, heightRatio: 0.78, rotation: 0 };
+    if (isBeforeAfter && hasSecondary) {
+      placements = {
+        main: { centerX: 0.26, centerY: 0.60, widthRatio: 0.41, heightRatio: 0.36, rotation: 0 },
+        secondary: { centerX: 0.72, centerY: 0.60, widthRatio: 0.41, heightRatio: 0.36, rotation: 0 },
+      };
+    } else {
+      placements = {
+        main: { centerX: hasSecondary ? 0.76 : 0.72, centerY: 0.50, widthRatio: hasSecondary ? 0.36 : 0.46, heightRatio: 0.78, rotation: -2 },
+        secondary: { centerX: 0.56, centerY: 0.68, widthRatio: 0.24, heightRatio: 0.42, rotation: 2 },
+      };
+    }
+    if (canonical.singlePlacement) {
+      singlePlacement = { centerX: 0.72, centerY: 0.50, widthRatio: 0.46, heightRatio: 0.78, rotation: 0 };
+    }
   }
 
   const uiScale = Math.min(tw / sw, th / sh);
@@ -661,7 +933,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
             : { centerX: marginX + 0.17, centerY: 0.375, widthRatio: 0.34, heightRatio: 0.056, rotation: 0 };
       return adaptButtonObject(
         node,
-        bp.cta && node.id === bp.cta.id ? bp.cta : undefined,
+        canonical.cta && node.id === canonical.cta.id ? canonical.cta : undefined,
         btnFrame,
         Math.max(0.75, Math.min(1.4, uiScale)),
         targetSize
@@ -684,17 +956,20 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
     return node;
   });
 
-  const decorations = adaptDecorationsForReflow(doc.decorations, bp.decorations, mode);
+  const decorations = adaptDecorationsForReflow(doc.decorations, canonical.decorations, mode);
+
+  const nextDoc: CompositionDocument = {
+    ...docBase,
+    placements,
+    ...(singlePlacement ? { singlePlacement } : {}),
+    objects,
+    decorations,
+  };
+  if (baselinesPatch.adaptiveTextBaselines) nextDoc.adaptiveTextBaselines = baselinesPatch.adaptiveTextBaselines;
 
   return {
     adapted: true,
     textDocument: { ...textDocument, layers },
-    compositionDocument: {
-      ...doc,
-      placements,
-      ...(singlePlacement ? { singlePlacement } : {}),
-      objects,
-      decorations,
-    },
+    compositionDocument: nextDoc,
   };
 }

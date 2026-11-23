@@ -54,6 +54,7 @@ export async function prepareMockupExport(input: MockupArtworkProps, requested: 
       templateContext: props.templateContext,
       compositionDocument: props.compositionDocument,
       textDocument: props.textDocument,
+      sourceSize: props.canvasLogicalSize,
       targetSize: { width: target.width, height: target.height },
     });
     if (!adapted.adapted) return props;

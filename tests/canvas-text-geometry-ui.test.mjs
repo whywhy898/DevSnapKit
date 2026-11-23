@@ -69,7 +69,7 @@ test('T4 invalid size chain retains valid anchor, new restore preserves text, Un
   assert.match(await page.$eval('[data-text-size-recovery]', el => el.textContent), /Undo size change.*1600×1200/);
   await page.click('[data-text-size-recovery]'); await paint(page); assert.equal((await snapshot(page)).aspectRatioId, 'custom');
   await clickButton(page, '1:1'); await paint(page);
-  await clickButton(page, 'Twitter'); await paint(page);
+  await clickButton(page, 'OG'); await paint(page);
   assert.match(await page.$eval('[data-text-size-recovery]', el => el.textContent), /Restore to 1600×1200/);
   await field(page, 'Text color', '#123456');
   assert.equal((await snapshot(page)).textDocument.layers[0].color, '#123456');
@@ -83,7 +83,7 @@ test('T4 invalid size chain retains valid anchor, new restore preserves text, Un
 test('T4 recovered A to Twitter uses A; valid intermediate and history clear stale recovery actions', { skip: !url, timeout: 60000 }, () => withPage(async page => {
   await fixture(page, true); const original = (await snapshot(page)).textDocument;
   await clickButton(page, '1:1'); await paint(page); await page.click('[data-text-size-recovery]'); await paint(page);
-  await clickButton(page, 'Twitter'); await paint(page);
+  await clickButton(page, 'OG'); await paint(page);
   assert.match(await page.$eval('[data-text-size-recovery]', el => el.textContent), /1600×1200/);
   await clickButton(page, 'Frame'); await paint(page); await clickButton(page, 'Text'); await page.select('[aria-label="Current text"]', original.layers[0].id); await paint(page);
   assert.match(await page.$eval('[data-text-size-recovery]', el => el.textContent), /1600×1200/);
@@ -93,7 +93,7 @@ test('T4 recovered A to Twitter uses A; valid intermediate and history clear sta
   await page.click('[data-text-size-recovery]'); await paint(page);
   assert.deepEqual((await snapshot(page)).textDocument, original);
   await clickButton(page, '16:9'); await paint(page); assert.equal(await page.$('[data-text-layout-errors]'), null);
-  await clickButton(page, 'Twitter'); await paint(page);
+  await clickButton(page, 'OG'); await paint(page);
   assert.match(await page.$eval('[data-text-size-recovery]', el => el.textContent), /1920×1080/);
   await undo(page); assert.equal(await page.$('[data-text-size-recovery]'), null);
   await page.keyboard.down('Control'); await page.keyboard.press('y'); await page.keyboard.up('Control'); await paint(page);

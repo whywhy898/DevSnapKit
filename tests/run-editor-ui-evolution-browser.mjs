@@ -277,10 +277,10 @@ try {
   await sizingPage.click('[data-frame-advanced] button[title="Replace Image 1 with the Mobile App sample"]');
   await new Promise(resolve => setTimeout(resolve, 700));
   assert.notDeepEqual(await sizingPage.$eval('[data-canvas-root]', el => ({ width:el.offsetWidth, height:el.offsetHeight })), beforeSample, 'new image still updates the Auto canvas');
-  await clickButton(sizingPage, 'Twitter');
+  await clickButton(sizingPage, 'OG');
   await new Promise(resolve => setTimeout(resolve, 300));
   const fixedCanvas = await sizingPage.$eval('[data-canvas-root]', el => ({ width:el.offsetWidth, height:el.offsetHeight }));
-  assert.deepEqual(fixedCanvas, { width:1200, height:630 }, 'Twitter uses its fixed export dimensions');
+  assert.deepEqual(fixedCanvas, { width:1200, height:630 }, 'OG uses its fixed export dimensions');
   const fixedInner = await sizingPage.$eval('[data-scene-inner]', el => el.offsetWidth);
   await sizingPage.focus('[aria-label="Canvas padding"]');
   await sizingPage.keyboard.down('Control'); await sizingPage.keyboard.press('A'); await sizingPage.keyboard.up('Control');
