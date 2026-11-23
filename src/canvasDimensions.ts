@@ -92,8 +92,9 @@ export function getCanonicalDimensions(
     return { width: baseWidth, height: baseHeight };
   } else if (scale === 2) {
     if (aspectId === '16-9' || aspectId === 'youtube' || aspectId === 'x-post') return { width: 2560, height: 1440 }; // 2K QHD
-    if (aspectId === 'app-store-iphone') return { width: 1767, height: 3840 };
-    if (aspectId === 'app-store-ipad') return { width: 2880, height: 3840 };
+    // App Store iPhone 6.9" (1320×2868) and iPad 13" (2064×2752) are already exact Apple Retina submission specs.
+    if (aspectId === 'app-store-iphone') return { width: 1320, height: 2868 };
+    if (aspectId === 'app-store-ipad') return { width: 2064, height: 2752 };
     return { width: baseWidth * 2, height: baseHeight * 2 };
   } else {
     // 4K Ultra HD resolution

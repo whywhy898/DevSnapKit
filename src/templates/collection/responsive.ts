@@ -46,17 +46,123 @@ function clampFrameInside(frame: ObjectFrame, allowBleed = false): ObjectFrame {
   };
 }
 
+function estimateLineCount(content: string, widthPx: number, fontSize: number, letterSpacing = 0): number {
+  const lines = content.split('\n');
+  const effectiveCharWidth = Math.max(4.5, fontSize * 0.6 + Math.max(0, letterSpacing));
+  const charsPerLine = Math.max(3, Math.floor(Math.max(1, widthPx - 4) / effectiveCharWidth));
+  let total = 0;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      total += 1;
+      continue;
+    }
+    const words = trimmed.split(/\s+/);
+    let currentLen = 0;
+    let wrapped = 1;
+    for (const word of words) {
+      const wLen = Array.from(word).length;
+      if (currentLen === 0) {
+        if (wLen > charsPerLine) {
+          wrapped += Math.ceil(wLen / charsPerLine) - 1;
+          currentLen = wLen % charsPerLine || charsPerLine;
+        } else {
+          currentLen = wLen;
+        }
+      } else if (currentLen + 1 + wLen <= charsPerLine) {
+        currentLen += 1 + wLen;
+      } else {
+        wrapped += 1;
+        if (wLen > charsPerLine) {
+          wrapped += Math.ceil(wLen / charsPerLine) - 1;
+          currentLen = wLen % charsPerLine || charsPerLine;
+        } else {
+          currentLen = wLen;
+        }
+      }
+    }
+    total += wrapped;
+  }
+  return Math.max(1, total);
+}
+
+function fitFontToBox(
+  content: string,
+  desiredFontSize: number,
+  widthPx: number,
+  maxHeightPx: number,
+  lineHeight = 1.15,
+  minFont = 8,
+  letterSpacing = 0
+): number {
+  let size = clamp(Math.round(desiredFontSize), minFont, 220);
+  while (size > minFont) {
+    const lines = estimateLineCount(content, widthPx, size, letterSpacing);
+    const estHeight = lines * size * lineHeight * 1.18;
+    const longestWordChars = Math.max(1, ...content.split(/\s+/).map(w => Array.from(w).length));
+    const estWordWidth = longestWordChars * (size * 0.62 + Math.max(0, letterSpacing));
+    if (estHeight <= maxHeightPx && estWordWidth <= widthPx - 2) break;
+    size = Math.max(minFont, Math.min(size - 1, Math.floor(size * 0.9)));
+  }
+  return size;
+}
+
 function safeTextLayer(
   base: CanvasTextLayer,
   patch: Partial<CanvasTextLayer>,
   target: TargetCanvasSize
 ): CanvasTextLayer {
-  const minWidthRatio = Math.min(0.92, Math.max(0.08, 68 / Math.max(1, target.width)));
-  const widthRatio = clamp(patch.widthRatio ?? base.widthRatio, minWidthRatio, 0.94);
+  const isCompact = Math.min(target.width, target.height) < 420;
+  const minFont = isCompact ? 8 : 10;
+  const minWidthRatio = Math.min(0.94, Math.max(0.08, 66 / Math.max(1, target.width)));
+  let widthRatio = clamp(patch.widthRatio ?? base.widthRatio, minWidthRatio, 0.94);
+  const lineHeight = patch.lineHeight ?? base.lineHeight ?? 1.2;
+  let letterSpacing = patch.letterSpacing !== undefined ? patch.letterSpacing : base.letterSpacing;
+  if (isCompact && letterSpacing !== undefined && letterSpacing > 0.5) {
+    letterSpacing = Math.round(Math.min(letterSpacing, 0.5) * 100) / 100;
+  }
+  let fontSize = clamp(Math.round(patch.fontSize ?? base.fontSize), minFont, 240);
+
+  if (base.content.trim()) {
+    const maxAllowedHeight = Math.max(18, target.height * (isCompact ? 0.34 : 0.65));
+    const checkFits = (wRatio: number, fs: number) => {
+      const wPx = wRatio * target.width;
+      const lines = estimateLineCount(base.content, wPx, fs, letterSpacing ?? 0);
+      const hPx = lines * fs * lineHeight * 1.22;
+      const longestWord = Math.max(1, ...base.content.split(/\s+/).map(w => Array.from(w).length));
+      const wordPx = longestWord * (fs * 0.64 + Math.max(0, letterSpacing ?? 0));
+      return { hPx, ok: hPx <= maxAllowedHeight && wordPx <= wPx - 2 };
+    };
+    let check = checkFits(widthRatio, fontSize);
+    if (!check.ok && isCompact && widthRatio < 0.9) {
+      widthRatio = clamp(Math.max(widthRatio, 0.9), minWidthRatio, 0.94);
+      check = checkFits(widthRatio, fontSize);
+    }
+    while (!check.ok && fontSize > minFont) {
+      fontSize = Math.max(minFont, fontSize - 1);
+      check = checkFits(widthRatio, fontSize);
+    }
+    const halfW = widthRatio / 2;
+    const marginX = isCompact ? 0.025 : 0.02;
+    const centerX = clamp(patch.centerX ?? base.centerX, halfW + marginX, 1 - halfW - marginX);
+    const halfHRatio = clamp((check.hPx / 2) / Math.max(1, target.height) + 0.02, 0.035, 0.46);
+    const centerY = clamp(patch.centerY ?? base.centerY, halfHRatio, 1 - halfHRatio);
+    const next: CanvasTextLayer = {
+      ...base,
+      ...patch,
+      centerX,
+      centerY,
+      widthRatio,
+      fontSize,
+    };
+    if (letterSpacing === undefined) delete next.letterSpacing;
+    else next.letterSpacing = letterSpacing;
+    return validateText(next);
+  }
+
   const halfW = widthRatio / 2;
   const centerX = clamp(patch.centerX ?? base.centerX, halfW + 0.02, 1 - halfW - 0.02);
   const centerY = clamp(patch.centerY ?? base.centerY, 0.035, 0.965);
-  const fontSize = clamp(Math.round(patch.fontSize ?? base.fontSize), 10, 240);
   const next: CanvasTextLayer = {
     ...base,
     ...patch,
@@ -65,34 +171,9 @@ function safeTextLayer(
     widthRatio,
     fontSize,
   };
+  if (letterSpacing === undefined) delete next.letterSpacing;
+  else next.letterSpacing = letterSpacing;
   return validateText(next);
-}
-
-function estimateLineCount(content: string, widthPx: number, fontSize: number): number {
-  const lines = content.split('\n');
-  const charsPerLine = Math.max(4, Math.floor(widthPx / Math.max(6, fontSize * 0.56)));
-  let total = 0;
-  for (const line of lines) {
-    total += Math.max(1, Math.ceil(Math.max(1, line.trim().length) / charsPerLine));
-  }
-  return total;
-}
-
-function fitFontToBox(
-  content: string,
-  desiredFontSize: number,
-  widthPx: number,
-  maxHeightPx: number,
-  lineHeight = 1.15
-): number {
-  let size = clamp(Math.round(desiredFontSize), 10, 220);
-  while (size > 11) {
-    const lines = estimateLineCount(content, widthPx, size);
-    const estHeight = lines * size * lineHeight;
-    if (estHeight <= maxHeightPx) break;
-    size = Math.max(11, Math.floor(size * 0.92));
-  }
-  return size;
 }
 
 function adaptButtonObject(
@@ -102,21 +183,30 @@ function adaptButtonObject(
   fontScale: number,
   target: TargetCanvasSize
 ): Extract<GraphicObject, { kind: 'button' }> {
-  const safeFrame = clampFrameInside(frame, false);
-  const boxW = Math.max(72, safeFrame.widthRatio * target.width);
-  const boxH = Math.max(28, safeFrame.heightRatio * target.height);
+  const isCompact = Math.min(target.width, target.height) < 420;
+  const minBtnH = isCompact ? 20 : 28;
+  const minBtnW = isCompact ? 56 : 72;
+  const expandedFrame: ObjectFrame = {
+    ...frame,
+    widthRatio: clamp(Math.max(frame.widthRatio, minBtnW / Math.max(1, target.width)), 0.05, 0.9),
+    heightRatio: clamp(Math.max(frame.heightRatio, minBtnH / Math.max(1, target.height)), 0.02, 0.4),
+  };
+  const safeFrame = clampFrameInside(expandedFrame, false);
+  const boxW = Math.max(minBtnW, safeFrame.widthRatio * target.width);
+  const boxH = Math.max(minBtnH, safeFrame.heightRatio * target.height);
   const baseFont = bpButton?.fontSize ?? button.fontSize;
   const basePad = bpButton?.padding ?? button.padding;
   const baseRadius = bpButton?.radius ?? button.radius;
-  let padding = clamp(Math.round(basePad * fontScale), 4, Math.max(4, Math.floor(boxH * 0.22)));
-  const maxFontByHeight = Math.max(10, Math.floor((boxH - padding * 2 - 4) / 1.35));
+  const minFont = isCompact ? 8 : 10;
+  let padding = clamp(Math.round(basePad * fontScale), isCompact ? 2 : 4, Math.max(2, Math.floor(boxH * 0.2)));
+  const maxFontByHeight = Math.max(minFont, Math.floor((boxH - padding * 2 - 4) / 1.38));
   const charCount = Math.max(1, button.text.trim().length);
-  const maxFontByWidth = Math.max(10, Math.floor((boxW - padding * 2 - 8) / (charCount * 0.65)));
-  const fontSize = clamp(Math.round(baseFont * fontScale), 10, Math.min(maxFontByHeight, maxFontByWidth));
-  if (fontSize * 1.35 + padding * 2 > boxH - 2) {
-    padding = Math.max(2, Math.floor((boxH - fontSize * 1.35 - 2) / 2));
+  const maxFontByWidth = Math.max(minFont, Math.floor((boxW - padding * 2 - 8) / (charCount * 0.66)));
+  const fontSize = clamp(Math.round(baseFont * fontScale), minFont, Math.min(maxFontByHeight, maxFontByWidth));
+  if (fontSize * 1.38 + padding * 2 > boxH - 2) {
+    padding = Math.max(1, Math.floor((boxH - fontSize * 1.38 - 2) / 2));
   }
-  const radius = clamp(Math.round(baseRadius * fontScale), 4, 999);
+  const radius = clamp(Math.round(baseRadius * fontScale), 3, 999);
   return {
     ...button,
     frame: safeFrame,
@@ -129,10 +219,14 @@ function adaptButtonObject(
 
 function adaptDecorationsForReflow(
   decorations: readonly ShapeObject[],
+  bpDecorations: readonly ShapeObject[],
   mode: 'portrait' | 'square' | 'landscape'
 ): ShapeObject[] {
   return decorations.map(node => {
-    const f = node.frame;
+    // Always classify decoration geometry from the canonical blueprint definition (by ID),
+    // never from previously mutated reflow frames, so layout is 100% path-independent.
+    const bpNode = bpDecorations.find(item => item.id === node.id);
+    const f = bpNode ? bpNode.frame : node.frame;
     const isLeftSidePanel =
       node.shape === 'rect' &&
       f.heightRatio >= 0.85 &&
@@ -179,7 +273,7 @@ function adaptDecorationsForReflow(
           frame: { centerX: 0.54, centerY: 0.68, widthRatio: 0.92, heightRatio: 0.52, rotation: 0 },
         };
       }
-      return { ...node, frame: { ...f } };
+      return { ...node, frame: structuredClone(f) };
     }
 
     // Landscape reflow from a portrait blueprint
@@ -195,7 +289,7 @@ function adaptDecorationsForReflow(
         frame: { centerX: 0.24, centerY: 0.145, widthRatio: 0.38, heightRatio: f.heightRatio, rotation: 0 },
       };
     }
-    return { ...node, frame: { ...f } };
+    return { ...node, frame: structuredClone(f) };
   });
 }
 
@@ -328,11 +422,13 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
   const marginX = mode === 'landscape' ? 0.05 : 0.07;
   const contentW = mode === 'landscape' ? 0.39 : 1 - marginX * 2;
 
+  const minRoleFont = Math.min(tw, th) < 420 ? 8 : 10;
   const layers = textDocument.layers.map(layer => {
     const role = roleById.get(layer.id);
     const bpLayer = role ? bpTextByRole.get(role) : undefined;
     const origFontSize = bpLayer?.fontSize ?? layer.fontSize;
     const origSpacing = bpLayer?.letterSpacing ?? layer.letterSpacing;
+    const origLineHeight = bpLayer?.lineHeight ?? layer.lineHeight;
 
     if (mode === 'portrait' || mode === 'square') {
       const isPortrait = mode === 'portrait';
@@ -342,45 +438,48 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
 
       switch (role) {
         case 'brand': {
-          const fs = clamp(Math.round(tw * 0.028), 16, 42);
+          const fs = clamp(Math.round(tw * 0.028), minRoleFont, 42);
           return safeTextLayer(layer, {
             centerX: brandLeftX + 0.22,
             centerY: headerY,
             widthRatio: 0.44,
             fontSize: fs,
             align: 'left',
+            lineHeight: origLineHeight,
             letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
         }
         case 'eyebrow':
         case 'badge': {
-          const fs = clamp(Math.round(tw * 0.015), 11, 24);
+          const fs = clamp(Math.round(tw * 0.015), minRoleFont, 24);
           return safeTextLayer(layer, {
             centerX: 1 - marginX - 0.22,
             centerY: role === 'badge' && bpTextByRole.has('eyebrow') ? headerY + 0.035 : headerY,
             widthRatio: 0.44,
             fontSize: fs,
             align: 'right',
+            lineHeight: origLineHeight,
             letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
         }
         case 'headline': {
           const maxH = th * (isPortrait ? 0.14 : 0.145);
           const desired = tw * (isBeforeAfter ? 0.085 : isPortrait ? 0.076 : 0.068);
-          const fs = fitFontToBox(layer.content, desired, headlineW * tw, maxH, Math.min(layer.lineHeight ?? 1.06, 1.08));
+          const targetLineHeight = Math.min(origLineHeight ?? 1.06, 1.08);
+          const fs = fitFontToBox(layer.content, desired, headlineW * tw, maxH, targetLineHeight, minRoleFont);
           return safeTextLayer(layer, {
             centerX: isBeforeAfter ? marginX + headlineW / 2 : 0.5,
             centerY: isPortrait ? 0.165 : 0.175,
             widthRatio: headlineW,
             fontSize: fs,
-            align: isBeforeAfter ? 'left' : 'left',
-            lineHeight: Math.min(layer.lineHeight ?? 1.06, 1.08),
+            align: 'left',
+            lineHeight: targetLineHeight,
             letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
         }
         case 'after-heading': {
           const maxH = th * 0.13;
-          const fs = fitFontToBox(layer.content, tw * 0.085, headlineW * tw, maxH, 1.04);
+          const fs = fitFontToBox(layer.content, tw * 0.085, headlineW * tw, maxH, 1.04, minRoleFont);
           return safeTextLayer(layer, {
             centerX: 1 - marginX - headlineW / 2,
             centerY: isPortrait ? 0.165 : 0.175,
@@ -394,67 +493,72 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         case 'description': {
           const descW = isBeforeAfter ? 0.41 : contentW;
           const desired = tw * (isPortrait ? 0.027 : 0.025);
-          const fs = fitFontToBox(layer.content, desired, descW * tw, th * 0.08, layer.lineHeight ?? 1.3);
+          const fs = fitFontToBox(layer.content, desired, descW * tw, th * 0.08, origLineHeight ?? 1.3, minRoleFont);
           return safeTextLayer(layer, {
             centerX: isBeforeAfter ? marginX + descW / 2 : 0.5,
             centerY: isPortrait ? (hasCta ? 0.275 : 0.30) : (hasCta ? 0.295 : 0.32),
             widthRatio: descW,
             fontSize: fs,
             align: 'left',
+            lineHeight: origLineHeight,
             letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
         }
         case 'after-caption': {
-          const fs = fitFontToBox(layer.content, tw * 0.024, 0.41 * tw, th * 0.06, 1.25);
+          const fs = fitFontToBox(layer.content, tw * 0.024, 0.41 * tw, th * 0.06, 1.25, minRoleFont);
           return safeTextLayer(layer, {
             centerX: 1 - marginX - 0.205,
             centerY: isPortrait ? 0.30 : 0.32,
             widthRatio: 0.41,
             fontSize: fs,
             align: 'left',
+            lineHeight: origLineHeight,
+            letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
         }
         case 'before-label': {
-          const fs = clamp(Math.round(tw * 0.014), 11, 22);
-          return safeTextLayer(layer, { centerX: marginX + 0.2, centerY: 0.41, widthRatio: 0.4, fontSize: fs, align: 'left' }, targetSize);
+          const fs = clamp(Math.round(tw * 0.014), minRoleFont, 22);
+          return safeTextLayer(layer, { centerX: marginX + 0.2, centerY: 0.41, widthRatio: 0.4, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
         }
         case 'after-label': {
-          const fs = clamp(Math.round(tw * 0.014), 11, 22);
-          return safeTextLayer(layer, { centerX: 1 - marginX - 0.2, centerY: 0.41, widthRatio: 0.4, fontSize: fs, align: 'left' }, targetSize);
+          const fs = clamp(Math.round(tw * 0.014), minRoleFont, 22);
+          return safeTextLayer(layer, { centerX: 1 - marginX - 0.2, centerY: 0.41, widthRatio: 0.4, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
         }
         case 'credit': {
-          const fs = clamp(Math.round(tw * 0.022), 13, 32);
-          return safeTextLayer(layer, { centerX: marginX + 0.2, centerY: 0.355, widthRatio: 0.4, fontSize: fs, align: 'left' }, targetSize);
+          const fs = clamp(Math.round(tw * 0.022), minRoleFont, 32);
+          return safeTextLayer(layer, { centerX: marginX + 0.2, centerY: 0.355, widthRatio: 0.4, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
         }
         case 'annotation': {
-          const fs = clamp(Math.round(tw * 0.018), 12, 26);
-          return safeTextLayer(layer, { centerX: 1 - marginX - 0.22, centerY: 0.355, widthRatio: 0.44, fontSize: fs, align: 'right' }, targetSize);
+          const fs = clamp(Math.round(tw * 0.018), minRoleFont, 26);
+          return safeTextLayer(layer, { centerX: 1 - marginX - 0.22, centerY: 0.355, widthRatio: 0.44, fontSize: fs, align: 'right', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
         }
         case 'website': {
-          const fs = clamp(Math.round(tw * 0.018), 12, 28);
+          const fs = clamp(Math.round(tw * 0.018), minRoleFont, 28);
           return safeTextLayer(layer, {
             centerX: marginX + 0.21,
             centerY: 0.948,
             widthRatio: 0.42,
             fontSize: fs,
             align: 'left',
+            lineHeight: origLineHeight,
             letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
         }
         case 'disclosure': {
-          const fs = clamp(Math.round(tw * 0.015), 11, 24);
+          const fs = clamp(Math.round(tw * 0.015), minRoleFont, 24);
           return safeTextLayer(layer, {
             centerX: 1 - marginX - 0.21,
             centerY: 0.948,
             widthRatio: 0.42,
             fontSize: fs,
             align: 'right',
+            lineHeight: origLineHeight,
             letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
         }
         default: {
           const scale = Math.min(tw / sw, th / sh);
-          const fs = fitFontToBox(layer.content, layer.fontSize * Math.min(1, scale), Math.min(contentW, layer.widthRatio) * tw, th * 0.12, layer.lineHeight ?? 1.2);
+          const fs = fitFontToBox(layer.content, layer.fontSize * Math.min(1, scale), Math.min(contentW, layer.widthRatio) * tw, th * 0.12, origLineHeight ?? 1.2, minRoleFont);
           return safeTextLayer(layer, { widthRatio: Math.min(contentW, layer.widthRatio), fontSize: fs }, targetSize);
         }
       }
@@ -464,50 +568,51 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
     const leftCenter = marginX + contentW / 2;
     switch (role) {
       case 'brand': {
-        const fs = clamp(Math.round(th * 0.044), 16, 40);
+        const fs = clamp(Math.round(th * 0.044), minRoleFont, 40);
         const bx = hasBrandMark ? marginX + 0.032 : marginX;
-        return safeTextLayer(layer, { centerX: bx + 0.16, centerY: 0.085, widthRatio: 0.32, fontSize: fs, align: 'left' }, targetSize);
+        return safeTextLayer(layer, { centerX: bx + 0.16, centerY: 0.085, widthRatio: 0.32, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'eyebrow':
       case 'badge': {
-        const fs = clamp(Math.round(th * 0.021), 11, 20);
-        return safeTextLayer(layer, { centerX: leftCenter, centerY: role === 'badge' ? 0.215 : 0.175, widthRatio: contentW, fontSize: fs, align: 'left' }, targetSize);
+        const fs = clamp(Math.round(th * 0.021), minRoleFont, 20);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: role === 'badge' ? 0.215 : 0.175, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'headline': {
-        const fs = fitFontToBox(layer.content, th * 0.095, contentW * tw, th * 0.28, Math.min(layer.lineHeight ?? 1.06, 1.08));
+        const targetLineHeight = Math.min(origLineHeight ?? 1.06, 1.08);
+        const fs = fitFontToBox(layer.content, th * 0.095, contentW * tw, th * 0.28, targetLineHeight, minRoleFont);
         return safeTextLayer(layer, {
           centerX: leftCenter,
           centerY: 0.36,
           widthRatio: contentW,
           fontSize: fs,
           align: 'left',
-          lineHeight: Math.min(layer.lineHeight ?? 1.06, 1.08),
+          lineHeight: targetLineHeight,
           letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
         }, targetSize);
       }
       case 'description': {
-        const fs = fitFontToBox(layer.content, th * 0.032, contentW * tw, th * 0.14, layer.lineHeight ?? 1.3);
-        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.60, widthRatio: contentW, fontSize: fs, align: 'left' }, targetSize);
+        const fs = fitFontToBox(layer.content, th * 0.032, contentW * tw, th * 0.14, origLineHeight ?? 1.3, minRoleFont);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.60, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'credit': {
-        const fs = clamp(Math.round(th * 0.034), 14, 28);
-        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.72, widthRatio: contentW, fontSize: fs, align: 'left' }, targetSize);
+        const fs = clamp(Math.round(th * 0.034), minRoleFont, 28);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.72, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'annotation': {
-        const fs = clamp(Math.round(th * 0.023), 12, 22);
-        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.785, widthRatio: contentW, fontSize: fs, align: 'left' }, targetSize);
+        const fs = clamp(Math.round(th * 0.023), minRoleFont, 22);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.785, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'website': {
-        const fs = clamp(Math.round(th * 0.024), 12, 22);
-        return safeTextLayer(layer, { centerX: marginX + 0.11, centerY: 0.915, widthRatio: 0.22, fontSize: fs, align: 'left' }, targetSize);
+        const fs = clamp(Math.round(th * 0.024), minRoleFont, 22);
+        return safeTextLayer(layer, { centerX: marginX + 0.11, centerY: 0.915, widthRatio: 0.22, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'disclosure': {
-        const fs = clamp(Math.round(th * 0.020), 11, 18);
-        return safeTextLayer(layer, { centerX: marginX + 0.28, centerY: 0.915, widthRatio: 0.22, fontSize: fs, align: 'right' }, targetSize);
+        const fs = clamp(Math.round(th * 0.020), minRoleFont, 18);
+        return safeTextLayer(layer, { centerX: marginX + 0.28, centerY: 0.915, widthRatio: 0.22, fontSize: fs, align: 'right', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       default: {
         const scale = Math.min(tw / sw, th / sh);
-        const fs = fitFontToBox(layer.content, layer.fontSize * Math.min(1, scale), contentW * tw, th * 0.12, layer.lineHeight ?? 1.2);
+        const fs = fitFontToBox(layer.content, layer.fontSize * Math.min(1, scale), contentW * tw, th * 0.12, origLineHeight ?? 1.2, minRoleFont);
         return safeTextLayer(layer, { centerX: leftCenter, widthRatio: Math.min(contentW, layer.widthRatio), fontSize: fs }, targetSize);
       }
     }
@@ -579,7 +684,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
     return node;
   });
 
-  const decorations = adaptDecorationsForReflow(doc.decorations, mode);
+  const decorations = adaptDecorationsForReflow(doc.decorations, bp.decorations, mode);
 
   return {
     adapted: true,

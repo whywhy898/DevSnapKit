@@ -122,9 +122,7 @@ export function PlatformSizePicker({
   const activeLabel =
     activeAspectId === 'custom'
       ? 'Custom'
-      : activePreset?.id === 'og'
-        ? 'Facebook / OG'
-        : activePreset?.label || 'Canvas';
+      : activePreset?.label || 'Canvas';
 
   const activeIcon: PlatformIconKind =
     activeAspectId === 'custom' ? 'custom' : activePreset?.icon || 'auto';
@@ -148,7 +146,7 @@ export function PlatformSizePicker({
 
   const panelClasses = light
     ? 'bg-white border-slate-200/95 text-slate-900 shadow-2xl shadow-slate-900/15'
-    : 'bg-[#12151f]/98 border-white/15 text-slate-100 shadow-2xl shadow-black/60';
+    : 'bg-[#12151f] border-white/15 text-slate-100 shadow-2xl shadow-black/60';
 
   return (
     <div ref={containerRef} data-platform-size-picker data-canvas-sizing className="relative inline-flex items-center gap-2 z-30">
@@ -196,7 +194,7 @@ export function PlatformSizePicker({
             <div className="max-h-[430px] overflow-y-auto space-y-0.5 pr-0.5">
               {orderedPresets.map(preset => {
                 const isActive = activeAspectId === preset.id;
-                const displayName = preset.id === 'og' ? 'Facebook / OG' : preset.label;
+                const displayName = preset.label;
                 const dimText = preset.id === 'auto' ? 'fits the image' : preset.desc.replace(/\s+/g, '');
                 return (
                   <button

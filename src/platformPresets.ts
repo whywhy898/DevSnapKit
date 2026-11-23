@@ -29,7 +29,7 @@ export interface LaunchPackPreset {
 
 export const PLATFORM_PRESETS: PlatformPreset[] = [
   { id: 'auto', label: 'Auto', shortLabel: 'Auto', desc: 'fits the image', icon: 'auto', showInPicker: true },
-  { id: 'og', label: 'Twitter / OG', shortLabel: 'Twitter', desc: '1200 × 630', icon: 'facebook', showInPicker: true },
+  { id: 'og', label: 'Facebook / OG', shortLabel: 'Twitter', desc: '1200 × 630', icon: 'facebook', showInPicker: true },
   { id: '16-9', label: '16:9 Landscape', shortLabel: '16:9', desc: '1920 × 1080', icon: 'landscape', showInPicker: false },
   { id: '1-1', label: 'X Square', shortLabel: '1:1', desc: '1080 × 1080', icon: 'x', showInPicker: true },
   { id: 'x-post', label: 'X', shortLabel: 'X', desc: '1600 × 900', icon: 'x', showInPicker: true },

@@ -72,6 +72,9 @@ test('canvasDimensions supports X, Product Hunt, App Store iPhone and iPad prese
   assert.deepEqual(getCanonicalDimensions('product-hunt', 1, 0, 0), { width: 1270, height: 760 });
   assert.deepEqual(getCanonicalDimensions('app-store-iphone', 1, 0, 0), { width: 1320, height: 2868 });
   assert.deepEqual(getCanonicalDimensions('app-store-ipad', 1, 0, 0), { width: 2064, height: 2752 });
+  // App Store presets stay exact Apple Retina submission pixels at default 2x scale
+  assert.deepEqual(getCanonicalDimensions('app-store-iphone', 2, 0, 0), { width: 1320, height: 2868 });
+  assert.deepEqual(getCanonicalDimensions('app-store-ipad', 2, 0, 0), { width: 2064, height: 2752 });
   assert.deepEqual(getCanonicalDimensions('x-post', 4, 0, 0), { width: 3840, height: 2160 });
   assert.deepEqual(getCanonicalDimensions('app-store-iphone', 4, 0, 0), { width: 1767, height: 3840 });
 });
@@ -193,8 +196,40 @@ test('adaptCuratedLayoutToCanvas reflows curated templates cleanly across landsc
         const redPanel = res.compositionDocument.decorations.find(d => d.id === 'motive-panel');
         assert.equal(redPanel.frame.widthRatio, 1, 'left split panel rotates into full-width top header panel in portrait');
         assert.ok(redPanel.frame.heightRatio < 0.5, 'top header panel covers upper copy region');
+        assert.equal(redPanel.frame.centerY, 0.21);
       }
     }
+
+    // P1 regression: path independence across Product Hunt -> iPhone vs Product Hunt -> iPhone -> X Square -> iPhone
+    const phSize = getCanonicalDimensions('product-hunt', 1, 0, 0);
+    const iphoneSize = getCanonicalDimensions('app-store-iphone', 1, 0, 0);
+    const squareSize = getCanonicalDimensions('1-1', 1, 0, 0);
+    const stepPh = adaptCuratedLayoutToCanvas({
+      templateContext: applied.templateContext,
+      compositionDocument: applied.compositionDocument,
+      textDocument: applied.textDocument,
+      targetSize: phSize,
+    });
+    const directIphone = adaptCuratedLayoutToCanvas({
+      templateContext: applied.templateContext,
+      compositionDocument: stepPh.compositionDocument,
+      textDocument: stepPh.textDocument,
+      targetSize: iphoneSize,
+    });
+    const viaSquare = adaptCuratedLayoutToCanvas({
+      templateContext: applied.templateContext,
+      compositionDocument: directIphone.compositionDocument,
+      textDocument: directIphone.textDocument,
+      targetSize: squareSize,
+    });
+    const roundtripIphone = adaptCuratedLayoutToCanvas({
+      templateContext: applied.templateContext,
+      compositionDocument: viaSquare.compositionDocument,
+      textDocument: viaSquare.textDocument,
+      targetSize: iphoneSize,
+    });
+    assert.deepEqual(roundtripIphone.compositionDocument, directIphone.compositionDocument, `${tid} composition must be path-independent`);
+    assert.deepEqual(roundtripIphone.textDocument, directIphone.textDocument, `${tid} text layout must be path-independent`);
   }
 });
 
@@ -346,6 +381,82 @@ test('Platform Size Picker, responsive template reflow, and Launch Pack ZIP expo
   assert.equal(dl.hasX, true);
   assert.equal(dl.hasLI, true);
   assert.equal(dl.hasOG, true);
+
+  // 5. Verify P3 unified naming for Facebook / OG in both picker and sidebar
+  const sidebarOgLabel = await page.$eval('[data-batch-option="og"]', el => el.textContent || '');
+  assert.ok(sidebarOgLabel.includes('Facebook / OG'), `Expected unified Facebook / OG label, got: ${sidebarOgLabel}`);
+
+  // 6. Verify P2 App Store Kit default 2x output labels match exact Apple pixels (1320×2868, 2064×2752)
+  await page.click('[data-export-scale="2"]');
+  await page.click('[data-launch-pack-preset="app-store"]');
+  const iphoneRow = await page.$eval('[data-batch-option="app-store-iphone"]', el => el.textContent || '');
+  const ipadRow = await page.$eval('[data-batch-option="app-store-ipad"]', el => el.textContent || '');
+  const xRow = await page.$eval('[data-batch-option="x-post"]', el => el.textContent || '');
+  assert.ok(iphoneRow.includes('1320 × 2868'), `Expected exact 1320 × 2868 at 2x, got: ${iphoneRow}`);
+  assert.ok(ipadRow.includes('2064 × 2752'), `Expected exact 2064 × 2752 at 2x, got: ${ipadRow}`);
+  assert.ok(xRow.includes('2560 × 1440'), `Expected actual 2x X output 2560 × 1440, got: ${xRow}`);
+
+  // 7. Verify P2 tiny custom 200×200 canvas on Paper Launch Duo has zero layout errors AND exports cleanly at 1x
+  await page.click('[data-platform-size-trigger]');
+  await page.waitForSelector('[data-platform-size-menu]');
+  await page.evaluate(() => {
+    const w = document.querySelector('input[aria-label="Custom canvas width"]');
+    const h = document.querySelector('input[aria-label="Custom canvas height"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(w, '200'); w.dispatchEvent(new Event('input', { bubbles: true }));
+    setter.call(h, '200'); h.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.click('[data-platform-size-menu] button[type="submit"]');
+  await page.waitForFunction(() => document.querySelector('[data-platform-size-trigger]')?.textContent?.includes('200 × 200'));
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(await page.$('[data-text-layout-errors]'), null, 'Paper Launch Duo at 200x200 must have zero text layout errors');
+  await page.click('[data-export-scale="1"]');
+  const beforeDlCount = await page.evaluate(() => window.__capturedDownloads.length);
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('aside button')].find(b => /Download 1x \(200×200\)/.test(b.textContent || ''));
+    btn?.click();
+  });
+  await page.waitForFunction(
+    prev => window.__capturedDownloads.length > prev || Boolean(document.querySelector('[data-text-export-error]')),
+    { timeout: 30000 },
+    beforeDlCount
+  );
+  const tinyErr = await page.$eval('[data-text-export-error]', el => el.textContent).catch(() => null);
+  assert.equal(tinyErr, null, `200x200 export should succeed cleanly: ${tinyErr}`);
+
+  // 8. Verify P1 path independence on Feature Spotlight in browser DOM (red panel stays at top ~21% after X Square roundtrip)
+  await page.click('[data-platform-size-trigger]');
+  await page.waitForSelector('[data-platform-option="product-hunt"]');
+  await page.click('[data-platform-option="product-hunt"]');
+  await page.click('[data-template-trigger]');
+  await page.waitForSelector('[data-template-gallery]');
+  await page.click('button[aria-label="Apply Feature Spotlight template"]');
+  await page.waitForFunction(() => document.querySelector('[data-composition-decoration="motive-panel"]'));
+  await page.click('[data-platform-size-trigger]');
+  await page.click('[data-platform-option="app-store-iphone"]');
+  await page.waitForFunction(() => document.querySelector('[data-platform-size-trigger]')?.textContent?.includes('1320 × 2868'));
+  const panelFirst = await page.$eval('[data-composition-decoration="motive-panel"]', el => el.style.top);
+  await page.click('[data-platform-size-trigger]');
+  await page.click('[data-platform-option="1-1"]');
+  await page.waitForFunction(() => document.querySelector('[data-platform-size-trigger]')?.textContent?.includes('1080 × 1080'));
+  await page.click('[data-platform-size-trigger]');
+  await page.click('[data-platform-option="app-store-iphone"]');
+  await page.waitForFunction(() => document.querySelector('[data-platform-size-trigger]')?.textContent?.includes('1320 × 2868'));
+  const panelSecond = await page.$eval('[data-composition-decoration="motive-panel"]', el => el.style.top);
+  assert.equal(panelSecond, panelFirst, 'Feature Spotlight panel position must remain identical regardless of switching path');
+  assert.equal(panelSecond, '21%');
+
+  // 9. Verify P3 dark mode Platform Size Picker dropdown has an opaque dark panel background
+  await page.evaluate(() => {
+    const toggle = [...document.querySelectorAll('header button')].find(b => /Switch to dark|Switch to light|theme/i.test(b.getAttribute('title') || b.getAttribute('aria-label') || ''));
+    toggle?.click();
+  });
+  await new Promise(r => setTimeout(r, 150));
+  await page.click('[data-platform-size-trigger]');
+  await page.waitForSelector('[data-platform-size-menu]');
+  const darkBg = await page.$eval('[data-platform-size-menu]', el => getComputedStyle(el).backgroundColor);
+  assert.notEqual(darkBg, 'rgba(0, 0, 0, 0)', 'Dark mode size menu must have an opaque background');
+  assert.equal(darkBg, 'rgb(18, 21, 31)');
 
   assert.deepEqual(errors, []);
   await page.close();

@@ -4386,9 +4386,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     {isProUnlocked ? <Layers className="w-3.5 h-3.5 text-amber-400" /> : <Lock className="w-3.5 h-3.5 text-amber-400" />}
                     <span>Launch Pack · Batch Export</span>
                   </span>
-                  {!isProUnlocked && (
+                  {!isProUnlocked ? (
                     <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
                       PRO
+                    </span>
+                  ) : (
+                    <span data-launch-pack-scale-badge className="text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white/[0.06] text-white/70 border border-white/10">
+                      Output: {exportScale === 4 ? '4K' : `${exportScale}x`}
                     </span>
                   )}
                 </div>
@@ -4433,9 +4437,20 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   {aspectOptions.map((opt) => {
                     const isChecked = isProUnlocked && selectedBatchAspects.includes(opt.id);
                     const presetMeta = PLATFORM_PRESETS.find(p => p.id === opt.id);
+                    const outDims = getCanonicalDimensions(
+                      opt.id,
+                      exportScale,
+                      0,
+                      0,
+                      canonicalAutoW,
+                      canonicalAutoH,
+                      customCanvasSize.width,
+                      customCanvasSize.height
+                    );
                     return (
                       <label
                         key={opt.id}
+                        data-batch-option={opt.id}
                         className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/[0.06] hover:border-white/15 cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2 min-w-0">
@@ -4456,7 +4471,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           <PlatformIcon kind={presetMeta?.icon || 'custom'} className="w-3.5 h-3.5 shrink-0" />
                           <span className="text-white/80 font-medium truncate">{opt.label}</span>
                         </div>
-                        <span className="text-[11px] font-mono text-white/40 shrink-0">{opt.id === 'auto' ? `${canonicalAutoW} × ${canonicalAutoH}` : opt.desc}</span>
+                        <span className="text-[11px] font-mono text-white/40 shrink-0">{outDims.width} × {outDims.height}</span>
                       </label>
                     );
                   })}
@@ -4482,7 +4497,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         ? 'Unlock Launch Pack ZIP in Pro'
                         : batchProgress
                         ? `Packing ${batchProgress.current}/${batchProgress.total}...`
-                        : `Download Launch Pack (.zip · ${selectedBatchAspects.length})`}
+                        : `Download Launch Pack (.zip · ${selectedBatchAspects.length} · ${exportScale === 4 ? '4K' : `${exportScale}x`})`}
                     </span>
                   </button>
 
