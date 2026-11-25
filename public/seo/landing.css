@@ -47,14 +47,33 @@
 .guides-nav{border-top:0;padding-top:0;font-weight:600}
 /* Keep caption boxes on a solid theme surface in dark mode. */
 .hero-stage{background:var(--surface) var(--studio-backdrop) center/cover}
-.hero-url-kit{margin:0 0 18px;max-width:430px;padding:12px 14px;border-radius:16px;background:var(--raised);border:1px solid var(--line);box-shadow:0 8px 20px var(--shadow)}
+#landing .hero{padding-block:40px 56px;gap:48px}
+#landing .hero .eyebrow{margin-bottom:14px}
+#landing .hero h1{font-size:clamp(40px,4.4vw,58px);letter-spacing:-2.4px;line-height:1.07;margin-bottom:16px}
+#landing .hero-description{max-width:472px;line-height:1.65;margin:0 0 24px}
+#landing .hero-art{padding-bottom:0}
+.hero-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:492px}
+html.has-url-kit #landing-default-cta{display:none}
+.hero-url-kit{width:100%;margin:0}
 .hero-url-kit[hidden]{display:none}
-.hero-url-kit__label{margin:0 0 8px;font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--accent)}
-.hero-url-kit__row{display:flex;gap:8px;align-items:stretch}
-.hero-url-kit__row input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 14px;font-size:13px;font-weight:600}
-.hero-url-kit__row input::placeholder{color:var(--muted);font-weight:500}
-.hero-url-kit__btn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;border:1px solid var(--button);background:var(--button);color:var(--button-text);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
-.hero-url-kit__btn:hover{opacity:.92}
-.hero-url-kit__error{margin:8px 0 0;font-size:11px;font-weight:600;color:#dc2626}
+.hero-url-kit__shell{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-radius:999px;background:var(--raised);border:1.5px solid var(--line);box-shadow:0 10px 28px var(--shadow);transition:border-color .2s,box-shadow .2s}
+.hero-url-kit__shell:focus-within{border-color:var(--accent);box-shadow:0 12px 32px var(--shadow),0 0 0 3px var(--tint)}
+.hero-url-kit__input-wrap{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.hero-url-kit__icon{flex:none;display:inline-flex;color:var(--muted)}
+.hero-url-kit__shell input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);padding:10px 2px;font-size:14px;font-weight:600;outline:none}
+.hero-url-kit__shell input:focus-visible{outline:none}
+.hero-url-kit__shell input::placeholder{color:var(--muted);font-weight:500}
+.hero-url-kit__btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--button);background:var(--button);color:var(--button-text);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .2s,box-shadow .2s}
+.hero-url-kit__btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px var(--shadow)}
+.hero-url-kit__btn:active{transform:scale(.98)}
+.hero-url-kit__error{margin:8px 0 0 14px;font-size:12px;font-weight:600;color:#dc2626}
 :root[data-theme=dark] .hero-url-kit__error{color:#fca5a5}
-@media(max-width:767px){.hero-url-kit__row{flex-direction:column}.hero-url-kit__btn{justify-content:center}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero-url-kit__error{color:#fca5a5}}
+.hero-alt-row{display:none;align-items:center;gap:6px;margin:2px 0 0 6px;font-size:13px;color:var(--muted)}
+html.has-url-kit .hero-alt-row{display:flex;flex-wrap:wrap}
+.hero-alt-link{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;transition:color .18s,text-decoration-color .18s}
+.hero-alt-link:hover{color:var(--accent);text-decoration-color:var(--accent)}
+.hero-meta{margin:20px 0 0;font-size:12px;line-height:1.6;color:var(--muted);font-weight:500}
+.hero-meta small{display:inline-block;margin-left:5px;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.3px}
+@media(max-width:1024px){#landing .hero{padding-block:32px 48px;gap:32px}}
+@media(max-width:767px){#landing .hero{padding-block:26px 34px;gap:28px}#landing .hero h1{font-size:clamp(34px,9vw,50px);letter-spacing:-1.8px}.hero-url-kit__shell{border-radius:18px;padding:8px;flex-direction:column;align-items:stretch;gap:8px}.hero-url-kit__input-wrap{padding:2px 8px}.hero-url-kit__btn{width:100%}}

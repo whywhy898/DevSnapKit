@@ -143,7 +143,10 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   fetch('/api/url-to-kit/config', { method: 'GET', cache: 'no-store' })
     .then(res => (res.ok ? res.json() : null))
     .then(cfg => {
-      if (cfg && cfg.enabled === true) form.hidden = false;
+      if (cfg && cfg.enabled === true) {
+        form.hidden = false;
+        root.classList.add('has-url-kit');
+      }
     })
     .catch(() => {});
 

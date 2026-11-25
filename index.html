@@ -137,17 +137,24 @@
           <div class="hero-copy">
             <p class="eyebrow">SCREENSHOT MOCKUP STUDIO</p>
             <h1 id="hero-title">Turn Screenshots into <span>Beautiful Product Mockups</span></h1>
-            <p class="hero-description">Add device frames, backgrounds, two-image layouts and 3D angles to your screenshots. Create polished launch visuals, social cards and Open Graph images directly in your browser. Your images never leave your device.</p>
-            <a class="button" href="/?editor=1">Create Your First Mockup <span aria-hidden="true">↗</span></a>
-            <form id="landing-url-kit-form" class="hero-url-kit" data-landing-url-kit hidden novalidate>
-              <p class="hero-url-kit__label">OR PASTE YOUR WEBSITE URL · INSTANT LAUNCH POSTER</p>
-              <div class="hero-url-kit__row">
-                <input id="landing-url-kit-input" type="text" inputmode="url" autocomplete="url" placeholder="yourproduct.com" aria-label="Public website URL" />
-                <button type="submit" class="hero-url-kit__btn">Draft poster <span aria-hidden="true">→</span></button>
-              </div>
-              <p class="hero-url-kit__error" data-landing-url-kit-error hidden role="alert"></p>
-            </form>
-            <p class="hero-description">Free to start, no account needed. Pro is a one-time $9.9 payment. <small>Early bird</small></p>
+            <p class="hero-description">Frame screenshots with realistic devices, Duo layouts, and 3D angles. Export launch visuals and OG cards locally in your browser.</p>
+            <div class="hero-actions">
+              <a id="landing-default-cta" class="button" href="/?editor=1">Create Your First Mockup <span aria-hidden="true">↗</span></a>
+              <form id="landing-url-kit-form" class="hero-url-kit" data-landing-url-kit hidden novalidate>
+                <div class="hero-url-kit__shell">
+                  <div class="hero-url-kit__input-wrap">
+                    <span class="hero-url-kit__icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    </span>
+                    <input id="landing-url-kit-input" type="text" inputmode="url" autocomplete="url" placeholder="Paste URL (e.g. yourproduct.com)" aria-label="Public website URL" />
+                  </div>
+                  <button type="submit" class="hero-url-kit__btn">Draft poster <span aria-hidden="true">→</span></button>
+                </div>
+                <p class="hero-url-kit__error" data-landing-url-kit-error hidden role="alert"></p>
+              </form>
+              <p class="hero-alt-row">Or <a class="hero-alt-link" href="/?editor=1">upload a screenshot in the Studio <span aria-hidden="true">↗</span></a></p>
+            </div>
+            <p class="hero-meta">Free to start · No account needed · Pro is a one-time $9.9 payment <small>Early bird</small></p>
           </div>
           <div class="hero-art">
             <div class="hero-stage"><figure class="finished-shot"><img src="/welcome/welcome-bg.webp" width="1562" height="1108" alt="Product screenshots composed in laptop and phone device frames with DevSnapKit" fetchpriority="high"></figure></div>
