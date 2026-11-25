@@ -57,11 +57,11 @@ export async function fetchUrlKitConfig(signal?: AbortSignal): Promise<UrlKitCon
       signal,
     });
     if (!res.ok) {
-      return { enabled: false, turnstileSiteKey: null, allowedDomains: [], defaultPerUserLimit: 3, inviteRequired: true };
+      return { enabled: false, turnstileSiteKey: null, allowedDomains: [], defaultPerUserLimit: 3, freeTrialLimit: 3, proDailyLimit: 20, inviteRequired: false };
     }
     const data = await res.json();
     if (!data || data.enabled !== true) {
-      return { enabled: false, turnstileSiteKey: null, allowedDomains: [], defaultPerUserLimit: 3, inviteRequired: true };
+      return { enabled: false, turnstileSiteKey: null, allowedDomains: [], defaultPerUserLimit: 3, freeTrialLimit: 3, proDailyLimit: 20, inviteRequired: false };
     }
     return {
       enabled: true,
@@ -69,10 +69,12 @@ export async function fetchUrlKitConfig(signal?: AbortSignal): Promise<UrlKitCon
       allowAnyPublicDomain: data.allowAnyPublicDomain === true,
       allowedDomains: Array.isArray(data.allowedDomains) ? data.allowedDomains.filter((d: unknown) => typeof d === 'string') : [],
       defaultPerUserLimit: Number(data.defaultPerUserLimit) || 3,
-      inviteRequired: data.inviteRequired !== false,
+      freeTrialLimit: Number(data.freeTrialLimit) || 3,
+      proDailyLimit: Number(data.proDailyLimit) || 20,
+      inviteRequired: data.inviteRequired === true,
     };
   } catch {
-    return { enabled: false, turnstileSiteKey: null, allowedDomains: [], defaultPerUserLimit: 3, inviteRequired: true };
+    return { enabled: false, turnstileSiteKey: null, allowedDomains: [], defaultPerUserLimit: 3, freeTrialLimit: 3, proDailyLimit: 20, inviteRequired: false };
   }
 }
 

@@ -13,6 +13,9 @@ export interface QuotaDefaults {
   dailyLimit: number;
   userLimit: number;
   maxConcurrent: number;
+  freeTrialLimit?: number;
+  freeIp30dLimit?: number;
+  proDailyLimit?: number;
   ipRpmLimit?: number;
   domainRpmLimit?: number;
   leaseTtlMs?: number;
@@ -23,6 +26,7 @@ export interface ReserveInput {
   idempotencyKey: string;
   identityHash: string;
   clientIpHash: string;
+  authKind?: 'free' | 'invite' | 'pro';
   domain: string;
   nowMs?: number;
   defaults: QuotaDefaults;
@@ -70,12 +74,19 @@ export interface LedgerConfigPatch {
   enabled?: boolean;
   dailyLimit?: number;
   userLimit?: number;
+  freeTrialLimit?: number;
+  freeIp30dLimit?: number;
+  proDailyLimit?: number;
   maxConcurrent?: number;
   trialExpiresAtMs?: number | null;
 }
 
 const DEFAULT_IP_RPM = 10;
 const DEFAULT_DOMAIN_RPM = 15;
+const DEFAULT_FREE_TRIAL_LIMIT = 3;
+const DEFAULT_FREE_IP_30D_LIMIT = 5;
+const DEFAULT_PRO_DAILY_LIMIT = 20;
+const FREE_IP_WINDOW_MS = 30 * 86_400_000;
 const DEFAULT_LEASE_TTL_MS = 35_000;
 const DEFAULT_IDEMPOTENCY_TTL_MS = 5 * 60_000;
 
@@ -110,6 +121,18 @@ export class QuotaLedger {
         count INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )`,
+      `CREATE TABLE IF NOT EXISTS user_daily_usage (
+        identity_hash TEXT NOT NULL,
+        day TEXT NOT NULL,
+        count INTEGER NOT NULL,
+        PRIMARY KEY (identity_hash, day)
+      )`,
+      `CREATE TABLE IF NOT EXISTS free_ip_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ip_hash TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_free_ip_events_ip_time ON free_ip_events(ip_hash, created_at)`,
       `CREATE TABLE IF NOT EXISTS rate_windows (
         bucket_key TEXT PRIMARY KEY,
         window_minute INTEGER NOT NULL,
@@ -154,19 +177,120 @@ export class QuotaLedger {
     this.sql.exec('DELETE FROM active_leases WHERE expires_at <= ?', nowMs);
     this.sql.exec('DELETE FROM idempotency_records WHERE expires_at <= ?', nowMs);
     this.sql.exec('DELETE FROM rate_windows WHERE window_minute < ?', currentMinute - 2);
+    this.sql.exec('DELETE FROM free_ip_events WHERE created_at <= ?', nowMs - FREE_IP_WINDOW_MS);
+    this.sql.exec('DELETE FROM user_daily_usage WHERE day < ?', utcDayKey(nowMs - 7 * 86_400_000));
   }
 
-  private readQuotaSnapshot(day: string, identityHash: string, dailyLimit: number, userLimit: number): QuotaSnapshot {
+  private resolveTier(input: ReserveInput): 'free' | 'invite' | 'pro' {
+    if (input.authKind === 'pro' || input.authKind === 'free' || input.authKind === 'invite') {
+      return input.authKind;
+    }
+    if (input.identityHash.startsWith('pro:')) return 'pro';
+    if (input.identityHash.startsWith('free:')) return 'free';
+    return 'invite';
+  }
+
+  private readQuotaState(
+    day: string,
+    nowMs: number,
+    input: ReserveInput,
+    limits: {
+      dailyLimit: number;
+      userLimit: number;
+      freeTrialLimit: number;
+      freeIp30dLimit: number;
+      proDailyLimit: number;
+    }
+  ): {
+    tier: 'free' | 'invite' | 'pro';
+    cookieUsed: number;
+    ip30dUsed: number;
+    tierUsed: number;
+    tierLimit: number;
+    snapshot: QuotaSnapshot;
+    exhausted: boolean;
+  } {
+    const tier = this.resolveTier(input);
     const dailyRow = this.sql.exec('SELECT count FROM daily_usage WHERE day = ?', day).toArray()[0];
-    const userRow = this.sql.exec('SELECT count FROM user_usage WHERE identity_hash = ?', identityHash).toArray()[0];
     const dailyUsed = Number(dailyRow?.count ?? 0);
+
+    if (tier === 'pro') {
+      const proRow = this.sql
+        .exec('SELECT count FROM user_daily_usage WHERE identity_hash = ? AND day = ?', input.identityHash, day)
+        .toArray()[0];
+      const used = Number(proRow?.count ?? 0);
+      const remaining = Math.max(0, limits.proDailyLimit - used);
+      return {
+        tier,
+        cookieUsed: used,
+        ip30dUsed: 0,
+        tierUsed: used,
+        tierLimit: limits.proDailyLimit,
+        exhausted: used >= limits.proDailyLimit,
+        snapshot: {
+          userUsed: used,
+          userLimit: limits.proDailyLimit,
+          userRemaining: remaining,
+          dailyUsed,
+          dailyLimit: limits.dailyLimit,
+          tier: 'pro',
+          period: 'daily',
+        },
+      };
+    }
+
+    if (tier === 'free') {
+      const userRow = this.sql.exec('SELECT count FROM user_usage WHERE identity_hash = ?', input.identityHash).toArray()[0];
+      const cookieUsed = Number(userRow?.count ?? 0);
+      const ipRow = this.sql
+        .exec(
+          'SELECT COUNT(*) AS n FROM free_ip_events WHERE ip_hash = ? AND created_at > ?',
+          input.clientIpHash,
+          nowMs - FREE_IP_WINDOW_MS
+        )
+        .toArray()[0];
+      const ip30dUsed = Number(ipRow?.n ?? 0);
+      const remaining = Math.max(
+        0,
+        Math.min(limits.freeTrialLimit - cookieUsed, limits.freeIp30dLimit - ip30dUsed)
+      );
+      return {
+        tier,
+        cookieUsed,
+        ip30dUsed,
+        tierUsed: cookieUsed,
+        tierLimit: limits.freeTrialLimit,
+        exhausted: cookieUsed >= limits.freeTrialLimit || ip30dUsed >= limits.freeIp30dLimit,
+        snapshot: {
+          userUsed: Math.min(limits.freeTrialLimit, limits.freeTrialLimit - remaining),
+          userLimit: limits.freeTrialLimit,
+          userRemaining: remaining,
+          dailyUsed,
+          dailyLimit: limits.dailyLimit,
+          tier: 'free',
+          period: 'total',
+        },
+      };
+    }
+
+    const userRow = this.sql.exec('SELECT count FROM user_usage WHERE identity_hash = ?', input.identityHash).toArray()[0];
     const userUsed = Number(userRow?.count ?? 0);
     return {
-      userUsed,
-      userLimit,
-      userRemaining: Math.max(0, userLimit - userUsed),
-      dailyUsed,
-      dailyLimit,
+      tier: 'invite',
+      cookieUsed: userUsed,
+      ip30dUsed: 0,
+      tierUsed: userUsed,
+      tierLimit: limits.userLimit,
+      exhausted: userUsed >= limits.userLimit,
+      snapshot: {
+        userUsed,
+        userLimit: limits.userLimit,
+        userRemaining: Math.max(0, limits.userLimit - userUsed),
+        dailyUsed,
+        dailyLimit: limits.dailyLimit,
+        tier: 'invite',
+        period: 'total',
+      },
     };
   }
 
@@ -183,6 +307,21 @@ export class QuotaLedger {
       const cfg = this.getConfigMap();
       const dailyLimit = this.readNumberConfig(cfg, 'daily_limit', input.defaults.dailyLimit);
       const userLimit = this.readNumberConfig(cfg, 'user_limit', input.defaults.userLimit);
+      const freeTrialLimit = this.readNumberConfig(
+        cfg,
+        'free_trial_limit',
+        input.defaults.freeTrialLimit ?? DEFAULT_FREE_TRIAL_LIMIT
+      );
+      const freeIp30dLimit = this.readNumberConfig(
+        cfg,
+        'free_ip_30d_limit',
+        input.defaults.freeIp30dLimit ?? DEFAULT_FREE_IP_30D_LIMIT
+      );
+      const proDailyLimit = this.readNumberConfig(
+        cfg,
+        'pro_daily_limit',
+        input.defaults.proDailyLimit ?? DEFAULT_PRO_DAILY_LIMIT
+      );
       const maxConcurrent = Math.max(1, this.readNumberConfig(cfg, 'max_concurrent', input.defaults.maxConcurrent));
 
       // 1. Idempotency check (same key must belong to same caller identity)
@@ -240,7 +379,14 @@ export class QuotaLedger {
         }
       }
 
-      const snapshot = this.readQuotaSnapshot(day, input.identityHash, dailyLimit, userLimit);
+      const state = this.readQuotaState(day, nowMs, input, {
+        dailyLimit,
+        userLimit,
+        freeTrialLimit,
+        freeIp30dLimit,
+        proDailyLimit,
+      });
+      const snapshot = state.snapshot;
 
       // 3. Global daily cap check
       if (snapshot.dailyUsed >= dailyLimit) {
@@ -248,18 +394,24 @@ export class QuotaLedger {
           ok: false,
           code: 'daily_quota_exceeded',
           httpStatus: 429,
-          error: 'Daily controlled-preview capacity is full. Please upload a local screenshot instead.',
+          error: 'Daily AI capture capacity is full. Please upload a local screenshot instead.',
           quota: snapshot,
         };
       }
 
-      // 4. Per-user trial quota check
-      if (snapshot.userUsed >= userLimit) {
+      // 4. Tiered per-user / IP quota check
+      if (state.exhausted) {
+        const quotaMsg =
+          state.tier === 'pro'
+            ? `Daily Pro quota (${proDailyLimit} AI captures/day) reached. Resets at 00:00 UTC — local editing and export remain unlimited.`
+            : state.tier === 'free'
+              ? `All ${freeTrialLimit} free AI captures have been used. Upgrade to Pro for ${proDailyLimit} daily AI captures with no verification.`
+              : `All ${userLimit} trial captures for this invite code have been used. Local editing and export remain unlimited.`;
         return {
           ok: false,
           code: 'quota_exceeded',
           httpStatus: 429,
-          error: `All ${userLimit} trial captures for this invite or license have been used. Local editing and export remain unlimited.`,
+          error: quotaMsg,
           quota: snapshot,
         };
       }
@@ -299,11 +451,26 @@ export class QuotaLedger {
         'INSERT INTO daily_usage (day, count) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET count = count + 1',
         day
       );
-      this.sql.exec(
-        'INSERT INTO user_usage (identity_hash, count, updated_at) VALUES (?, 1, ?) ON CONFLICT(identity_hash) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at',
-        input.identityHash,
-        nowMs
-      );
+      if (state.tier === 'pro') {
+        this.sql.exec(
+          'INSERT INTO user_daily_usage (identity_hash, day, count) VALUES (?, ?, 1) ON CONFLICT(identity_hash, day) DO UPDATE SET count = count + 1',
+          input.identityHash,
+          day
+        );
+      } else {
+        this.sql.exec(
+          'INSERT INTO user_usage (identity_hash, count, updated_at) VALUES (?, 1, ?) ON CONFLICT(identity_hash) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at',
+          input.identityHash,
+          nowMs
+        );
+        if (state.tier === 'free') {
+          this.sql.exec(
+            'INSERT INTO free_ip_events (ip_hash, created_at) VALUES (?, ?)',
+            input.clientIpHash,
+            nowMs
+          );
+        }
+      }
       this.sql.exec(
         'INSERT INTO rate_windows (bucket_key, window_minute, count) VALUES (?, ?, 1) ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1',
         ipKey,
@@ -329,14 +496,45 @@ export class QuotaLedger {
         nowMs + idempotencyTtlMs
       );
 
-      const updatedSnapshot: QuotaSnapshot = {
-        userUsed: snapshot.userUsed + 1,
-        userLimit,
-        userRemaining: Math.max(0, userLimit - (snapshot.userUsed + 1)),
-        dailyUsed: snapshot.dailyUsed + 1,
-        dailyLimit,
-      };
-      return { ok: true, replayed: false, quota: updatedSnapshot };
+      let nextSnapshot: QuotaSnapshot;
+      if (state.tier === 'pro') {
+        const nextUsed = state.tierUsed + 1;
+        nextSnapshot = {
+          userUsed: nextUsed,
+          userLimit: proDailyLimit,
+          userRemaining: Math.max(0, proDailyLimit - nextUsed),
+          dailyUsed: snapshot.dailyUsed + 1,
+          dailyLimit,
+          tier: 'pro',
+          period: 'daily',
+        };
+      } else if (state.tier === 'free') {
+        const nextRemaining = Math.max(
+          0,
+          Math.min(freeTrialLimit - (state.cookieUsed + 1), freeIp30dLimit - (state.ip30dUsed + 1))
+        );
+        nextSnapshot = {
+          userUsed: Math.min(freeTrialLimit, freeTrialLimit - nextRemaining),
+          userLimit: freeTrialLimit,
+          userRemaining: nextRemaining,
+          dailyUsed: snapshot.dailyUsed + 1,
+          dailyLimit,
+          tier: 'free',
+          period: 'total',
+        };
+      } else {
+        const nextUsed = state.tierUsed + 1;
+        nextSnapshot = {
+          userUsed: nextUsed,
+          userLimit,
+          userRemaining: Math.max(0, userLimit - nextUsed),
+          dailyUsed: snapshot.dailyUsed + 1,
+          dailyLimit,
+          tier: 'invite',
+          period: 'total',
+        };
+      }
+      return { ok: true, replayed: false, quota: nextSnapshot };
     });
   }
 
@@ -367,6 +565,9 @@ export class QuotaLedger {
       if (patch.enabled !== undefined) setOrDelete('enabled', patch.enabled ? '1' : '0');
       if (patch.dailyLimit !== undefined) setOrDelete('daily_limit', String(Math.max(0, Math.floor(patch.dailyLimit))));
       if (patch.userLimit !== undefined) setOrDelete('user_limit', String(Math.max(0, Math.floor(patch.userLimit))));
+      if (patch.freeTrialLimit !== undefined) setOrDelete('free_trial_limit', String(Math.max(0, Math.floor(patch.freeTrialLimit))));
+      if (patch.freeIp30dLimit !== undefined) setOrDelete('free_ip_30d_limit', String(Math.max(0, Math.floor(patch.freeIp30dLimit))));
+      if (patch.proDailyLimit !== undefined) setOrDelete('pro_daily_limit', String(Math.max(0, Math.floor(patch.proDailyLimit))));
       if (patch.maxConcurrent !== undefined) setOrDelete('max_concurrent', String(Math.max(1, Math.floor(patch.maxConcurrent))));
       if (patch.trialExpiresAtMs !== undefined) {
         setOrDelete('trial_expires_at_ms', patch.trialExpiresAtMs === null ? null : String(patch.trialExpiresAtMs));
@@ -388,6 +589,9 @@ export class QuotaLedger {
         dailyUsed,
         dailyLimit: this.readNumberConfig(cfg, 'daily_limit', defaults?.dailyLimit ?? 50),
         userLimit: this.readNumberConfig(cfg, 'user_limit', defaults?.userLimit ?? 3),
+        freeTrialLimit: this.readNumberConfig(cfg, 'free_trial_limit', defaults?.freeTrialLimit ?? DEFAULT_FREE_TRIAL_LIMIT),
+        freeIp30dLimit: this.readNumberConfig(cfg, 'free_ip_30d_limit', defaults?.freeIp30dLimit ?? DEFAULT_FREE_IP_30D_LIMIT),
+        proDailyLimit: this.readNumberConfig(cfg, 'pro_daily_limit', defaults?.proDailyLimit ?? DEFAULT_PRO_DAILY_LIMIT),
         maxConcurrent: this.readNumberConfig(cfg, 'max_concurrent', defaults?.maxConcurrent ?? 2),
         activeLeases,
         totalIdentities,

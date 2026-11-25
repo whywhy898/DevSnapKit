@@ -22,6 +22,7 @@ interface FromUrlModalProps {
   isProUnlocked: boolean;
   storedLicenseKey: string;
   onClose: () => void;
+  onRequestPro?: () => void;
   onUploadLocalScreenshot: () => void;
   onCaptureStarted: () => number;
   hasCanvasConflict: () => boolean;
@@ -64,6 +65,7 @@ export function FromUrlModal({
   isProUnlocked,
   storedLicenseKey,
   onClose,
+  onRequestPro,
   onUploadLocalScreenshot,
   onCaptureStarted,
   hasCanvasConflict,
@@ -85,11 +87,11 @@ export function FromUrlModal({
     }
   });
   const [useInviteInsteadOfPro, setUseInviteInsteadOfPro] = useState(false);
+  const [showInviteField, setShowInviteField] = useState(false);
   const usingPro = hasProCredential && !useInviteInsteadOfPro;
   const needsTurnstile = Boolean(config.turnstileSiteKey) && !usingPro;
 
   const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileReady, setTurnstileReady] = useState(!needsTurnstile);
   const [turnstileError, setTurnstileError] = useState('');
   const [isWaitingForTurnstile, setIsWaitingForTurnstile] = useState(false);
   const turnstileHostRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,7 @@ export function FromUrlModal({
 
   const [phase, setPhase] = useState<'input' | 'loading' | 'preview' | 'error'>('input');
   const [errorMessage, setErrorMessage] = useState('');
+  const [lastErrorCode, setLastErrorCode] = useState('');
   const [quotaInfo, setQuotaInfo] = useState<UrlKitQuotaInfo | null>(null);
 
   const [draft, setDraft] = useState<UrlKitDraft | null>(null);
@@ -152,7 +155,6 @@ export function FromUrlModal({
       setTurnstileError('');
       setTurnstileToken('');
       turnstileTokenRef.current = '';
-      setTurnstileReady(true);
       flushTurnstileWaiters('');
       return;
     }
@@ -160,7 +162,6 @@ export function FromUrlModal({
     setTurnstileError('');
     setTurnstileToken('');
     turnstileTokenRef.current = '';
-    setTurnstileReady(false);
 
     const mountWidget = async () => {
       try {
@@ -195,10 +196,8 @@ export function FromUrlModal({
           },
         });
         turnstileWidgetIdRef.current = widgetId;
-        setTurnstileReady(true);
       } catch {
         if (!cancelled) {
-          setTurnstileReady(false);
           setTurnstileError('Could not load verification widget. Check network connection or upload locally.');
           flushTurnstileWaiters('');
         }
@@ -229,6 +228,7 @@ export function FromUrlModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+    setLastErrorCode('');
 
     const normalized = normalizeClientUrl(urlInput);
     if (!normalized.ok) {
@@ -237,7 +237,7 @@ export function FromUrlModal({
     }
 
     const cleanInvite = inviteInput.trim();
-    if (!usingPro && !cleanInvite) {
+    if (!usingPro && config.inviteRequired && !cleanInvite) {
       setErrorMessage('Enter a preview invite code to continue.');
       return;
     }
@@ -278,7 +278,7 @@ export function FromUrlModal({
         url: normalized.url,
         idempotencyKey: makeIdempotencyKey(),
         turnstileToken: usingPro ? '' : resolvedTurnstileToken || 'none',
-        ...(usingPro ? { licenseKey: storedLicenseKey } : { inviteCode: cleanInvite }),
+        ...(usingPro ? { licenseKey: storedLicenseKey } : cleanInvite ? { inviteCode: cleanInvite } : {}),
         signal: controller.signal,
       });
 
@@ -290,6 +290,7 @@ export function FromUrlModal({
 
       if (!result.ok) {
         if (result.quota) setQuotaInfo(result.quota);
+        setLastErrorCode(result.code);
         setErrorMessage(result.error);
         setPhase('error');
         trackEvent('url_kit_failed', {
@@ -301,8 +302,8 @@ export function FromUrlModal({
 
       if (result.quota) setQuotaInfo(result.quota);
       setDraft(result);
-      setEditedHeadline(result.headline);
-      setEditedDescription(result.description);
+      setEditedHeadline(result.headline || '');
+      setEditedDescription(result.description || '');
       setEditedEyebrow(result.eyebrow || '');
       setEditedCtaText(result.ctaText || '');
       setEditedHighlightsText((result.highlights || []).join(', '));
@@ -482,7 +483,7 @@ export function FromUrlModal({
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
                 <span className="flex items-center gap-1.5 text-emerald-300 font-semibold">
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Using verified Pro license · Instant AI capture (no verification)</span>
+                  <span>Using verified Pro license · {config.proDailyLimit ?? 20}/day · No verification</span>
                 </span>
                 <button
                   type="button"
@@ -493,33 +494,64 @@ export function FromUrlModal({
                 </button>
               </div>
             ) : (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="url-kit-invite" className="block text-xs font-semibold text-slate-300">
-                    Preview invite code
-                  </label>
-                  {hasProCredential && (
-                    <button
-                      type="button"
-                      onClick={() => setUseInviteInsteadOfPro(false)}
-                      className="text-[11px] text-indigo-300 hover:underline cursor-pointer"
-                    >
-                      Use Pro license instead
-                    </button>
-                  )}
-                </div>
-                <input
-                  id="url-kit-invite"
-                  data-url-kit-invite
-                  type="text"
-                  value={inviteInput}
-                  onChange={e => {
-                    setInviteInput(e.target.value);
-                    setErrorMessage('');
-                  }}
-                  placeholder="Enter your preview invite code"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
-                />
+              <div className="space-y-2">
+                {!config.inviteRequired && (
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-400/25 text-xs">
+                    <span className="flex items-center gap-1.5 text-indigo-200 font-semibold">
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
+                      <span>Free AI trial · {config.freeTrialLimit ?? 3} captures included (no login needed)</span>
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowInviteField(v => !v)}
+                        className="text-slate-300 hover:text-white underline text-[11px] cursor-pointer"
+                      >
+                        {showInviteField ? 'Hide invite' : 'Invite code'}
+                      </button>
+                      {hasProCredential && (
+                        <button
+                          type="button"
+                          onClick={() => setUseInviteInsteadOfPro(false)}
+                          className="text-[11px] text-indigo-300 hover:underline cursor-pointer"
+                        >
+                          Use Pro license instead
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {(config.inviteRequired || showInviteField) && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="url-kit-invite" className="block text-xs font-semibold text-slate-300">
+                        {config.inviteRequired ? 'Preview invite code' : 'Optional invite code'}
+                      </label>
+                      {hasProCredential && config.inviteRequired && (
+                        <button
+                          type="button"
+                          onClick={() => setUseInviteInsteadOfPro(false)}
+                          className="text-[11px] text-indigo-300 hover:underline cursor-pointer"
+                        >
+                          Use Pro license instead
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      id="url-kit-invite"
+                      data-url-kit-invite
+                      type="text"
+                      value={inviteInput}
+                      onChange={e => {
+                        setInviteInput(e.target.value);
+                        setErrorMessage('');
+                      }}
+                      placeholder="Enter invite code (optional)"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
+                    />
+                  </div>
+                )}
               </div>
             )}
 
@@ -532,7 +564,13 @@ export function FromUrlModal({
 
             {quotaInfo && (
               <p className="text-[11px] text-slate-300" data-url-kit-quota>
-                Trial quota: <strong className="text-white">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} captures remaining.
+                {quotaInfo.tier === 'pro' || quotaInfo.period === 'daily' ? (
+                  <>Pro daily quota: <strong className="text-white">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} left today</>
+                ) : quotaInfo.tier === 'free' ? (
+                  <>Free trial: <strong className="text-white">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} left</>
+                ) : (
+                  <>Remaining captures: <strong className="text-white">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit}</>
+                )}
               </p>
             )}
 
@@ -556,7 +594,7 @@ export function FromUrlModal({
               <button
                 type="submit"
                 data-url-kit-submit
-                disabled={Boolean(isWaitingForTurnstile || (needsTurnstile && !turnstileReady))}
+                disabled={Boolean(isWaitingForTurnstile || (needsTurnstile && Boolean(turnstileError)))}
                 className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
               >
                 {isWaitingForTurnstile ? 'Verifying…' : 'Capture draft'}
@@ -1345,7 +1383,13 @@ export function FromUrlModal({
 
             {quotaInfo && (
               <p className="text-[11px] text-slate-400" data-url-kit-quota>
-                Remaining trial captures: <strong className="text-slate-200">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit}
+                {quotaInfo.tier === 'pro' || quotaInfo.period === 'daily' ? (
+                  <>Pro daily quota: <strong className="text-slate-200">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} left today</>
+                ) : quotaInfo.tier === 'free' ? (
+                  <>Free trial: <strong className="text-slate-200">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} left</>
+                ) : (
+                  <>Remaining captures: <strong className="text-slate-200">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit}</>
+                )}
               </p>
             )}
 
@@ -1421,30 +1465,44 @@ export function FromUrlModal({
             <p className="text-xs text-slate-400">
               Your existing canvas has not been touched. You can try another URL or upload a screenshot directly from your computer.
             </p>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
                   setPhase('input');
                   setErrorMessage('');
+                  setLastErrorCode('');
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Try another URL</span>
               </button>
-              <button
-                type="button"
-                data-url-kit-upload-fallback
-                onClick={() => {
-                  onClose();
-                  onUploadLocalScreenshot();
-                }}
-                className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Upload local screenshot instead</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-url-kit-upload-fallback
+                  onClick={() => {
+                    onClose();
+                    onUploadLocalScreenshot();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload screenshot</span>
+                </button>
+                {lastErrorCode === 'quota_exceeded' && !isProUnlocked && onRequestPro && (
+                  <button
+                    type="button"
+                    data-url-kit-upgrade-pro
+                    onClick={onRequestPro}
+                    className="inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Upgrade to Pro · {config.proDailyLimit ?? 20}/day</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}

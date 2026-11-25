@@ -5182,6 +5182,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             setShowFromUrlModal(false);
             setPrefilledUrlKitUrl('');
           }}
+          onRequestPro={() => {
+            setShowFromUrlModal(false);
+            setShowProModal(true);
+          }}
           onUploadLocalScreenshot={() => fileInputRef.current?.click()}
           onCaptureStarted={() => {
             const serial = ++urlKitRequestSerial.current;

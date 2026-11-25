@@ -9,8 +9,83 @@ export interface UrlKitPagesEnv extends AdminProEnv {
   URL_KIT_INVITE_CODES?: string;
   URL_KIT_ALLOWLIST_SUMMARY?: string;
   URL_KIT_DEFAULT_USER_LIMIT?: string;
+  URL_KIT_FREE_TRIAL_LIMIT?: string;
+  URL_KIT_PRO_DAILY_LIMIT?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
+}
+
+const TRIAL_COOKIE_NAME = 'dsk_trial_id';
+
+function parseCookieValue(cookieHeader: string | null, targetName: string): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    if (key !== targetName) continue;
+    const raw = part.slice(idx + 1).trim();
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return null;
+}
+
+async function signTrialToken(trialId: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`dsk_trial:${trialId}`));
+  return Array.from(new Uint8Array(sig), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function resolveOrMintFreeTrialIdentity(
+  request: Request,
+  env: UrlKitPagesEnv
+): Promise<{ ok: true; identityHash: string; setCookie?: string } | { ok: false; status: 503; code: string; error: string }> {
+  const signingSecret = env.DSK_SERVER_SECRET?.trim() || env.URL_KIT_INTERNAL_SECRET?.trim();
+  if (!signingSecret || signingSecret.length < 32) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'misconfigured',
+      error: 'Free trial identity verification is unavailable.',
+    };
+  }
+
+  const rawCookie = parseCookieValue(request.headers.get('Cookie'), TRIAL_COOKIE_NAME);
+  if (rawCookie) {
+    const dotIdx = rawCookie.lastIndexOf('.');
+    if (dotIdx > 0) {
+      const trialId = rawCookie.slice(0, dotIdx);
+      const sigHex = rawCookie.slice(dotIdx + 1).toLowerCase();
+      if (/^[a-f0-9-]{16,64}$/i.test(trialId) && /^[a-f0-9]{64}$/.test(sigHex)) {
+        const expectedHex = await signTrialToken(trialId, signingSecret);
+        if (constantTimeEqualHex(expectedHex, sigHex)) {
+          return { ok: true, identityHash: `free:${await sha256Hex(trialId)}` };
+        }
+      }
+    }
+  }
+
+  const freshId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().toLowerCase()
+      : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 18)}`;
+  const freshSig = await signTrialToken(freshId, signingSecret);
+  const setCookie = `${TRIAL_COOKIE_NAME}=${freshId}.${freshSig}; Path=/api/url-to-kit; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`;
+  return {
+    ok: true,
+    identityHash: `free:${await sha256Hex(freshId)}`,
+    setCookie,
+  };
 }
 
 const TEST_TURNSTILE_SECRETS = new Set([
@@ -135,7 +210,7 @@ export async function authenticateUrlKitCaller(
   body: { inviteCode?: unknown; licenseKey?: unknown },
   env: UrlKitPagesEnv
 ): Promise<
-  | { ok: true; authKind: 'invite' | 'pro'; identityHash: string }
+  | { ok: true; authKind: 'free' | 'invite' | 'pro'; identityHash: string; setCookie?: string }
   | { ok: false; status: 403 | 503; code: string; error: string }
 > {
   const rawLicense = typeof body.licenseKey === 'string' ? body.licenseKey.trim().toUpperCase() : '';
@@ -164,31 +239,41 @@ export async function authenticateUrlKitCaller(
       ok: false,
       status: 403,
       code: 'invite_required',
-      error: 'License key could not be verified. Enter a valid preview invite code or Pro license key.',
+      error: 'License key could not be verified. Enter a valid Pro license key or continue with free trial.',
     };
   }
 
   const rawInvite = typeof body.inviteCode === 'string' ? body.inviteCode.trim() : '';
   const configuredCodes = parseCsvList(env.URL_KIT_INVITE_CODES);
-  if (rawInvite && rawInvite.length <= 128 && configuredCodes.length > 0) {
-    const candidateHash = await sha256Hex(rawInvite);
-    let matched = false;
-    for (const code of configuredCodes) {
-      const expectedHash = await sha256Hex(code);
-      if (constantTimeEqualHex(expectedHash, candidateHash)) {
-        matched = true;
+  if (rawInvite) {
+    if (rawInvite.length <= 128 && configuredCodes.length > 0) {
+      const candidateHash = await sha256Hex(rawInvite);
+      let matched = false;
+      for (const code of configuredCodes) {
+        const expectedHash = await sha256Hex(code);
+        if (constantTimeEqualHex(expectedHash, candidateHash)) {
+          matched = true;
+        }
+      }
+      if (matched) {
+        return { ok: true, authKind: 'invite', identityHash: `invite:${candidateHash}` };
       }
     }
-    if (matched) {
-      return { ok: true, authKind: 'invite', identityHash: `invite:${candidateHash}` };
-    }
+    return {
+      ok: false,
+      status: 403,
+      code: 'invite_required',
+      error: 'Invite code could not be verified. Clear it to use the free AI trial instead.',
+    };
   }
 
+  const freeTrial = await resolveOrMintFreeTrialIdentity(request, env);
+  if (!freeTrial.ok) return freeTrial;
   return {
-    ok: false,
-    status: 403,
-    code: 'invite_required',
-    error: 'Controlled preview requires an active invite code or verified Pro license key.',
+    ok: true,
+    authKind: 'free',
+    identityHash: freeTrial.identityHash,
+    ...(freeTrial.setCookie ? { setCookie: freeTrial.setCookie } : {}),
   };
 }
 

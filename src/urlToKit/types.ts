@@ -12,6 +12,8 @@ export interface UrlKitConfig {
   allowAnyPublicDomain?: boolean;
   allowedDomains: string[];
   defaultPerUserLimit: number;
+  freeTrialLimit?: number;
+  proDailyLimit?: number;
   inviteRequired: boolean;
 }
 
@@ -21,6 +23,8 @@ export interface UrlKitQuotaInfo {
   userRemaining: number;
   dailyUsed: number;
   dailyLimit: number;
+  tier?: 'free' | 'invite' | 'pro';
+  period?: 'total' | 'daily';
 }
 
 export interface UrlKitScreenshotCandidate {

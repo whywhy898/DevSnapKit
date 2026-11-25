@@ -99,6 +99,9 @@ export default {
     const defaults = {
       dailyLimit: Math.max(1, Number(env.URL_KIT_DEFAULT_DAILY_LIMIT || 50)),
       userLimit: Math.max(1, Number(env.URL_KIT_DEFAULT_USER_LIMIT || 3)),
+      freeTrialLimit: Math.max(1, Number(env.URL_KIT_FREE_TRIAL_LIMIT || 3)),
+      freeIp30dLimit: Math.max(1, Number(env.URL_KIT_FREE_IP_30D_LIMIT || 5)),
+      proDailyLimit: Math.max(1, Number(env.URL_KIT_PRO_DAILY_LIMIT || 20)),
       maxConcurrent: Math.max(1, Number(env.URL_KIT_MAX_CONCURRENT || 2)),
     };
 
@@ -110,6 +113,7 @@ export default {
         idempotencyKey: payload.idempotencyKey,
         identityHash: payload.identityHash,
         clientIpHash: payload.clientIpHash,
+        authKind: payload.authKind,
         domain: entry.matchedApex,
         defaults,
       }),

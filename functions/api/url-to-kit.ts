@@ -17,8 +17,9 @@ const corsHeaders = {
   'Cache-Control': 'no-store',
 };
 
-function errorResponse(status: number, code: string, error: string): Response {
-  return new Response(JSON.stringify({ ok: false, code, error }), { status, headers: corsHeaders });
+function errorResponse(status: number, code: string, error: string, setCookie?: string): Response {
+  const headers: Record<string, string> = setCookie ? { ...corsHeaders, 'Set-Cookie': setCookie } : corsHeaders;
+  return new Response(JSON.stringify({ ok: false, code, error }), { status, headers });
 }
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: UrlKitPagesEnv }) => {
@@ -71,7 +72,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: U
     if (auth.authKind !== 'pro') {
       const turnstile = await verifyTurnstileToken(validPayload.turnstileToken, clientIp, env, request);
       if (!turnstile.ok) {
-        return errorResponse(turnstile.status, turnstile.code, turnstile.error);
+        return errorResponse(turnstile.status, turnstile.code, turnstile.error, auth.setCookie);
       }
     }
 
@@ -105,7 +106,10 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: U
     });
 
     const text = await workerRes.text();
-    return new Response(text, { status: workerRes.status, headers: corsHeaders });
+    const responseHeaders: Record<string, string> = auth.setCookie
+      ? { ...corsHeaders, 'Set-Cookie': auth.setCookie }
+      : corsHeaders;
+    return new Response(text, { status: workerRes.status, headers: responseHeaders });
   } catch (err: any) {
     if (request.signal.aborted || err?.name === 'AbortError') {
       return errorResponse(499, 'cancelled', 'Request was cancelled.');

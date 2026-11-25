@@ -432,6 +432,76 @@ test('From URL flow: Draft-before-Commit, Website hero badge, 1-step Undo, CJK/D
 
   assert.deepEqual(errors, []);
   await page.close();
+
+  // Verify open Free 3-capture trial flow (no Pro key, inviteRequired: false) + Upgrade to Pro CTA on quota_exceeded
+  const freeCtx = await browser.createBrowserContext();
+  const freePage = await freeCtx.newPage();
+  await freePage.setViewport({ width: 1440, height: 900 });
+  await freePage.evaluateOnNewDocument(() => {
+    localStorage.setItem('devsnapkit_welcome_dismissed', 'true');
+    localStorage.setItem('devsnapkit_welcome_seen', '1');
+    window.turnstile = {
+      render(_el, opts) {
+        setTimeout(() => opts.callback?.('XXXX.DUMMY.TOKEN.XXXX'), 15);
+        return 'mock-free-widget';
+      },
+      reset() {},
+      remove() {},
+    };
+  });
+  const freePageErrors = [];
+  freePage.on('pageerror', err => freePageErrors.push(err.message));
+  await freePage.setRequestInterception(true);
+  freePage.on('request', async req => {
+    const u = new URL(req.url());
+    if (u.pathname === '/api/url-to-kit/config') {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          enabled: true,
+          turnstileSiteKey: '1x00000000000000000000AA',
+          allowAnyPublicDomain: true,
+          allowedDomains: [],
+          defaultPerUserLimit: 3,
+          freeTrialLimit: 3,
+          proDailyLimit: 20,
+          inviteRequired: false,
+        }),
+      });
+      return;
+    }
+    if (u.pathname === '/api/url-to-kit' && req.method() === 'POST') {
+      await req.respond({
+        status: 429,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: false,
+          code: 'quota_exceeded',
+          error: 'All 3 free AI captures have been used. Upgrade to Pro for 20 daily AI captures with no verification.',
+          quota: { userUsed: 3, userLimit: 3, userRemaining: 0, dailyUsed: 3, dailyLimit: 50, tier: 'free', period: 'total' },
+        }),
+      });
+      return;
+    }
+    if (u.pathname.startsWith('/api/')) {
+      await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return;
+    }
+    await req.continue();
+  });
+
+  await freePage.goto(base, { waitUntil: 'networkidle0' });
+  await freePage.waitForSelector('[data-from-url-trigger]');
+  await freePage.click('[data-from-url-trigger]');
+  await freePage.waitForSelector('[data-url-kit-input]');
+  assert.equal(await freePage.$('[data-url-kit-invite]'), null, 'Free trial must not force invite code input');
+  assert.ok(await freePage.$('[data-url-kit-turnstile]'), 'Free trial keeps silent Turnstile');
+  await freePage.type('[data-url-kit-input]', 'https://spotfight.live/');
+  await freePage.click('[data-url-kit-submit]');
+  await freePage.waitForSelector('[data-url-kit-upgrade-pro]');
+  assert.deepEqual(freePageErrors, []);
+  await freeCtx.close();
 });
 
 test('Landing Page direct URL entry reveals when enabled, strips from_url after redirect, opens modal pre-filled, and applies Bold Split & Paper OG templates cleanly', async t => {

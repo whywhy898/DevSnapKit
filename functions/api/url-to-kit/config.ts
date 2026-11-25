@@ -25,7 +25,9 @@ export const onRequestGet = async ({ env }: { env: UrlKitPagesEnv }) => {
       allowAnyPublicDomain,
       allowedDomains,
       defaultPerUserLimit: Math.max(1, Number(env.URL_KIT_DEFAULT_USER_LIMIT || 3)),
-      inviteRequired: true,
+      freeTrialLimit: Math.max(1, Number(env.URL_KIT_FREE_TRIAL_LIMIT || 3)),
+      proDailyLimit: Math.max(1, Number(env.URL_KIT_PRO_DAILY_LIMIT || 20)),
+      inviteRequired: false,
     }),
     { status: 200, headers: corsHeaders }
   );

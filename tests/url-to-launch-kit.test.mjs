@@ -346,6 +346,139 @@ test('QuotaLedger enforces atomic per-user (3), daily (50), concurrency, idempot
   assert.equal(killed.code, 'service_disabled');
 });
 
+test('QuotaLedger enforces Free 3-capture cookie cap, 5-per-30-day rolling IP cap, and Pro 20/day UTC daily reset', t => {
+  const { QuotaLedger } = load('workers/url-to-kit/src/quota-do.ts');
+  const sql = createSqliteExec(t);
+  const ledger = new QuotaLedger(sql);
+  const defaults = {
+    dailyLimit: 500,
+    userLimit: 3,
+    freeTrialLimit: 3,
+    freeIp30dLimit: 5,
+    proDailyLimit: 20,
+    maxConcurrent: 5,
+    ipRpmLimit: 100,
+    domainRpmLimit: 100,
+  };
+  const day1 = Date.UTC(2026, 10, 25, 10, 0, 0);
+
+  // Free cookie A uses 3 captures cleanly; 4th is blocked
+  for (let i = 0; i < 4; i++) {
+    const res = ledger.reserve({
+      idempotencyKey: `free_a_${i}_0000000000`,
+      identityHash: 'free:cookie_a',
+      clientIpHash: 'ip_shared_1',
+      authKind: 'free',
+      domain: 'websitescrollvideo.com',
+      nowMs: day1 + i * 1000,
+      defaults,
+    });
+    if (i < 3) {
+      assert.equal(res.ok, true);
+      assert.equal(res.quota.tier, 'free');
+      assert.equal(res.quota.period, 'total');
+      assert.equal(res.quota.userRemaining, 2 - i);
+      ledger.complete({
+        idempotencyKey: `free_a_${i}_0000000000`,
+        identityHash: 'free:cookie_a',
+        status: 'completed',
+        statusCode: 200,
+        responseJson: '{"ok":true}',
+        nowMs: day1 + i * 1000 + 10,
+      });
+    } else {
+      assert.equal(res.ok, false);
+      assert.equal(res.code, 'quota_exceeded');
+    }
+  }
+
+  // Incognito cookie B from same IP gets only 2 left (total 5 across 30 days on ip_shared_1); 3rd on B fails
+  for (let i = 0; i < 3; i++) {
+    const res = ledger.reserve({
+      idempotencyKey: `free_b_${i}_0000000000`,
+      identityHash: 'free:cookie_b',
+      clientIpHash: 'ip_shared_1',
+      authKind: 'free',
+      domain: 'websitescrollvideo.com',
+      nowMs: day1 + 60_000 + i * 1000,
+      defaults,
+    });
+    if (i < 2) {
+      assert.equal(res.ok, true);
+      assert.equal(res.quota.userRemaining, 1 - i);
+      ledger.complete({
+        idempotencyKey: `free_b_${i}_0000000000`,
+        identityHash: 'free:cookie_b',
+        status: 'completed',
+        statusCode: 200,
+        responseJson: '{"ok":true}',
+        nowMs: day1 + 60_000 + i * 1000 + 10,
+      });
+    } else {
+      assert.equal(res.ok, false);
+      assert.equal(res.code, 'quota_exceeded');
+    }
+  }
+
+  // 31 days later, rolling 30-day IP window clears for cookie C on ip_shared_1
+  const day32 = day1 + 31 * 86_400_000;
+  const afterWindow = ledger.reserve({
+    idempotencyKey: 'free_c_0_0000000000',
+    identityHash: 'free:cookie_c',
+    clientIpHash: 'ip_shared_1',
+    authKind: 'free',
+    domain: 'websitescrollvideo.com',
+    nowMs: day32,
+    defaults,
+  });
+  assert.equal(afterWindow.ok, true);
+  assert.equal(afterWindow.quota.userRemaining, 2);
+
+  // Pro key gets 20 captures on day1, 21st rejected, then resets cleanly on next UTC day
+  for (let i = 0; i < 21; i++) {
+    const res = ledger.reserve({
+      idempotencyKey: `pro_d1_${i}_000000000`,
+      identityHash: 'pro:key_hash_1',
+      clientIpHash: 'ip_pro_1',
+      authKind: 'pro',
+      domain: 'websitescrollvideo.com',
+      nowMs: day1 + 120_000 + i * 100,
+      defaults,
+    });
+    if (i < 20) {
+      assert.equal(res.ok, true);
+      assert.equal(res.quota.tier, 'pro');
+      assert.equal(res.quota.period, 'daily');
+      assert.equal(res.quota.userLimit, 20);
+      assert.equal(res.quota.userRemaining, 19 - i);
+      ledger.complete({
+        idempotencyKey: `pro_d1_${i}_000000000`,
+        identityHash: 'pro:key_hash_1',
+        status: 'completed',
+        statusCode: 200,
+        responseJson: '{"ok":true}',
+        nowMs: day1 + 120_000 + i * 100 + 10,
+      });
+    } else {
+      assert.equal(res.ok, false);
+      assert.equal(res.code, 'quota_exceeded');
+    }
+  }
+
+  const nextUtcDay = Date.UTC(2026, 10, 26, 0, 5, 0);
+  const proReset = ledger.reserve({
+    idempotencyKey: 'pro_d2_0_000000000',
+    identityHash: 'pro:key_hash_1',
+    clientIpHash: 'ip_pro_1',
+    authKind: 'pro',
+    domain: 'websitescrollvideo.com',
+    nowMs: nextUtcDay,
+    defaults,
+  });
+  assert.equal(proReset.ok, true);
+  assert.equal(proReset.quota.userRemaining, 19);
+});
+
 test('Pages endpoints enforce Turnstile fail-closed, auth hashing, admin protection, and telemetry privacy', async t => {
   const configFn = load('functions/api/url-to-kit/config.ts');
   const captureFn = load('functions/api/url-to-kit.ts');
@@ -472,6 +605,95 @@ test('Pages endpoints enforce Turnstile fail-closed, auth hashing, admin protect
   });
   assert.equal(inviteWithTurnstile.status, 200);
   assert.equal(turnstileCalls, 1);
+
+  // Anonymous free trial issues signed HttpOnly dsk_trial_id cookie, reuses identity across valid requests, and rejects forged cookies
+  let freeAuthCalls = [];
+  const freeFirst = await captureFn.onRequestPost({
+    request: new Request('https://feat-url-to-launch-kit.devsnapkit.pages.dev/api/url-to-kit', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '198.51.100.7' },
+      body: JSON.stringify({
+        url: 'https://habitquests.org/',
+        idempotencyKey: 'idem_free_00000000001',
+        turnstileToken: 'valid-token',
+      }),
+    }),
+    env: {
+      URL_KIT_ENABLED: 'true',
+      URL_KIT_INTERNAL_SECRET: internalSecret,
+      DSK_SERVER_SECRET: dskSecret,
+      TURNSTILE_SECRET_KEY: 'real-secret-key',
+      URL_KIT_WORKER: {
+        fetch: async (_url, init) => {
+          freeAuthCalls.push(JSON.parse(String(init.body)));
+          return Response.json({ ok: true, status: 'ready' });
+        },
+      },
+    },
+  });
+  assert.equal(freeFirst.status, 200);
+  const setCookie = freeFirst.headers.get('Set-Cookie') || '';
+  assert.match(setCookie, /^dsk_trial_id=[a-f0-9-]+\.[a-f0-9]{64};/i);
+  assert.ok(setCookie.includes('HttpOnly') && setCookie.includes('Secure') && setCookie.includes('SameSite=Lax'));
+  assert.equal(freeAuthCalls[0].authKind, 'free');
+  assert.match(freeAuthCalls[0].identityHash, /^free:[0-9a-f]{64}$/);
+
+  const cookiePair = setCookie.split(';')[0];
+  const freeRepeat = await captureFn.onRequestPost({
+    request: new Request('https://feat-url-to-launch-kit.devsnapkit.pages.dev/api/url-to-kit', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '198.51.100.7', Cookie: cookiePair },
+      body: JSON.stringify({
+        url: 'https://habitquests.org/',
+        idempotencyKey: 'idem_free_00000000002',
+        turnstileToken: 'valid-token',
+      }),
+    }),
+    env: {
+      URL_KIT_ENABLED: 'true',
+      URL_KIT_INTERNAL_SECRET: internalSecret,
+      DSK_SERVER_SECRET: dskSecret,
+      TURNSTILE_SECRET_KEY: 'real-secret-key',
+      URL_KIT_WORKER: {
+        fetch: async (_url, init) => {
+          freeAuthCalls.push(JSON.parse(String(init.body)));
+          return Response.json({ ok: true, status: 'ready' });
+        },
+      },
+    },
+  });
+  assert.equal(freeRepeat.status, 200);
+  assert.equal(freeRepeat.headers.get('Set-Cookie'), null);
+  assert.equal(freeAuthCalls[1].identityHash, freeAuthCalls[0].identityHash);
+
+  // Forged signature must be ignored and replaced with a fresh signed cookie
+  const forgedCookie = cookiePair.slice(0, -4) + 'dead';
+  const freeForged = await captureFn.onRequestPost({
+    request: new Request('https://feat-url-to-launch-kit.devsnapkit.pages.dev/api/url-to-kit', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '198.51.100.7', Cookie: forgedCookie },
+      body: JSON.stringify({
+        url: 'https://habitquests.org/',
+        idempotencyKey: 'idem_free_00000000003',
+        turnstileToken: 'valid-token',
+      }),
+    }),
+    env: {
+      URL_KIT_ENABLED: 'true',
+      URL_KIT_INTERNAL_SECRET: internalSecret,
+      DSK_SERVER_SECRET: dskSecret,
+      TURNSTILE_SECRET_KEY: 'real-secret-key',
+      URL_KIT_WORKER: {
+        fetch: async (_url, init) => {
+          freeAuthCalls.push(JSON.parse(String(init.body)));
+          return Response.json({ ok: true, status: 'ready' });
+        },
+      },
+    },
+  });
+  assert.equal(freeForged.status, 200);
+  assert.ok(freeForged.headers.get('Set-Cookie')?.startsWith('dsk_trial_id='));
+  assert.notEqual(freeAuthCalls[2].identityHash, freeAuthCalls[0].identityHash);
 
   // Admin endpoint blocks production hostnames
   const adminProd = await adminFn.onRequestGet({

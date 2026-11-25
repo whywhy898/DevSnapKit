@@ -70,6 +70,9 @@ export interface WorkerEnv {
   GEMINI_API_KEY?: string;
   URL_KIT_DEFAULT_USER_LIMIT?: string;
   URL_KIT_DEFAULT_DAILY_LIMIT?: string;
+  URL_KIT_FREE_TRIAL_LIMIT?: string;
+  URL_KIT_FREE_IP_30D_LIMIT?: string;
+  URL_KIT_PRO_DAILY_LIMIT?: string;
   URL_KIT_MAX_CONCURRENT?: string;
   URL_KIT_CAPTURE_TIMEOUT_MS?: string;
   URL_KIT_MAX_REQUESTS?: string;
@@ -143,6 +146,17 @@ export interface QuotaSnapshot {
   userRemaining: number;
   dailyUsed: number;
   dailyLimit: number;
+  tier?: 'free' | 'invite' | 'pro';
+  period?: 'total' | 'daily';
+}
+
+export interface InternalCaptureRequest {
+  url: string;
+  idempotencyKey: string;
+  identityHash: string;
+  clientIpHash: string;
+  authKind: 'free' | 'invite' | 'pro';
+  aiMode?: string;
 }
 
 export interface UrlKitSuccessResponse {
@@ -197,13 +211,4 @@ export interface UrlKitErrorResponse {
   code: UrlKitErrorCode;
   error: string;
   quota?: QuotaSnapshot;
-}
-
-export interface InternalCaptureRequest {
-  url: string;
-  idempotencyKey: string;
-  identityHash: string;
-  clientIpHash: string;
-  authKind: 'invite' | 'pro';
-  aiMode?: string;
 }
