@@ -3,8 +3,10 @@ export type UrlKitAiMode =
   | 'auto'
   | 'gemini-4-hydrogen'
   | 'gemini-3.8-flash'
+  | 'gemini-3.7-flash'
   | 'gemini-3.5-flash-lite'
-  | 'gemini-3.1-flash-lite';
+  | 'gemini-3.1-flash-lite'
+  | (string & {});
 
 export type UrlKitStylePreset = 'brand' | 'dark' | 'minimal';
 
@@ -73,6 +75,11 @@ export interface WorkerEnv {
   URL_KIT_MAX_REQUESTS?: string;
   URL_KIT_MAX_BYTES?: string;
   URL_KIT_AI_MODE?: string;
+  AI_PROVIDER?: string;
+  AI_BASE_URL?: string;
+  AI_PRIMARY_MODEL?: string;
+  AI_FALLBACK_MODEL?: string;
+  COMMAND_CODE_API_KEY?: string;
   GEMINI_MODEL?: string;
   GEMINI_FALLBACK_MODEL?: string;
 }

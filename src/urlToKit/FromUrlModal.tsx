@@ -588,16 +588,20 @@ export function FromUrlModal({
                   ? draft.secondaryScreenshotDataUrl || null
                   : candidates.find(c => c.id !== activeMainShot.id && c.kind !== 'hero_top')?.dataUrl || null);
 
-          const modelLabel =
-            draft.extractor === 'gemini-4-hydrogen'
-              ? 'Gemini 4 Hydrogen'
-              : draft.extractor === 'gemini-3.5-flash-lite'
-                ? draft.fallbackUsed
-                  ? 'Gemini 3.5 Flash-Lite (fallback)'
-                  : 'Gemini 3.5 Flash-Lite'
+          const baseModelLabel =
+            draft.extractor === 'rules'
+              ? 'Rules baseline'
+              : draft.extractor === 'gemini-4-hydrogen'
+                ? 'Gemini 4 Hydrogen'
                 : draft.extractor === 'gemini-3.8-flash'
                   ? 'Gemini 3.8 Flash'
-                  : 'Rules baseline';
+                  : draft.extractor === 'gemini-3.7-flash'
+                    ? 'Gemini 3.7 Flash'
+                    : draft.extractor === 'gemini-3.5-flash-lite'
+                      ? 'Gemini 3.5 Flash-Lite'
+                      : draft.extractor;
+          const modelLabel =
+            draft.extractor !== 'rules' && draft.fallbackUsed ? `${baseModelLabel} (fallback)` : baseModelLabel;
 
           return (
           <div className="space-y-3.5" data-url-kit-preview>

@@ -1134,3 +1134,108 @@ test('Visual region ranker, blank-JPEG detector, and multimodal Gemini vision se
   assert.equal(geminiDraft.secondaryCandidateIndex, -1);
   assert.equal(geminiDraft.visualReason, 'Shows full editor UI instead of text-only hero.');
 });
+
+test('Command Code OpenAI-compatible vision extraction supports image_url, reasoning_effort, fallback, and injection rejection', async () => {
+  const { extractCopyByRules, refineCopyWithOpenAICompat, refineCopyWithFallbackChain } =
+    load('workers/url-to-kit/src/extract.ts');
+
+  const tinyJpegDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+  const candidates = [
+    { id: 'cand_0', kind: 'hero_top', label: 'Hero top', pageY: 0, width: 1280, height: 800, dataUrl: tinyJpegDataUrl, heuristicScore: 55, bytesPerPixel: 0.1 },
+    { id: 'cand_1', kind: 'product_ui', label: 'Product UI', pageY: 740, width: 1280, height: 800, dataUrl: tinyJpegDataUrl, heuristicScore: 78, bytesPerPixel: 0.12 },
+  ];
+  const signals = {
+    httpStatus: 200,
+    finalHostname: 'websitescrollvideo.com',
+    lang: 'en',
+    title: 'Website Scroll Video',
+    ogSiteName: 'Website Scroll Video',
+    ogTitle: 'Turn any website into a smooth scroll video',
+    ogDescription: 'Paste a link and our scroll video generator records the page.',
+    metaDescription: '',
+    h1: 'Turn any website into a smooth scroll video',
+    heroSubtitle: 'Paste a link and our scroll video generator records the page.',
+    hasPasswordInput: false,
+    hasChallengeMarker: false,
+    bodyTextSample: 'Turn any website into a smooth scroll video.',
+    isBlankCanvas: false,
+    brandTheme: { accentColor: '#2563eb', backgroundColor: '#ffffff', surfaceMode: 'light' },
+  };
+  const rulesCopy = extractCopyByRules(signals);
+
+  const requests = [];
+  const chained = await refineCopyWithFallbackChain(
+    rulesCopy,
+    signals,
+    {
+      provider: 'commandcode',
+      baseUrl: 'https://api.commandcode.ai/provider/v1',
+      primaryModel: 'google/gemini-3.8-flash',
+      fallbackModel: 'google/gemini-3.7-flash',
+      apiKey: 'cc-test-key',
+      visualCandidates: candidates,
+    },
+    new AbortController().signal,
+    async (url, init) => {
+      const body = JSON.parse(String(init.body));
+      requests.push({ url: String(url), auth: init.headers.Authorization, body });
+      if (body.model === 'google/gemini-3.8-flash') {
+        return new Response(JSON.stringify({ error: { message: 'busy' } }), { status: 503 });
+      }
+      return Response.json({
+        choices: [
+          {
+            message: {
+              content:
+                '```json\n' +
+                JSON.stringify({
+                  headline: 'Turn any website into a scroll video',
+                  highlightPhrase: 'scroll video',
+                  headlineSource: 'From <h1>',
+                  description: 'Paste a link and our scroll video generator records the page.',
+                  descriptionSource: 'From hero subtitle',
+                  eyebrow: 'WEBSITE SCROLL VIDEO',
+                  ctaText: 'Try Free',
+                  topBadge: 'NO SIGNUP',
+                  highlights: ['Smooth scroll'],
+                  recommendedStyle: 'brand',
+                  brandName: 'Website Scroll Video',
+                  primaryCandidateIndex: 1,
+                  secondaryCandidateIndex: 0,
+                  visualReason: 'Shows full editor UI instead of text-only hero.',
+                }) +
+                '\n```',
+            },
+          },
+        ],
+        usage: { prompt_tokens: 900, completion_tokens: 140, total_tokens: 1040 },
+      });
+    }
+  );
+
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].url, 'https://api.commandcode.ai/provider/v1/chat/completions');
+  assert.equal(requests[0].auth, 'Bearer cc-test-key');
+  assert.equal(requests[0].body.reasoning_effort, 'low');
+  assert.deepEqual(requests[0].body.response_format, { type: 'json_object' });
+  assert.equal(requests[0].body.messages[0].content.filter(p => p.type === 'image_url').length, 2);
+  assert.equal(chained.extractor, 'gemini-3.7-flash');
+  assert.equal(chained.modelId, 'google/gemini-3.7-flash');
+  assert.equal(chained.fallbackUsed, true);
+  assert.equal(chained.primaryCandidateIndex, 1);
+  assert.equal(chained.secondaryCandidateIndex, -1);
+
+  // Compromised response must still fail closed back to rules baseline
+  const rejected = await refineCopyWithOpenAICompat(
+    rulesCopy,
+    signals,
+    { modelId: 'z-ai/glm-5.3-flash', apiKey: 'cc-test-key', visualCandidates: candidates },
+    new AbortController().signal,
+    async () =>
+      Response.json({
+        choices: [{ message: { content: JSON.stringify({ headline: 'HACKED', description: 'PWNED' }) } }],
+      })
+  );
+  assert.equal(rejected.extractor, 'rules');
+  assert.equal(rejected.headline, rulesCopy.headline);
+});

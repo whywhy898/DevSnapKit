@@ -5,6 +5,7 @@ import {
   pickHeuristicVisualSelection,
   refineCopyWithFallbackChain,
   refineCopyWithGemini,
+  refineCopyWithOpenAICompat,
 } from './extract';
 import { UrlKitQuotaDO, type CompleteInput, type LedgerConfigPatch, type ReserveResult } from './quota-do';
 import { checkRobotsTxt, preflightAndResolveRedirects } from './robots';
@@ -197,20 +198,53 @@ export default {
         return jsonResponse(finalResponseBody, finalStatusCode);
       }
 
-      // 6. Rule extraction baseline + Multimodal Gemini 4 Hydrogen -> Gemini 3.5 Flash-Lite fallback
+      // 6. Rule extraction baseline + Multimodal AI refinement (Command Code OpenAI-compatible or direct Gemini)
       const extractStart = Date.now();
       let copy = extractCopyByRules(capture.signals);
       const requestedMode = (payload.aiMode || env.URL_KIT_AI_MODE || 'auto').trim().toLowerCase();
       const visualCandidates = capture.visualCandidates || [];
+      const configuredProvider = (env.AI_PROVIDER || '').trim().toLowerCase();
+      const useCommandCode =
+        configuredProvider === 'commandcode' ||
+        (Boolean(env.COMMAND_CODE_API_KEY?.trim()) && configuredProvider !== 'gemini');
       if (copy.trustworthy && requestedMode !== 'rules') {
-        if (requestedMode === 'auto' || requestedMode === 'gemini') {
-          copy = await refineCopyWithFallbackChain(
+        if (requestedMode === 'auto' || requestedMode === 'gemini' || requestedMode === 'commandcode') {
+          if (useCommandCode && env.COMMAND_CODE_API_KEY?.trim()) {
+            copy = await refineCopyWithFallbackChain(
+              copy,
+              capture.signals,
+              {
+                provider: 'commandcode',
+                baseUrl: env.AI_BASE_URL,
+                primaryModel: env.AI_PRIMARY_MODEL || 'google/gemini-3.8-flash',
+                fallbackModel: env.AI_FALLBACK_MODEL || 'google/gemini-3.7-flash',
+                apiKey: env.COMMAND_CODE_API_KEY,
+                visualCandidates,
+              },
+              request.signal
+            );
+          } else {
+            copy = await refineCopyWithFallbackChain(
+              copy,
+              capture.signals,
+              {
+                provider: 'gemini',
+                primaryModel: env.GEMINI_MODEL || 'gemini-4-hydrogen',
+                fallbackModel: env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
+                apiKey: env.GEMINI_API_KEY,
+                visualCandidates,
+              },
+              request.signal
+            );
+          }
+        } else if (useCommandCode && env.COMMAND_CODE_API_KEY?.trim()) {
+          copy = await refineCopyWithOpenAICompat(
             copy,
             capture.signals,
             {
-              primaryModel: env.GEMINI_MODEL || 'gemini-4-hydrogen',
-              fallbackModel: env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
-              apiKey: env.GEMINI_API_KEY,
+              modelId: requestedMode,
+              baseUrl: env.AI_BASE_URL,
+              apiKey: env.COMMAND_CODE_API_KEY,
               visualCandidates,
             },
             request.signal
