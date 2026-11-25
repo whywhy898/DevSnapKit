@@ -103,6 +103,8 @@ export function FromUrlModal({
   const [editedCtaText, setEditedCtaText] = useState('');
   const [editedHighlightsText, setEditedHighlightsText] = useState('');
   const [selectedStyle, setSelectedStyle] = useState<UrlKitStylePreset>('brand');
+  const [selectedMainShotId, setSelectedMainShotId] = useState<string | null>(null);
+  const [selectedDetailShotId, setSelectedDetailShotId] = useState<string | null>(null);
   const [needsOverwriteConfirm, setNeedsOverwriteConfirm] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
 
@@ -249,6 +251,13 @@ export function FromUrlModal({
       setEditedCtaText(result.ctaText || '');
       setEditedHighlightsText((result.highlights || []).join(', '));
       setSelectedStyle(result.recommendedStyle || 'brand');
+      const candidates = result.screenshotCandidates || [];
+      const mainCand = candidates.find(c => c.dataUrl === result.screenshotDataUrl) || candidates[0] || null;
+      const secCand = result.secondaryScreenshotDataUrl
+        ? (candidates.find(c => c.dataUrl === result.secondaryScreenshotDataUrl) || null)
+        : null;
+      setSelectedMainShotId(mainCand ? mainCand.id : null);
+      setSelectedDetailShotId(secCand ? secCand.id : result.secondaryScreenshotDataUrl ? 'default_secondary' : 'none');
       setNeedsOverwriteConfirm(hasCanvasConflict());
       setPhase('preview');
       trackEvent('url_kit_draft_ready', {
@@ -286,8 +295,40 @@ export function FromUrlModal({
         .map(item => item.trim())
         .filter(Boolean)
         .slice(0, 3);
+      const candidates = draft.screenshotCandidates || [];
+      const chosenMain =
+        (selectedMainShotId ? candidates.find(c => c.id === selectedMainShotId) : null) ||
+        candidates.find(c => c.dataUrl === draft.screenshotDataUrl) ||
+        null;
+      const chosenDetail =
+        selectedDetailShotId === 'none'
+          ? null
+          : selectedDetailShotId && selectedDetailShotId !== 'default_secondary'
+            ? candidates.find(c => c.id === selectedDetailShotId) || null
+            : null;
+      const nextMainSrc = chosenMain ? chosenMain.dataUrl : draft.screenshotDataUrl;
+      const nextMainKind = chosenMain ? (chosenMain.kind === 'hero_top' ? 'website_hero' : 'product_ui') : draft.captureKind;
+      const nextMainLabel =
+        chosenMain ? (chosenMain.kind === 'hero_top' ? 'Website hero' : 'Product UI preview') : draft.screenshotLabel;
+      const nextSecondarySrc =
+        selectedDetailShotId === 'none'
+          ? null
+          : chosenDetail
+            ? chosenDetail.dataUrl
+            : selectedDetailShotId === 'default_secondary' || !chosenMain || chosenMain.dataUrl === draft.screenshotDataUrl
+              ? draft.secondaryScreenshotDataUrl ?? null
+              : candidates.find(c => c.id !== chosenMain.id && c.kind !== 'hero_top')?.dataUrl ?? null;
+
       const finalDraft: UrlKitDraft = {
         ...draft,
+        screenshotDataUrl: nextMainSrc,
+        ...(chosenMain ? { screenshotWidth: chosenMain.width, screenshotHeight: chosenMain.height } : {}),
+        captureKind: nextMainKind,
+        screenshotLabel: nextMainLabel,
+        secondaryScreenshotDataUrl: nextSecondarySrc,
+        ...(chosenDetail
+          ? { secondaryScreenshotWidth: chosenDetail.width, secondaryScreenshotHeight: chosenDetail.height }
+          : {}),
         headline: editedHeadline.trim() || draft.headline,
         description: editedDescription.trim(),
         eyebrow: editedEyebrow.trim() || undefined,
@@ -517,6 +558,30 @@ export function FromUrlModal({
                       backgroundImage: `linear-gradient(${previewPalette.gradAngle}deg, ${previewPalette.gradColor1}, ${previewPalette.gradColor2})`,
                     };
 
+          const candidates = draft.screenshotCandidates || [];
+          const aiPrimaryCand = candidates.find(c => c.dataUrl === draft.screenshotDataUrl) || candidates[0] || null;
+          const activeMainShot =
+            (selectedMainShotId ? candidates.find(c => c.id === selectedMainShotId) : null) || aiPrimaryCand;
+          const activeMainSrc = activeMainShot?.dataUrl ?? draft.screenshotDataUrl;
+          const activeMainLabel = activeMainShot
+            ? activeMainShot.kind === 'hero_top'
+              ? 'Website hero'
+              : 'Product UI preview'
+            : draft.screenshotLabel;
+          const activeDetailShot =
+            selectedDetailShotId === 'none'
+              ? null
+              : selectedDetailShotId && selectedDetailShotId !== 'default_secondary'
+                ? candidates.find(c => c.id === selectedDetailShotId) || null
+                : null;
+          const activeDetailSrc =
+            selectedDetailShotId === 'none'
+              ? null
+              : activeDetailShot?.dataUrl ??
+                (selectedDetailShotId === 'default_secondary' || !activeMainShot || activeMainShot.dataUrl === draft.screenshotDataUrl
+                  ? draft.secondaryScreenshotDataUrl || null
+                  : candidates.find(c => c.id !== activeMainShot.id && c.kind !== 'hero_top')?.dataUrl || null);
+
           const modelLabel =
             draft.extractor === 'gemini-4-hydrogen'
               ? 'Gemini 4 Hydrogen'
@@ -580,7 +645,7 @@ export function FromUrlModal({
               <div className="flex items-center gap-1.5 text-[10px]">
                 <span data-url-kit-hero-badge className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 font-bold">
                   <CheckCircle2 className="w-3 h-3" />
-                  <span>{draft.screenshotLabel}</span>
+                  <span>{activeMainLabel}</span>
                 </span>
                 <span data-url-kit-model-badge className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-200 font-medium">
                   {modelLabel}
@@ -588,7 +653,7 @@ export function FromUrlModal({
               </div>
             </div>
 
-            {draft.screenshotDataUrl ? (
+            {activeMainSrc ? (
               isSpotlightPreview ? (
                 <div
                   data-url-kit-visual-preview
@@ -651,7 +716,7 @@ export function FromUrlModal({
                           <span className="w-1 h-1 rounded-full bg-emerald-400/80" />
                         </div>
                         <img
-                          src={draft.screenshotDataUrl}
+                          src={activeMainSrc}
                           alt="Captured preview"
                           className="w-full h-32 object-cover object-top block"
                         />
@@ -737,10 +802,10 @@ export function FromUrlModal({
                         </span>
                       </div>
                     )}
-                    {draft.secondaryScreenshotDataUrl && (isEditorialPreview || isPaperPreview || isDarkShowcase) ? (
+                    {activeDetailSrc && (isEditorialPreview || isPaperPreview || isDarkShowcase) ? (
                       <div className="pt-1">
                         <img
-                          src={draft.secondaryScreenshotDataUrl}
+                          src={activeDetailSrc}
                           alt="Product detail preview"
                           className="w-28 h-14 object-cover object-top rounded-md shadow-md border border-black/10"
                         />
@@ -777,7 +842,7 @@ export function FromUrlModal({
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />
                       </div>
                       <img
-                        src={draft.screenshotDataUrl}
+                        src={activeMainSrc}
                         alt="Captured preview"
                         className="w-full h-36 object-cover object-top block"
                       />
@@ -794,6 +859,81 @@ export function FromUrlModal({
                 <span className="text-[11px] text-slate-400 block">
                   A styled poster + clean upload placeholder will appear so you can drop your real product screenshot.
                 </span>
+              </div>
+            )}
+
+            {candidates.length > 1 && (
+              <div data-url-kit-shots className="rounded-xl border border-slate-700/80 bg-slate-950/60 p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-bold text-slate-200 shrink-0">Captured sections</span>
+                    {draft.visualReason && (
+                      <span data-url-kit-visual-reason className="text-slate-400 truncate" title={draft.visualReason}>
+                        · {draft.visualReason}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    data-url-kit-detail-toggle
+                    onClick={() => {
+                      if (selectedDetailShotId !== 'none') {
+                        setSelectedDetailShotId('none');
+                      } else {
+                        const alt =
+                          candidates.find(c => c.id !== (activeMainShot?.id || '') && c.kind !== 'hero_top') ||
+                          candidates.find(c => c.id !== (activeMainShot?.id || ''));
+                        setSelectedDetailShotId(
+                          alt ? alt.id : draft.secondaryScreenshotDataUrl ? 'default_secondary' : 'none'
+                        );
+                      }
+                    }}
+                    className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold cursor-pointer transition-colors ${
+                      activeDetailSrc
+                        ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200'
+                        : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    Detail card: {activeDetailSrc ? 'On' : 'Off'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {candidates.map(cand => {
+                    const isSelected = (activeMainShot?.id || '') === cand.id;
+                    const isAiPick = aiPrimaryCand?.id === cand.id;
+                    return (
+                      <button
+                        key={cand.id}
+                        type="button"
+                        data-url-kit-candidate={cand.id}
+                        onClick={() => {
+                          setSelectedMainShotId(cand.id);
+                          if (selectedDetailShotId === cand.id) {
+                            const fallbackDetail = candidates.find(c => c.id !== cand.id && c.kind !== 'hero_top');
+                            setSelectedDetailShotId(fallbackDetail ? fallbackDetail.id : 'none');
+                          }
+                        }}
+                        className={`group relative rounded-lg overflow-hidden border text-left transition-all cursor-pointer bg-slate-900 ${
+                          isSelected
+                            ? 'border-indigo-400 ring-2 ring-indigo-400/50'
+                            : 'border-slate-700/80 hover:border-slate-500 opacity-85 hover:opacity-100'
+                        }`}
+                      >
+                        <div className="relative h-12 bg-slate-950 overflow-hidden">
+                          <img src={cand.dataUrl} alt={cand.label} className="w-full h-full object-cover object-top" />
+                          {isAiPick && (
+                            <span className="absolute top-1 left-1 px-1 py-[1px] rounded bg-emerald-500/90 text-[8px] font-extrabold text-slate-950 leading-none">
+                              AI
+                            </span>
+                          )}
+                        </div>
+                        <div className="px-1.5 py-1 text-[9px] font-semibold text-slate-200 truncate">
+                          {cand.label}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

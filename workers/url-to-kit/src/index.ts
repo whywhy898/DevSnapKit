@@ -1,9 +1,22 @@
 import { captureWithBrowserRun } from './browser';
-import { detectLoginOrChallenge, extractCopyByRules, refineCopyWithFallbackChain, refineCopyWithGemini } from './extract';
+import {
+  detectLoginOrChallenge,
+  extractCopyByRules,
+  pickHeuristicVisualSelection,
+  refineCopyWithFallbackChain,
+  refineCopyWithGemini,
+} from './extract';
 import { UrlKitQuotaDO, type CompleteInput, type LedgerConfigPatch, type ReserveResult } from './quota-do';
 import { checkRobotsTxt, preflightAndResolveRedirects } from './robots';
 import { isPublicWildcardAllowlist, parseAllowlist, validateEntryUrl, verifyInternalAuth } from './security';
-import type { InternalCaptureRequest, QuotaSnapshot, UrlKitErrorResponse, UrlKitSuccessResponse, WorkerEnv } from './types';
+import type {
+  InternalCaptureRequest,
+  QuotaSnapshot,
+  ScreenshotCandidatePublic,
+  UrlKitErrorResponse,
+  UrlKitSuccessResponse,
+  WorkerEnv,
+} from './types';
 
 export { UrlKitQuotaDO };
 
@@ -184,10 +197,11 @@ export default {
         return jsonResponse(finalResponseBody, finalStatusCode);
       }
 
-      // 6. Rule extraction baseline + Option 1 (Gemini 4 Hydrogen -> Gemini 3.5 Flash-Lite fallback)
+      // 6. Rule extraction baseline + Multimodal Gemini 4 Hydrogen -> Gemini 3.5 Flash-Lite fallback
       const extractStart = Date.now();
       let copy = extractCopyByRules(capture.signals);
       const requestedMode = (payload.aiMode || env.URL_KIT_AI_MODE || 'auto').trim().toLowerCase();
+      const visualCandidates = capture.visualCandidates || [];
       if (copy.trustworthy && requestedMode !== 'rules') {
         if (requestedMode === 'auto' || requestedMode === 'gemini') {
           copy = await refineCopyWithFallbackChain(
@@ -197,11 +211,17 @@ export default {
               primaryModel: env.GEMINI_MODEL || 'gemini-4-hydrogen',
               fallbackModel: env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
               apiKey: env.GEMINI_API_KEY,
+              visualCandidates,
             },
             request.signal
           );
         } else {
-          copy = await refineCopyWithGemini(copy, capture.signals, { modelId: requestedMode, apiKey: env.GEMINI_API_KEY }, request.signal);
+          copy = await refineCopyWithGemini(
+            copy,
+            capture.signals,
+            { modelId: requestedMode, apiKey: env.GEMINI_API_KEY, visualCandidates },
+            request.signal
+          );
         }
       }
       const extractMs = Date.now() - extractStart;
@@ -217,25 +237,71 @@ export default {
         return jsonResponse(finalResponseBody, finalStatusCode);
       }
 
+      const heuristicVisual = pickHeuristicVisualSelection(visualCandidates);
+      const chosenPrimaryIdx =
+        copy.primaryCandidateIndex !== undefined &&
+        copy.primaryCandidateIndex >= 0 &&
+        copy.primaryCandidateIndex < visualCandidates.length
+          ? copy.primaryCandidateIndex
+          : heuristicVisual.primaryIndex;
+      const chosenSecondaryIdx =
+        copy.secondaryCandidateIndex !== undefined
+          ? copy.secondaryCandidateIndex
+          : heuristicVisual.secondaryIndex;
+
+      const chosenPrimary = visualCandidates[chosenPrimaryIdx] || null;
+      const chosenSecondary =
+        chosenSecondaryIdx >= 0 &&
+        chosenSecondaryIdx < visualCandidates.length &&
+        chosenSecondaryIdx !== chosenPrimaryIdx
+          ? visualCandidates[chosenSecondaryIdx]
+          : null;
+
+      const publicCandidates: ScreenshotCandidatePublic[] = visualCandidates.slice(0, 4).map(c => ({
+        id: c.id,
+        kind: c.kind,
+        label: c.label,
+        dataUrl: c.dataUrl,
+        width: c.width,
+        height: c.height,
+      }));
+
+      const finalScreenshotDataUrl = chosenPrimary ? chosenPrimary.dataUrl : capture.screenshotDataUrl;
+      const finalScreenshotWidth = chosenPrimary ? chosenPrimary.width : capture.screenshotWidth;
+      const finalScreenshotHeight = chosenPrimary ? chosenPrimary.height : capture.screenshotHeight;
+      const finalSecondaryDataUrl = visualCandidates.length > 0
+        ? (chosenSecondary ? chosenSecondary.dataUrl : undefined)
+        : capture.secondaryScreenshotDataUrl || undefined;
+      const finalSecondaryWidth = visualCandidates.length > 0
+        ? chosenSecondary?.width
+        : capture.secondaryScreenshotWidth;
+      const finalSecondaryHeight = visualCandidates.length > 0
+        ? chosenSecondary?.height
+        : capture.secondaryScreenshotHeight;
+      const captureKind: 'product_ui' | 'website_hero' =
+        chosenPrimary ? (chosenPrimary.kind === 'hero_top' ? 'website_hero' : 'product_ui') : (capture.captureKind || 'website_hero');
+      const visualReason = copy.visualReason || (visualCandidates.length > 0 ? heuristicVisual.visualReason : undefined);
+
       finalStatusCode = 200;
-      const captureKind = capture.captureKind || 'website_hero';
       finalResponseBody = {
         ok: true,
         status: capture.status,
         ...(capture.degradedReason ? { degradedReason: capture.degradedReason } : {}),
         hostname: copy.hostname,
         captureKind,
-        screenshotDataUrl: capture.screenshotDataUrl,
+        screenshotDataUrl: finalScreenshotDataUrl,
         screenshotLabel: captureKind === 'product_ui' ? 'Product UI preview' : 'Website hero',
-        ...(capture.screenshotWidth ? { screenshotWidth: capture.screenshotWidth } : {}),
-        ...(capture.screenshotHeight ? { screenshotHeight: capture.screenshotHeight } : {}),
-        ...(capture.secondaryScreenshotDataUrl
+        ...(finalScreenshotWidth ? { screenshotWidth: finalScreenshotWidth } : {}),
+        ...(finalScreenshotHeight ? { screenshotHeight: finalScreenshotHeight } : {}),
+        ...(finalSecondaryDataUrl
           ? {
-              secondaryScreenshotDataUrl: capture.secondaryScreenshotDataUrl,
-              ...(capture.secondaryScreenshotWidth ? { secondaryScreenshotWidth: capture.secondaryScreenshotWidth } : {}),
-              ...(capture.secondaryScreenshotHeight ? { secondaryScreenshotHeight: capture.secondaryScreenshotHeight } : {}),
+              secondaryScreenshotDataUrl: finalSecondaryDataUrl,
+              ...(finalSecondaryWidth ? { secondaryScreenshotWidth: finalSecondaryWidth } : {}),
+              ...(finalSecondaryHeight ? { secondaryScreenshotHeight: finalSecondaryHeight } : {}),
             }
           : {}),
+        ...(publicCandidates.length > 1 ? { screenshotCandidates: publicCandidates } : {}),
+        ...(visualReason ? { visualReason } : {}),
         ...(capture.logoDataUrl ? { logoDataUrl: capture.logoDataUrl } : {}),
         headline: copy.headline,
         headlineSource: copy.headlineSource,

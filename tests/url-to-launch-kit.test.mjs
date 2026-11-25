@@ -941,3 +941,173 @@ test('Public wildcard mode (*) allows any valid public site while enforcing SSRF
     globalThis.fetch = origFetch;
   }
 });
+
+test('Visual region ranker, blank-JPEG detector, and multimodal Gemini vision selection pick product showcase over text hero', async () => {
+  const { rankVisualCandidates, isVisuallyBlankJpeg } = load('workers/url-to-kit/src/browser.ts');
+  const { pickHeuristicVisualSelection, refineCopyWithGemini, extractCopyByRules } = load('workers/url-to-kit/src/extract.ts');
+
+  const tinySolidJpeg = Buffer.alloc(1200, 0xaa).toString('base64');
+  assert.equal(isVisuallyBlankJpeg(tinySolidJpeg, 800, 500), true);
+  const richJpeg = Buffer.alloc(48_000, 0x7c).toString('base64');
+  assert.equal(isVisuallyBlankJpeg(richJpeg, 800, 500), false);
+
+  const ranked = rankVisualCandidates([
+    {
+      id: 'empty_skeleton',
+      pageX: 120,
+      pageY: 420,
+      width: 600,
+      height: 360,
+      baseBonus: 32,
+      hasShadow: true,
+      hasRounded: true,
+      loadedImageCount: 0,
+      videoCount: 0,
+      canvasCount: 0,
+      svgIllustrationCount: 0,
+      uiWidgetCount: 0,
+      textLen: 4,
+      containsH1: false,
+      hasStrongMedia: false,
+      isInteractiveDemo: false,
+    },
+    {
+      id: 'h1_text_wall',
+      pageX: 80,
+      pageY: 160,
+      width: 720,
+      height: 400,
+      baseBonus: 30,
+      hasShadow: false,
+      hasRounded: false,
+      loadedImageCount: 0,
+      videoCount: 0,
+      canvasCount: 0,
+      svgIllustrationCount: 0,
+      uiWidgetCount: 1,
+      textLen: 260,
+      containsH1: true,
+      hasStrongMedia: false,
+      isInteractiveDemo: false,
+    },
+    {
+      id: 'product_showcase',
+      pageX: 140,
+      pageY: 696,
+      width: 1139,
+      height: 644,
+      baseBonus: 58,
+      hasShadow: true,
+      hasRounded: true,
+      loadedImageCount: 2,
+      videoCount: 1,
+      canvasCount: 0,
+      svgIllustrationCount: 0,
+      uiWidgetCount: 6,
+      textLen: 140,
+      containsH1: false,
+      hasStrongMedia: true,
+      isInteractiveDemo: true,
+      captionHint: 'Interactive studio preview',
+    },
+  ]);
+  assert.equal(ranked.length, 1);
+  assert.equal(ranked[0].id, 'product_showcase');
+
+  const candidates = [
+    {
+      id: 'hero_top',
+      kind: 'hero_top',
+      label: 'Hero top',
+      pageY: 0,
+      width: 1440,
+      height: 900,
+      dataUrl: `data:image/jpeg;base64,${richJpeg}`,
+      heuristicScore: 25,
+      bytesPerPixel: 0.08,
+    },
+    {
+      id: 'cand_1',
+      kind: 'product_ui',
+      label: 'Product UI',
+      pageY: 696,
+      width: 1140,
+      height: 644,
+      dataUrl: `data:image/jpeg;base64,${richJpeg}`,
+      heuristicScore: 145,
+      bytesPerPixel: 0.09,
+      captionHint: 'Interactive studio preview',
+    },
+  ];
+  const heur = pickHeuristicVisualSelection(candidates);
+  assert.equal(heur.primaryIndex, 1);
+  assert.equal(heur.secondaryIndex, -1);
+
+  const signals = {
+    httpStatus: 200,
+    finalHostname: 'websitescrollvideo.com',
+    lang: 'en',
+    title: 'Website Scroll Video',
+    ogSiteName: 'Website Scroll Video',
+    ogTitle: 'Turn any website into a smooth scroll video',
+    ogDescription: 'Paste a link and our scroll video generator records the page.',
+    metaDescription: '',
+    h1: 'Turn any website into a smooth scroll video',
+    heroSubtitle: 'Paste a link and our scroll video generator records the page.',
+    hasPasswordInput: false,
+    hasChallengeMarker: false,
+    bodyTextSample: 'Turn any website into a smooth scroll video.',
+    isBlankCanvas: false,
+    brandTheme: { accentColor: '#2563eb', backgroundColor: '#ffffff', surfaceMode: 'light' },
+  };
+  const rulesCopy = extractCopyByRules(signals);
+  let seenParts = [];
+  const geminiDraft = await refineCopyWithGemini(
+    rulesCopy,
+    signals,
+    { modelId: 'gemini-4-hydrogen', apiKey: 'test-key-only', visualCandidates: candidates },
+    new AbortController().signal,
+    async (_url, init) => {
+      const reqBody = JSON.parse(String(init.body));
+      seenParts = reqBody.contents[0].parts;
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      headline: 'Turn any website into a scroll video',
+                      highlightPhrase: 'scroll video',
+                      headlineSource: 'From <h1>',
+                      description: 'Paste a link and generate crisp product scroll videos automatically.',
+                      descriptionSource: 'From hero subtitle',
+                      eyebrow: 'WEBSITE SCROLL VIDEO',
+                      ctaText: 'Try Free',
+                      topBadge: 'NO SIGNUP',
+                      highlights: ['Smooth scroll', 'No banners'],
+                      recommendedStyle: 'brand',
+                      brandName: 'Website Scroll Video',
+                      primaryCandidateIndex: 1,
+                      secondaryCandidateIndex: 0,
+                      visualReason: 'Shows full editor UI instead of text-only hero.',
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+          usageMetadata: { promptTokenCount: 400, candidatesTokenCount: 120, totalTokenCount: 520 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+  );
+  assert.equal(seenParts.filter(p => Boolean(p.inlineData)).length, 2);
+  assert.equal(geminiDraft.extractor, 'gemini-4-hydrogen');
+  assert.equal(geminiDraft.primaryCandidateIndex, 1);
+  // Candidate 0 is hero_top and must never be placed in the detail card slot
+  assert.equal(geminiDraft.secondaryCandidateIndex, -1);
+  assert.equal(geminiDraft.visualReason, 'Shows full editor UI instead of text-only hero.');
+});

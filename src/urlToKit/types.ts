@@ -23,6 +23,15 @@ export interface UrlKitQuotaInfo {
   dailyLimit: number;
 }
 
+export interface UrlKitScreenshotCandidate {
+  id: string;
+  kind: 'hero_top' | 'product_ui' | 'feature_section';
+  label: string;
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
 export interface UrlKitDraft {
   status: 'ready' | 'degraded';
   degradedReason?: string;
@@ -35,6 +44,8 @@ export interface UrlKitDraft {
   secondaryScreenshotDataUrl?: string | null;
   secondaryScreenshotWidth?: number;
   secondaryScreenshotHeight?: number;
+  screenshotCandidates?: UrlKitScreenshotCandidate[];
+  visualReason?: string;
   logoDataUrl?: string | null;
   headline: string;
   headlineSource: string;

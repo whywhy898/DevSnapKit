@@ -14,6 +14,28 @@ export interface BrandTheme {
   surfaceMode: 'light' | 'dark';
 }
 
+export interface CapturedVisualCandidate {
+  id: string;
+  kind: 'hero_top' | 'product_ui' | 'feature_section';
+  label: string;
+  pageY: number;
+  width: number;
+  height: number;
+  dataUrl: string;
+  heuristicScore: number;
+  bytesPerPixel: number;
+  captionHint?: string;
+}
+
+export interface ScreenshotCandidatePublic {
+  id: string;
+  kind: 'hero_top' | 'product_ui' | 'feature_section';
+  label: string;
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
 export type UrlKitErrorCode =
   | 'invalid_url'
   | 'ssrf_blocked'
@@ -94,6 +116,9 @@ export interface UrlKitCopyDraft {
   highlights?: string[];
   recommendedStyle?: UrlKitStylePreset;
   brandTheme?: BrandTheme;
+  primaryCandidateIndex?: number;
+  secondaryCandidateIndex?: number;
+  visualReason?: string;
   extractor: UrlKitAiMode;
   modelId?: string;
   fallbackUsed?: boolean;
@@ -126,6 +151,8 @@ export interface UrlKitSuccessResponse {
   secondaryScreenshotDataUrl?: string | null;
   secondaryScreenshotWidth?: number;
   secondaryScreenshotHeight?: number;
+  screenshotCandidates?: ScreenshotCandidatePublic[];
+  visualReason?: string;
   logoDataUrl?: string | null;
   headline: string;
   headlineSource: string;

@@ -1004,6 +1004,21 @@ body.theme-light .min-h-screen {
   color: #0e7490 !important;
   border-color: #a5f3fc !important;
 }
+.theme-light [data-url-kit-modal] [data-url-kit-shots] {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-candidate] {
+  background-color: #ffffff !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-candidate] > div:last-child {
+  color: #1e293b !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-detail-toggle] {
+  background-color: #eef2ff !important;
+  color: #3730a3 !important;
+  border-color: #c7d2fe !important;
+}
 
 /* 8. Footer - Crisp Light Theme Links & Copyright */
 .theme-light footer {
