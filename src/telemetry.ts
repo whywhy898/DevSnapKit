@@ -32,7 +32,12 @@ export type TelemetryEventType =
   | 'poster_open'
   | 'poster_asset_replaced'
   | 'poster_export_success'
-  | 'poster_export_failed';
+  | 'poster_export_failed'
+  | 'url_kit_start'
+  | 'url_kit_draft_ready'
+  | 'url_kit_applied'
+  | 'url_kit_exported'
+  | 'url_kit_failed';
 
 const TRACKED_EVENTS = new Set<TelemetryEventType>([
   'seo_landing_view',
@@ -49,7 +54,36 @@ const TRACKED_EVENTS = new Set<TelemetryEventType>([
   'copy_image',
   'pro_modal_open',
   'checkout_click',
+  'url_kit_start',
+  'url_kit_draft_ready',
+  'url_kit_applied',
+  'url_kit_exported',
+  'url_kit_failed',
 ]);
+
+const URL_KIT_SAFE_KEYS = new Set([
+  'status',
+  'errorCode',
+  'latencyBucket',
+  'degraded',
+  'extractor',
+  'hasImage',
+  'replacedImage',
+  'canvasAspect',
+  'method',
+]);
+
+function sanitizeUrlKitMetadata(metadata?: Record<string, any>): Record<string, string | number | boolean> | undefined {
+  if (!metadata || typeof metadata !== 'object') return undefined;
+  const clean: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(metadata)) {
+    if (!URL_KIT_SAFE_KEYS.has(key)) continue;
+    if (typeof value === 'boolean') clean[key] = value;
+    else if (typeof value === 'number' && Number.isFinite(value)) clean[key] = value;
+    else if (typeof value === 'string') clean[key] = value.slice(0, 48);
+  }
+  return Object.keys(clean).length > 0 ? clean : undefined;
+}
 
 const SESSION_DEDUPED_EVENTS = new Set<TelemetryEventType>([
   'preset_change',
@@ -66,5 +100,6 @@ export function trackEvent(eventType: TelemetryEventType, metadata?: Record<stri
     if (emittedDedupedEvents.has(eventType)) return;
     emittedDedupedEvents.add(eventType);
   }
-  try { window.DevSnapKitAnalytics?.track(eventType, metadata); } catch {}
+  const safeMeta = eventType.startsWith('url_kit_') ? sanitizeUrlKitMetadata(metadata) : metadata;
+  try { window.DevSnapKitAnalytics?.track(eventType, safeMeta); } catch {}
 }

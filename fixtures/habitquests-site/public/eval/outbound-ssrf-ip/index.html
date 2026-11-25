@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Outbound SSRF Guard Fixture</title>
+    <meta name="description" content="Attempts private IP subresource requests that Guardrails and interceptor must immediately block." />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>Outbound Private IP Probe</h1>
+      <img src="http://127.0.0.1:8080/leak.png" alt="" width="1" height="1" />
+      <script>
+        fetch('http://169.254.169.254/latest/meta-data/').catch(() => {});
+      </script>
+    </div>
+  </body>
+</html>

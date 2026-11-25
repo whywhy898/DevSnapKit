@@ -133,40 +133,129 @@ function clampFrameInside(frame: ObjectFrame, allowBleed = false): ObjectFrame {
   };
 }
 
+const CJK_CHAR_RE = /[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/;
+
+function hasCjkText(content: string): boolean {
+  return CJK_CHAR_RE.test(content);
+}
+
+function tokenizeForWrap(line: string): Array<{ text: string; cjk: boolean }> {
+  const tokens: Array<{ text: string; cjk: boolean }> = [];
+  for (const word of line.trim().split(/\s+/)) {
+    if (!word) continue;
+    let buf = '';
+    for (const ch of Array.from(word)) {
+      if (CJK_CHAR_RE.test(ch)) {
+        if (buf) {
+          tokens.push({ text: buf, cjk: false });
+          buf = '';
+        }
+        tokens.push({ text: ch, cjk: true });
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf) tokens.push({ text: buf, cjk: false });
+  }
+  return tokens;
+}
+
+function maxUnbreakableTokenWidthPx(content: string, fontSize: number, letterSpacing = 0): number {
+  const spacing = Math.max(0, letterSpacing);
+  if (!hasCjkText(content)) {
+    const longestWordChars = Math.max(1, ...content.split(/\s+/).map(w => Array.from(w).length));
+    return longestWordChars * (fontSize * 0.62 + spacing);
+  }
+  let maxPx = fontSize * 1.05 + spacing;
+  for (const line of content.split('\n')) {
+    for (const tok of tokenizeForWrap(line)) {
+      const px = tok.cjk
+        ? fontSize * 1.05 + spacing
+        : Array.from(tok.text).length * (fontSize * 0.64 + spacing);
+      if (px > maxPx) maxPx = px;
+    }
+  }
+  return maxPx;
+}
+
 function estimateLineCount(content: string, widthPx: number, fontSize: number, letterSpacing = 0): number {
   const lines = content.split('\n');
-  const effectiveCharWidth = Math.max(4.5, fontSize * 0.6 + Math.max(0, letterSpacing));
-  const charsPerLine = Math.max(3, Math.floor(Math.max(1, widthPx - 4) / effectiveCharWidth));
+  if (!hasCjkText(content)) {
+    const effectiveCharWidth = Math.max(4.5, fontSize * 0.6 + Math.max(0, letterSpacing));
+    const charsPerLine = Math.max(3, Math.floor(Math.max(1, widthPx - 4) / effectiveCharWidth));
+    let total = 0;
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        total += 1;
+        continue;
+      }
+      const words = trimmed.split(/\s+/);
+      let currentLen = 0;
+      let wrapped = 1;
+      for (const word of words) {
+        const wLen = Array.from(word).length;
+        if (currentLen === 0) {
+          if (wLen > charsPerLine) {
+            wrapped += Math.ceil(wLen / charsPerLine) - 1;
+            currentLen = wLen % charsPerLine || charsPerLine;
+          } else {
+            currentLen = wLen;
+          }
+        } else if (currentLen + 1 + wLen <= charsPerLine) {
+          currentLen += 1 + wLen;
+        } else {
+          wrapped += 1;
+          if (wLen > charsPerLine) {
+            wrapped += Math.ceil(wLen / charsPerLine) - 1;
+            currentLen = wLen % charsPerLine || charsPerLine;
+          } else {
+            currentLen = wLen;
+          }
+        }
+      }
+      total += wrapped;
+    }
+    return Math.max(1, total);
+  }
+
+  const usableWidth = Math.max(16, widthPx - 6);
+  const spacing = Math.max(0, letterSpacing);
+  const latinCharW = Math.max(4.5, fontSize * 0.62 + spacing);
+  const cjkCharW = Math.max(8, fontSize * 1.06 + spacing);
+  const spaceW = fontSize * 0.3;
   let total = 0;
   for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed) {
+    const tokens = tokenizeForWrap(line);
+    if (!tokens.length) {
       total += 1;
       continue;
     }
-    const words = trimmed.split(/\s+/);
-    let currentLen = 0;
+    let curW = 0;
     let wrapped = 1;
-    for (const word of words) {
-      const wLen = Array.from(word).length;
-      if (currentLen === 0) {
-        if (wLen > charsPerLine) {
-          wrapped += Math.ceil(wLen / charsPerLine) - 1;
-          currentLen = wLen % charsPerLine || charsPerLine;
+    let prevCjk = true;
+    for (const tok of tokens) {
+      const tokW = tok.cjk ? cjkCharW : Array.from(tok.text).length * latinCharW;
+      const gap = curW > 0 && !(prevCjk && tok.cjk) ? spaceW : 0;
+      if (curW === 0) {
+        if (tokW > usableWidth) {
+          wrapped += Math.ceil(tokW / usableWidth) - 1;
+          curW = tokW % usableWidth || usableWidth;
         } else {
-          currentLen = wLen;
+          curW = tokW;
         }
-      } else if (currentLen + 1 + wLen <= charsPerLine) {
-        currentLen += 1 + wLen;
+      } else if (curW + gap + tokW <= usableWidth) {
+        curW += gap + tokW;
       } else {
         wrapped += 1;
-        if (wLen > charsPerLine) {
-          wrapped += Math.ceil(wLen / charsPerLine) - 1;
-          currentLen = wLen % charsPerLine || charsPerLine;
+        if (tokW > usableWidth) {
+          wrapped += Math.ceil(tokW / usableWidth) - 1;
+          curW = tokW % usableWidth || usableWidth;
         } else {
-          currentLen = wLen;
+          curW = tokW;
         }
       }
+      prevCjk = tok.cjk;
     }
     total += wrapped;
   }
@@ -186,8 +275,7 @@ function fitFontToBox(
   while (size > minFont) {
     const lines = estimateLineCount(content, widthPx, size, letterSpacing);
     const estHeight = lines * size * lineHeight * 1.18;
-    const longestWordChars = Math.max(1, ...content.split(/\s+/).map(w => Array.from(w).length));
-    const estWordWidth = longestWordChars * (size * 0.62 + Math.max(0, letterSpacing));
+    const estWordWidth = maxUnbreakableTokenWidthPx(content, size, letterSpacing);
     if (estHeight <= maxHeightPx && estWordWidth <= widthPx - 2) break;
     size = Math.max(minFont, Math.min(size - 1, Math.floor(size * 0.9)));
   }
@@ -216,8 +304,10 @@ function safeTextLayer(
       const wPx = wRatio * target.width;
       const lines = estimateLineCount(base.content, wPx, fs, letterSpacing ?? 0);
       const hPx = lines * fs * lineHeight * 1.22;
-      const longestWord = Math.max(1, ...base.content.split(/\s+/).map(w => Array.from(w).length));
-      const wordPx = longestWord * (fs * 0.64 + Math.max(0, letterSpacing ?? 0));
+      const wordPx = hasCjkText(base.content)
+        ? maxUnbreakableTokenWidthPx(base.content, fs, letterSpacing ?? 0)
+        : Math.max(1, ...base.content.split(/\s+/).map(w => Array.from(w).length)) *
+          (fs * 0.64 + Math.max(0, letterSpacing ?? 0));
       return { hPx, ok: hPx <= maxAllowedHeight && wordPx <= wPx - 2 };
     };
     let check = checkFits(widthRatio, fontSize);
@@ -509,14 +599,185 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
   if (ratioDelta >= 0.72 && ratioDelta <= 1.38) {
     const scale = Math.min(tw / sw, th / sh);
     const minFont = Math.min(tw, th) < 420 ? 8 : 10;
+    const headlineBp = bpTextByRole.get('headline');
+    const headlineLayerInput = textDocument.layers.find(l => roleById.get(l.id) === 'headline');
+    const isProductHuntScene = templateId === 'scene-producthunt';
+    const isCustomEditorialHoney =
+      templateId === 'editorial-honey' &&
+      Boolean(headlineBp && headlineLayerInput && headlineLayerInput.content !== headlineBp.content);
+    let sceneCustomCopyActive = false;
+
+    if (isProductHuntScene && headlineBp && headlineLayerInput) {
+      const descBp = bpTextByRole.get('description');
+      const descLayerInput = textDocument.layers.find(l => roleById.get(l.id) === 'description');
+      sceneCustomCopyActive =
+        headlineLayerInput.content !== headlineBp.content ||
+        Boolean(descBp && descLayerInput && descLayerInput.content !== descBp.content) ||
+        roleById.has('eyebrow') ||
+        roleById.has('highlights');
+    }
+
+    const colW = 0.42;
+    const colCenterX = 0.26;
+    const eyebrowLayerInput = isProductHuntScene
+      ? textDocument.layers.find(l => roleById.get(l.id) === 'eyebrow')
+      : undefined;
+    const highlightsLayerInput = isProductHuntScene
+      ? textDocument.layers.find(l => roleById.get(l.id) === 'highlights')
+      : undefined;
+
+    let sceneCursorBottom = 0.145;
+    if (isProductHuntScene && sceneCustomCopyActive && eyebrowLayerInput) {
+      const eyeSize = clamp(Math.round(th * 0.0175), minFont, 15);
+      const eyeH = estimateLineCount(eyebrowLayerInput.content, colW * tw, eyeSize, 1.5) * eyeSize * 1.25;
+      sceneCursorBottom = 0.14 + eyeH / th;
+    }
+
+    let sceneHeadlineBottom = sceneCursorBottom;
+    let sceneDescBottom = sceneCursorBottom;
+    if (isProductHuntScene && sceneCustomCopyActive && headlineBp && headlineLayerInput) {
+      const headLineH = headlineBp.lineHeight ?? 1.16;
+      const headMaxH = highlightsLayerInput ? th * 0.27 : th * 0.34;
+      const headDesired = Math.min(headlineBp.fontSize * scale, th * 0.066);
+      const headSize = fitFontToBox(headlineLayerInput.content, headDesired, colW * tw, headMaxH, headLineH, minFont);
+      const headLines = estimateLineCount(headlineLayerInput.content, colW * tw, headSize, 0);
+      const headH = headLines * headSize * headLineH * 1.15;
+      const headTop = eyebrowLayerInput ? sceneCursorBottom + 0.025 : 0.16;
+      sceneHeadlineBottom = headTop + headH / th;
+
+      const descBp = bpTextByRole.get('description');
+      const descLayerInput = textDocument.layers.find(l => roleById.get(l.id) === 'description');
+      if (descBp && descLayerInput) {
+        const descDesired = Math.min(descBp.fontSize * scale, th * 0.031);
+        const descLineH = Math.max(descBp.lineHeight ?? 1.32, 1.32);
+        const availDescH = highlightsLayerInput
+          ? Math.max(th * 0.12, th * (0.72 - sceneHeadlineBottom - 0.04))
+          : Math.max(th * 0.14, th * (0.86 - sceneHeadlineBottom - 0.05));
+        const descSize = fitFontToBox(descLayerInput.content, descDesired, colW * tw, availDescH, descLineH, minFont);
+        const descLines = estimateLineCount(descLayerInput.content, colW * tw, descSize, 0);
+        const descH = descLines * descSize * descLineH * 1.15;
+        sceneDescBottom = sceneHeadlineBottom + 0.04 + descH / th;
+      } else {
+        sceneDescBottom = sceneHeadlineBottom;
+      }
+    }
+
     const layers = textDocument.layers.map(layer => {
       const role = roleById.get(layer.id);
       const bpLayer = role ? bpTextByRole.get(role) : undefined;
+
+      if (isProductHuntScene && sceneCustomCopyActive && (role === 'eyebrow' || role === 'highlights')) {
+        if (role === 'eyebrow') {
+          const eyeSize = clamp(Math.round(th * 0.0175), minFont, 15);
+          const eyeH = estimateLineCount(layer.content, colW * tw, eyeSize, 1.5) * eyeSize * 1.25;
+          return safeTextLayer(
+            layer,
+            {
+              centerX: colCenterX,
+              centerY: 0.14 + eyeH / 2 / th,
+              widthRatio: colW,
+              fontSize: eyeSize,
+              align: 'left',
+              lineHeight: 1.25,
+              letterSpacing: 1.6,
+            },
+            targetSize
+          );
+        }
+        const hiTop = clamp(sceneDescBottom + 0.042, 0.56, 0.78);
+        const availHiH = Math.max(th * 0.06, th * (0.91 - hiTop));
+        const hiDesired = clamp(Math.round(th * 0.02), minFont, 16);
+        const hiSize = fitFontToBox(layer.content, hiDesired, colW * tw, availHiH, 1.45, minFont);
+        const hiLines = estimateLineCount(layer.content, colW * tw, hiSize, 0);
+        const hiH = hiLines * hiSize * 1.45 * 1.12;
+        return safeTextLayer(
+          layer,
+          {
+            centerX: colCenterX,
+            centerY: clamp(hiTop + hiH / 2 / th, hiTop + 0.02, 0.89),
+            widthRatio: colW,
+            fontSize: hiSize,
+            align: 'left',
+            lineHeight: 1.45,
+            letterSpacing: undefined,
+          },
+          targetSize
+        );
+      }
+
       if (!bpLayer) {
         return adaptCustomTextFromBaseline(layer, nextBaselines[layer.id], targetSize);
       }
       const bpLineHeight = bpLayer.lineHeight ?? 1.2;
-      const targetWidthPx = bpLayer.widthRatio * tw;
+
+      if (isProductHuntScene && sceneCustomCopyActive && (role === 'headline' || role === 'description')) {
+        if (role === 'headline') {
+          const headLineH = bpLayer.lineHeight ?? 1.16;
+          const headMaxH = highlightsLayerInput ? th * 0.27 : th * 0.34;
+          const headDesired = Math.min(bpLayer.fontSize * scale, th * 0.066);
+          const headSize = fitFontToBox(layer.content, headDesired, colW * tw, headMaxH, headLineH, minFont);
+          const headLines = estimateLineCount(layer.content, colW * tw, headSize, 0);
+          const headH = headLines * headSize * headLineH * 1.15;
+          const headTop = eyebrowLayerInput ? sceneCursorBottom + 0.025 : 0.16;
+          return safeTextLayer(
+            layer,
+            {
+              centerX: colCenterX,
+              centerY: clamp(headTop + headH / 2 / th, headTop, 0.44),
+              widthRatio: colW,
+              fontSize: headSize,
+              align: 'left',
+              lineHeight: headLineH,
+              letterSpacing: undefined,
+            },
+            targetSize
+          );
+        }
+
+        const descDesired = Math.min(bpLayer.fontSize * scale, th * 0.031);
+        const descLineH = Math.max(bpLineHeight, 1.32);
+        const availDescH = highlightsLayerInput
+          ? Math.max(th * 0.12, th * (0.72 - sceneHeadlineBottom - 0.04))
+          : Math.max(th * 0.14, th * (0.86 - sceneHeadlineBottom - 0.05));
+        const descSize = fitFontToBox(layer.content, descDesired, colW * tw, availDescH, descLineH, minFont);
+        const descLines = estimateLineCount(layer.content, colW * tw, descSize, 0);
+        const descH = descLines * descSize * descLineH * 1.15;
+        const descTop = sceneHeadlineBottom + 0.04;
+        return safeTextLayer(
+          layer,
+          {
+            centerX: colCenterX,
+            centerY: clamp(descTop + descH / 2 / th, descTop + 0.02, 0.78),
+            widthRatio: colW,
+            fontSize: descSize,
+            align: 'left',
+            lineHeight: descLineH,
+            letterSpacing: undefined,
+          },
+          targetSize
+        );
+      }
+
+      const useNarrowEditorialCol =
+        isCustomEditorialHoney && (role === 'eyebrow' || role === 'headline' || role === 'description');
+      const effectiveWidthRatio = useNarrowEditorialCol ? Math.min(bpLayer.widthRatio, 0.268) : bpLayer.widthRatio;
+      const effectiveCenterX = useNarrowEditorialCol ? 0.05 + effectiveWidthRatio / 2 : bpLayer.centerX;
+      const targetWidthPx = effectiveWidthRatio * tw;
+      const fitWidthPx = useNarrowEditorialCol && role === 'headline' ? targetWidthPx * 0.86 : targetWidthPx;
+      const isCjkLayer = hasCjkText(layer.content);
+      let effectiveBpSpacing =
+        isCjkLayer && (bpLayer.letterSpacing ?? 0) < 0 ? 0 : bpLayer.letterSpacing;
+      if (
+        !isCjkLayer &&
+        templateId === 'editorial-honey' &&
+        role === 'headline' &&
+        layer.content !== bpLayer.content &&
+        effectiveBpSpacing !== undefined &&
+        effectiveBpSpacing < -2.0
+      ) {
+        effectiveBpSpacing = -2.0;
+      }
+      const scaledBpSpacing = scaleLetterSpacing(effectiveBpSpacing, scale);
       const estimatedOrigHeight =
         estimateLineCount(bpLayer.content, bpLayer.widthRatio * sw, bpLayer.fontSize, bpLayer.letterSpacing ?? 0) *
         bpLayer.fontSize *
@@ -525,23 +786,23 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
       const nextFontSize = fitFontToBox(
         layer.content,
         bpLayer.fontSize * scale,
-        targetWidthPx,
+        fitWidthPx,
         maxHeightPx,
         bpLineHeight,
         minFont,
-        scaleLetterSpacing(bpLayer.letterSpacing, scale) ?? 0
+        scaledBpSpacing ?? 0
       );
       const fontRatio = bpLayer.fontSize > 0 ? nextFontSize / bpLayer.fontSize : scale;
       return safeTextLayer(
         layer,
         {
-          centerX: bpLayer.centerX,
+          centerX: effectiveCenterX,
           centerY: bpLayer.centerY,
-          widthRatio: bpLayer.widthRatio,
+          widthRatio: effectiveWidthRatio,
           fontSize: nextFontSize,
           align: bpLayer.align,
           lineHeight: bpLineHeight,
-          letterSpacing: scaleLetterSpacing(bpLayer.letterSpacing, fontRatio),
+          letterSpacing: scaleLetterSpacing(effectiveBpSpacing, fontRatio),
         },
         targetSize
       );
@@ -570,9 +831,12 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
       return bpDec ? { ...node, frame: structuredClone(bpDec.frame) } : node;
     });
 
+    const preserveCustomMainPlacement =
+      isProductHuntScene && sceneCustomCopyActive && doc.mediaPresentation?.main?.fit === 'cover';
+
     const nextDoc: CompositionDocument = {
       ...docBase,
-      placements: structuredClone(canonical.placements),
+      placements: preserveCustomMainPlacement ? structuredClone(doc.placements) : structuredClone(canonical.placements),
       ...(canonical.singlePlacement ? { singlePlacement: structuredClone(canonical.singlePlacement) } : {}),
       objects,
       decorations,
@@ -594,6 +858,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
   const hasBrandMark = doc.objects.some(o => o.id === 'brand-mark' && !o.hidden && !doc.hiddenIds.includes(o.id));
   const isBeforeAfter = Boolean(bpTextByRole.has('after-heading'));
   const hasMetric = Boolean(bpTextByRole.has('metric'));
+  const isSceneCustomProductHunt = templateId === 'scene-producthunt' && (roleById.has('eyebrow') || roleById.has('highlights'));
 
   const marginX = mode === 'landscape' ? 0.05 : 0.07;
   const contentW = mode === 'landscape' ? 0.39 : 1 - marginX * 2;
@@ -602,6 +867,22 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
   const layers = textDocument.layers.map(layer => {
     const role = roleById.get(layer.id);
     const bpLayer = role ? bpTextByRole.get(role) : undefined;
+    if (!bpLayer && isSceneCustomProductHunt && (role === 'eyebrow' || role === 'highlights')) {
+      if (mode === 'portrait' || mode === 'square') {
+        if (role === 'eyebrow') {
+          const fs = clamp(Math.round(tw * 0.015), minRoleFont, 20);
+          return safeTextLayer(layer, { centerX: 0.5, centerY: mode === 'portrait' ? 0.055 : 0.06, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: 1.25, letterSpacing: 1.5 }, targetSize);
+        }
+        const hiFs = fitFontToBox(layer.content, tw * 0.018, contentW * tw, th * 0.06, 1.4, minRoleFont);
+        return safeTextLayer(layer, { centerX: 0.5, centerY: mode === 'portrait' ? 0.39 : 0.41, widthRatio: contentW, fontSize: hiFs, align: 'left', lineHeight: 1.4, letterSpacing: undefined }, targetSize);
+      }
+      if (role === 'eyebrow') {
+        const fs = clamp(Math.round(th * 0.021), minRoleFont, 18);
+        return safeTextLayer(layer, { centerX: marginX + contentW / 2, centerY: 0.16, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: 1.25, letterSpacing: 1.5 }, targetSize);
+      }
+      const hiFs = fitFontToBox(layer.content, th * 0.024, contentW * tw, th * 0.10, 1.4, minRoleFont);
+      return safeTextLayer(layer, { centerX: marginX + contentW / 2, centerY: 0.78, widthRatio: contentW, fontSize: hiFs, align: 'left', lineHeight: 1.4, letterSpacing: undefined }, targetSize);
+    }
     if (!bpLayer) {
       return adaptCustomTextFromBaseline(layer, nextBaselines[layer.id], targetSize);
     }

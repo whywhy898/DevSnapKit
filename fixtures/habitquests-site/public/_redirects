@@ -1,0 +1,8 @@
+/eval/redirect-valid /eval/light-minimal/ 302
+/eval/redirect-disallowed https://example.com/ 302
+/eval/redirect-loop /eval/redirect-hop-2 302
+/eval/redirect-hop-2 /eval/redirect-hop-3 302
+/eval/redirect-hop-3 /eval/redirect-hop-4 302
+/eval/redirect-hop-4 /eval/light-minimal/ 302
+/eval/redirect-cycle /eval/redirect-cycle-2 302
+/eval/redirect-cycle-2 /eval/redirect-cycle 302

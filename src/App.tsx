@@ -70,6 +70,10 @@ import { CanvasTextOverlay } from './text/CanvasTextOverlay';
 import { TextControls } from './text/TextControls';
 import { getCanonicalDimensions } from './canvasDimensions';
 import { useTextLayoutValidation, type CanvasSizingAction } from './text/useTextLayoutValidation';
+import { FromUrlModal } from './urlToKit/FromUrlModal';
+import { fetchUrlKitConfig } from './urlToKit/client';
+import { buildUrlKitSnapshot } from './urlToKit/applyDraft';
+import type { UrlKitConfig, UrlKitDraft } from './urlToKit/types';
 
 // Helper to get true outer rendered DOM dimensions of canvas node (including padding/border)
 function getCanvasRenderedDimensions(el: HTMLElement | null): { width: number; height: number } {
@@ -698,6 +702,23 @@ export default function App() {
   const [isClaiming, setIsClaiming] = useState<boolean>(false);
   const [purchasedLicenseKey, setPurchasedLicenseKey] = useState<string>('');
   const [keyCopied, setKeyCopied] = useState<boolean>(false);
+  const [urlKitConfig, setUrlKitConfig] = useState<UrlKitConfig | null>(null);
+  const [showFromUrlModal, setShowFromUrlModal] = useState<boolean>(false);
+  const urlKitRequestSerial = useRef(0);
+  const urlKitBaselineRef = useRef<EditorSnapshot | null>(null);
+  const [urlKitAppliedNotice, setUrlKitAppliedNotice] = useState<{ active: boolean; replaced: boolean; degraded: boolean; label?: string }>({
+    active: false,
+    replaced: false,
+    degraded: false,
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchUrlKitConfig(controller.signal).then(cfg => {
+      if (!controller.signal.aborted) setUrlKitConfig(cfg);
+    });
+    return () => controller.abort();
+  }, []);
 
 
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -1451,6 +1472,7 @@ export default function App() {
     }, ({ dataUrl, width, height }) => {
       setImageSrc(dataUrl); setImageName(fileName); setPrimaryMediaOrigin({ kind: 'user' });
       setImageNaturalSize({ width, height });
+      setUrlKitAppliedNotice(prev => (prev.active ? { ...prev, replaced: true } : prev));
       // Auto-detect mobile screenshot: if height exceeds width by 15%, auto-select iPhone 17 frame
       if (!templateContext && !compositionDocument && height > width * 1.15) {
         setWindowTheme('iphone-17');
@@ -1697,6 +1719,14 @@ export default function App() {
       const blob = await exportSingleCanvasBlob(context, context.aspect, context.scale, context.format);
       if (blob) {
         trackEvent('export_image', { format: context.format, scale: context.scale, aspect: context.aspect.id });
+        if (urlKitAppliedNotice.active) {
+          trackEvent('url_kit_exported', {
+            replacedImage: urlKitAppliedNotice.replaced,
+            degraded: urlKitAppliedNotice.degraded,
+            canvasAspect: context.aspect.id,
+            method: 'single',
+          });
+        }
         const downloadUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.download = filename;
@@ -1810,6 +1840,14 @@ export default function App() {
         }
       }
       if (entries.length > 0) {
+        if (urlKitAppliedNotice.active) {
+          trackEvent('url_kit_exported', {
+            replacedImage: urlKitAppliedNotice.replaced,
+            degraded: urlKitAppliedNotice.degraded,
+            canvasAspect: targets.map(t => t.id || '').join(',').slice(0, 48),
+            method: 'launch_pack_zip',
+          });
+        }
         const zipBlob = buildZipBlob(entries);
         const downloadUrl = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
@@ -1856,7 +1894,16 @@ export default function App() {
       // a native permission/write failure with the Download recovery path.
       const failure = [results[1], results[0]].find((result): result is PromiseRejectedResult => result.status === 'rejected');
       if (failure) throw failure.reason;
-      trackEvent('copy_image'); setCopied(true); setTimeout(() => setCopied(false), 2500);
+      trackEvent('copy_image');
+      if (urlKitAppliedNotice.active) {
+        trackEvent('url_kit_exported', {
+          replacedImage: urlKitAppliedNotice.replaced,
+          degraded: urlKitAppliedNotice.degraded,
+          canvasAspect: 'clipboard',
+          method: 'copy',
+        });
+      }
+      setCopied(true); setTimeout(() => setCopied(false), 2500);
     } catch (err) {
       await Promise.allSettled([blob]);
       console.error('Clipboard copy error:', err);
@@ -2143,6 +2190,106 @@ export default function App() {
     if (template) editorHistory.applyCommand(restoreTemplateLayout(before, template));
   };
 
+  const handleApplyUrlKitDraft = useCallback(async (
+    draft: UrlKitDraft,
+    serial: number,
+    allowOverwrite: boolean
+  ): Promise<{ applied: boolean; error?: string }> => {
+    if (serial !== urlKitRequestSerial.current) {
+      return { applied: false };
+    }
+    if (exportLock.current || artworkTasks.current!.pending || sizingAction.current?.active) {
+      return { applied: false, error: 'Finish the current export or image task first, then apply again.' };
+    }
+    const initial = editorHistory.getLatestSnapshot();
+    if (!allowOverwrite && urlKitBaselineRef.current && !equalValues(urlKitBaselineRef.current, initial)) {
+      return { applied: false, error: 'Canvas changed while loading draft. Confirm overwrite to apply.' };
+    }
+
+    const prefix = crypto.randomUUID();
+    const isSocialOrPhAspect =
+      initial.aspectRatioId !== 'auto' &&
+      initial.aspectRatioId !== 'custom' &&
+      initial.aspectRatioId !== 'app-store-iphone' &&
+      initial.aspectRatioId !== 'app-store-ipad';
+
+    const targetCanvasSize = isSocialOrPhAspect
+      ? getCanonicalDimensions(
+          initial.aspectRatioId,
+          1,
+          0,
+          0,
+          canonicalAutoW,
+          canonicalAutoH,
+          initial.customCanvasSize.width,
+          initial.customCanvasSize.height
+        )
+      : undefined;
+
+    const next = buildUrlKitSnapshot(initial, draft, prefix, {
+      ...(isSocialOrPhAspect ? { preserveAspectRatioId: initial.aspectRatioId, targetCanvasSize } : {}),
+    });
+
+    if (next.imageSrc) {
+      await decodeArtworkImage(next.imageSrc);
+    }
+    if (next.secondarySrc) {
+      try {
+        await decodeArtworkImage(next.secondarySrc);
+      } catch {
+        next.secondarySrc = null;
+        if (next.compositionDocument) {
+          next.compositionDocument.detailVisible = false;
+        }
+      }
+    }
+    if (next.logoDataUrl) {
+      try {
+        await decodeArtworkImage(next.logoDataUrl);
+      } catch {
+        next.logoDataUrl = null;
+      }
+    }
+
+    if (serial !== urlKitRequestSerial.current) {
+      return { applied: false };
+    }
+    if (exportLock.current || artworkTasks.current!.pending || sizingAction.current?.active) {
+      return { applied: false, error: 'Canvas is busy. Try applying again.' };
+    }
+    const current = editorHistory.getLatestSnapshot();
+    if (!allowOverwrite && urlKitBaselineRef.current && !equalValues(urlKitBaselineRef.current, current)) {
+      return { applied: false, error: 'Canvas changed while preparing draft. Confirm overwrite to apply.' };
+    }
+
+    let valid = false;
+    flushSync(() => { valid = textEditor.finish(); });
+    if (!valid || editorHistory.isInTransaction()) {
+      return { applied: false, error: 'Finish editing the current text box first.' };
+    }
+
+    if (editorHistory.applyCommand(next)) {
+      textEditor.select(null);
+      setSelectedObject(null);
+      setSidebarTab('style');
+      setShowDemoTemplatesMenu(false);
+      setTextError('');
+      setUrlKitAppliedNotice({
+        active: true,
+        replaced: !draft.screenshotDataUrl,
+        degraded: draft.status === 'degraded',
+        label: draft.screenshotLabel || 'Website hero',
+      });
+      trackEvent('url_kit_applied', {
+        degraded: draft.status === 'degraded',
+        extractor: draft.extractor,
+        hasImage: Boolean(draft.screenshotDataUrl),
+      });
+      return { applied: true };
+    }
+    return { applied: false, error: 'Could not apply draft to canvas.' };
+  }, [canonicalAutoH, canonicalAutoW, editorHistory, textEditor]);
+
   // Handle Random Background Palette Shuffle (Pro-aware)
   const handleShuffleTheme = () => {
     // Non-pro users can ONLY pick from free gradients (!g.isPro)
@@ -2354,6 +2501,22 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
           {/* Top Canvas Action Bar: History & Shortcuts (F1/F2) */}
           <div data-canvas-toolbar className="relative shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
+            {urlKitConfig?.enabled && (
+              <>
+                <button
+                  type="button"
+                  data-from-url-trigger
+                  disabled={isExporting || preparingTemplate}
+                  onClick={() => setShowFromUrlModal(true)}
+                  className="p-1.5 rounded-lg text-indigo-300 hover:text-white hover:bg-indigo-500/20 transition-colors cursor-pointer flex items-center gap-1 text-xs disabled:opacity-40"
+                  title="Draft Product Hunt image from a public website URL"
+                >
+                  <Globe className="w-4 h-4" />
+                  <span className="text-[11px] font-medium">From URL</span>
+                </button>
+                <div className="h-3.5 w-px bg-white/10 mx-0.5" />
+              </>
+            )}
             <button type="button" aria-label="Add text" disabled={isExporting || textDocument.layers.length >= 20}
               onClick={() => { finishCompositionEdit(); setSelectedObject(null); setElementSection('text'); setSidebarTab('text'); textEditor.add(); }}
               className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-xs disabled:opacity-40"
@@ -2578,6 +2741,19 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             <span>Applied: {getTemplate(templateContext.id)!.name}</span>
             <button type="button" onClick={handleRestoreTemplateLayout} disabled={isExporting} title="Restore template layout, keeping your content and styles" className="underline underline-offset-2 cursor-pointer text-indigo-600 dark:text-indigo-300 disabled:opacity-50">Restore layout</button>
           </div>}
+          {urlKitAppliedNotice.active && !urlKitAppliedNotice.replaced && (compositionDocument?.templateId === 'scene-producthunt' || compositionDocument?.templateId === 'editorial-honey' || compositionDocument?.templateId === 'night-signal-duo') && (
+            <div data-url-kit-hero-notice className="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs py-1 text-slate-700 dark:text-slate-200">
+              <span>{urlKitAppliedNotice.label || 'Website hero'} applied.</span>
+              <button
+                type="button"
+                data-url-kit-replace-hero
+                onClick={() => fileInputRef.current?.click()}
+                className="underline underline-offset-2 font-semibold cursor-pointer text-indigo-600 dark:text-indigo-300"
+              >
+                Replace with product screenshot
+              </button>
+            </div>
+          )}
           {/* Canvas Node Captured by html-to-image */}
           {textError && <p data-text-export-error role="alert" className="w-full rounded-lg border border-red-400 bg-slate-900 p-2 text-xs text-red-200 whitespace-pre-wrap">{textError}</p>}
           {!!Object.keys(textLayout.issues).length && <div data-text-layout-errors data-text-editor-ui data-export-ignore="true" role="alert" className="w-full rounded-lg border border-red-400 bg-slate-900 p-2 text-xs text-red-200">
@@ -4958,6 +5134,25 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             </button>
           </div>
         </Modal>
+      )}
+
+      {/* From URL Controlled Preview Modal */}
+      {showFromUrlModal && urlKitConfig?.enabled && (
+        <FromUrlModal
+          config={urlKitConfig}
+          isProUnlocked={isProUnlocked}
+          storedLicenseKey={purchasedLicenseKey || (() => { try { return localStorage.getItem('devsnapkit_license_key') || ''; } catch { return ''; } })()}
+          onClose={() => setShowFromUrlModal(false)}
+          onUploadLocalScreenshot={() => fileInputRef.current?.click()}
+          onCaptureStarted={() => {
+            const serial = ++urlKitRequestSerial.current;
+            urlKitBaselineRef.current = editorHistory.getLatestSnapshot();
+            return serial;
+          }}
+          hasCanvasConflict={() => Boolean(urlKitBaselineRef.current && !equalValues(urlKitBaselineRef.current, editorHistory.getLatestSnapshot()))}
+          isRequestActive={serial => serial === urlKitRequestSerial.current}
+          onApplyDraft={handleApplyUrlKitDraft}
+        />
       )}
 
       {/* Legal & Support Modals */}

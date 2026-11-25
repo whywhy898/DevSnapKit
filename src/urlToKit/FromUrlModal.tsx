@@ -1,0 +1,908 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Globe, KeyRound, Loader2, RefreshCw, ShieldAlert, Upload, X } from 'lucide-react';
+import { Modal } from '../Modal';
+import { trackEvent } from '../telemetry';
+import { resolveUrlKitPalette } from './applyDraft';
+import { latencyBucket, normalizeClientUrl, requestUrlKitDraft } from './client';
+import type { UrlKitConfig, UrlKitDraft, UrlKitQuotaInfo, UrlKitStylePreset } from './types';
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render(container: HTMLElement, options: Record<string, unknown>): string;
+      reset(widgetId?: string): void;
+      remove(widgetId?: string): void;
+    };
+  }
+}
+
+interface FromUrlModalProps {
+  config: UrlKitConfig;
+  isProUnlocked: boolean;
+  storedLicenseKey: string;
+  onClose: () => void;
+  onUploadLocalScreenshot: () => void;
+  onCaptureStarted: () => number;
+  hasCanvasConflict: () => boolean;
+  isRequestActive: (serial: number) => boolean;
+  onApplyDraft: (draft: UrlKitDraft, serial: number, allowOverwrite: boolean) => Promise<{ applied: boolean; error?: string }>;
+}
+
+const INVITE_STORAGE_KEY = 'devsnapkit_url_kit_invite';
+
+let turnstileScriptPromise: Promise<void> | null = null;
+function loadTurnstileScript(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  if (window.turnstile) return Promise.resolve();
+  if (turnstileScriptPromise) return turnstileScriptPromise;
+  turnstileScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      turnstileScriptPromise = null;
+      reject(new Error('Could not load Turnstile widget.'));
+    };
+    document.head.appendChild(script);
+  });
+  return turnstileScriptPromise;
+}
+
+function makeIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `uk_${crypto.randomUUID().replace(/-/g, '')}`;
+  }
+  return `uk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+export function FromUrlModal({
+  config,
+  isProUnlocked,
+  storedLicenseKey,
+  onClose,
+  onUploadLocalScreenshot,
+  onCaptureStarted,
+  hasCanvasConflict,
+  isRequestActive,
+  onApplyDraft,
+}: FromUrlModalProps) {
+  const hasProCredential = isProUnlocked && Boolean(storedLicenseKey.trim());
+  const [urlInput, setUrlInput] = useState('');
+  const [inviteInput, setInviteInput] = useState(() => {
+    try {
+      return sessionStorage.getItem(INVITE_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [useInviteInsteadOfPro, setUseInviteInsteadOfPro] = useState(false);
+
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReady, setTurnstileReady] = useState(!config.turnstileSiteKey);
+  const [turnstileError, setTurnstileError] = useState('');
+  const turnstileHostRef = useRef<HTMLDivElement>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
+
+  const [phase, setPhase] = useState<'input' | 'loading' | 'preview' | 'error'>('input');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [quotaInfo, setQuotaInfo] = useState<UrlKitQuotaInfo | null>(null);
+
+  const [draft, setDraft] = useState<UrlKitDraft | null>(null);
+  const [editedHeadline, setEditedHeadline] = useState('');
+  const [editedDescription, setEditedDescription] = useState('');
+  const [editedEyebrow, setEditedEyebrow] = useState('');
+  const [editedCtaText, setEditedCtaText] = useState('');
+  const [editedHighlightsText, setEditedHighlightsText] = useState('');
+  const [selectedStyle, setSelectedStyle] = useState<UrlKitStylePreset>('brand');
+  const [needsOverwriteConfirm, setNeedsOverwriteConfirm] = useState(false);
+  const [isApplying, setIsApplying] = useState(false);
+
+  const activeSerialRef = useRef<number>(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      activeSerialRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!config.turnstileSiteKey || phase !== 'input') return;
+    let cancelled = false;
+    setTurnstileError('');
+    setTurnstileToken('');
+
+    const mountWidget = async () => {
+      try {
+        await loadTurnstileScript();
+        if (cancelled || !turnstileHostRef.current || !window.turnstile) return;
+        turnstileHostRef.current.innerHTML = '';
+        const widgetId = window.turnstile.render(turnstileHostRef.current, {
+          sitekey: config.turnstileSiteKey,
+          theme: document.documentElement.classList.contains('theme-light') ? 'light' : 'dark',
+          callback: (token: string) => {
+            if (!cancelled) {
+              setTurnstileToken(token);
+              setTurnstileError('');
+            }
+          },
+          'expired-callback': () => {
+            if (!cancelled) setTurnstileToken('');
+          },
+          'error-callback': () => {
+            if (!cancelled) {
+              setTurnstileToken('');
+              setTurnstileError('Human verification widget failed to verify. Reload the dialog to retry.');
+            }
+          },
+        });
+        turnstileWidgetIdRef.current = widgetId;
+        setTurnstileReady(true);
+      } catch {
+        if (!cancelled) {
+          setTurnstileReady(false);
+          setTurnstileError('Could not load verification widget. Check network connection or upload locally.');
+        }
+      }
+    };
+
+    void mountWidget();
+    return () => {
+      cancelled = true;
+      if (turnstileWidgetIdRef.current && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {}
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, [config.turnstileSiteKey, phase]);
+
+  const handleCancelCapture = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    activeSerialRef.current += 1;
+    setPhase('input');
+    setErrorMessage('');
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+
+    const normalized = normalizeClientUrl(urlInput);
+    if (!normalized.ok) {
+      setErrorMessage(normalized.error);
+      return;
+    }
+
+    const usingPro = hasProCredential && !useInviteInsteadOfPro;
+    const cleanInvite = inviteInput.trim();
+    if (!usingPro && !cleanInvite) {
+      setErrorMessage('Enter a preview invite code to continue.');
+      return;
+    }
+    if (config.turnstileSiteKey && !turnstileToken) {
+      setErrorMessage('Complete the human verification check below first.');
+      return;
+    }
+
+    if (cleanInvite) {
+      try {
+        sessionStorage.setItem(INVITE_STORAGE_KEY, cleanInvite);
+      } catch {}
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const serial = onCaptureStarted();
+    activeSerialRef.current = serial;
+
+    setPhase('loading');
+    setDraft(null);
+    setNeedsOverwriteConfirm(false);
+    trackEvent('url_kit_start', { status: 'started' });
+
+    const startedAt = performance.now();
+    try {
+      const result = await requestUrlKitDraft({
+        url: normalized.url,
+        idempotencyKey: makeIdempotencyKey(),
+        turnstileToken: turnstileToken || 'none',
+        ...(usingPro ? { licenseKey: storedLicenseKey } : { inviteCode: cleanInvite }),
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted || activeSerialRef.current !== serial || !isRequestActive(serial)) {
+        return;
+      }
+
+      const elapsedMs = Math.round(performance.now() - startedAt);
+
+      if (!result.ok) {
+        if (result.quota) setQuotaInfo(result.quota);
+        setErrorMessage(result.error);
+        setPhase('error');
+        trackEvent('url_kit_failed', {
+          errorCode: result.code,
+          latencyBucket: latencyBucket(elapsedMs),
+        });
+        return;
+      }
+
+      if (result.quota) setQuotaInfo(result.quota);
+      setDraft(result);
+      setEditedHeadline(result.headline);
+      setEditedDescription(result.description);
+      setEditedEyebrow(result.eyebrow || '');
+      setEditedCtaText(result.ctaText || '');
+      setEditedHighlightsText((result.highlights || []).join(', '));
+      setSelectedStyle(result.recommendedStyle || 'brand');
+      setNeedsOverwriteConfirm(hasCanvasConflict());
+      setPhase('preview');
+      trackEvent('url_kit_draft_ready', {
+        status: result.status,
+        degraded: result.status === 'degraded',
+        extractor: result.extractor,
+        hasImage: Boolean(result.screenshotDataUrl),
+        latencyBucket: latencyBucket(elapsedMs),
+      });
+    } catch (err: any) {
+      if (controller.signal.aborted || err?.name === 'AbortError' || activeSerialRef.current !== serial) {
+        return;
+      }
+      setErrorMessage('Network error while capturing website draft. Please retry or upload locally.');
+      setPhase('error');
+      trackEvent('url_kit_failed', {
+        errorCode: 'network_error',
+        latencyBucket: latencyBucket(Math.round(performance.now() - startedAt)),
+      });
+    }
+  };
+
+  const commitDraft = async (allowOverwrite: boolean) => {
+    if (!draft || isApplying) return;
+    if (!allowOverwrite && hasCanvasConflict()) {
+      setNeedsOverwriteConfirm(true);
+      return;
+    }
+
+    setIsApplying(true);
+    setErrorMessage('');
+    try {
+      const parsedHighlights = editedHighlightsText
+        .split(/[,，|·]+/)
+        .map(item => item.trim())
+        .filter(Boolean)
+        .slice(0, 3);
+      const finalDraft: UrlKitDraft = {
+        ...draft,
+        headline: editedHeadline.trim() || draft.headline,
+        description: editedDescription.trim(),
+        eyebrow: editedEyebrow.trim() || undefined,
+        ctaText: editedCtaText.trim() || draft.ctaText,
+        highlights: parsedHighlights.length > 0 ? parsedHighlights : undefined,
+        stylePreset: selectedStyle,
+      };
+      const outcome = await onApplyDraft(finalDraft, activeSerialRef.current, allowOverwrite);
+      if (outcome.applied) {
+        onClose();
+      } else if (outcome.error) {
+        setErrorMessage(outcome.error);
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Could not decode screenshot or apply draft to canvas.');
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  return (
+    <Modal
+      onClose={() => {
+        abortRef.current?.abort();
+        onClose();
+      }}
+      data-url-kit-modal
+      aria-label="Create Product Hunt draft from URL"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative text-slate-100 max-h-[90vh] overflow-y-auto">
+        <button
+          type="button"
+          onClick={() => {
+            abortRef.current?.abort();
+            onClose();
+          }}
+          data-modal-close
+          aria-label="Close From URL dialog"
+          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="space-y-1.5 pr-8">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-bold">
+            <Globe className="w-3.5 h-3.5" />
+            <span>Controlled Preview · From URL</span>
+          </div>
+          <h3 className="text-lg font-extrabold text-white">Draft a Product Hunt visual from your website</h3>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Captures the public website hero screenshot and extracts verifiable heading &amp; description copy into the free Product Hunt template. Private or login-gated pages are never scraped.
+          </p>
+        </div>
+
+        {phase === 'input' && (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="url-kit-input" className="block text-xs font-semibold text-slate-300">
+                Public website URL
+              </label>
+              <input
+                id="url-kit-input"
+                data-url-kit-input
+                type="url"
+                required
+                value={urlInput}
+                onChange={e => {
+                  setUrlInput(e.target.value);
+                  setErrorMessage('');
+                }}
+                placeholder={config.allowAnyPublicDomain ? 'https://yourproduct.com' : 'https://habitquests.org'}
+                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
+              />
+              {config.allowAnyPublicDomain ? (
+                <p className="text-[11px] text-slate-400">
+                  Supports any public http/https website (private IPs, login walls &amp; robots-disallowed paths are blocked).
+                </p>
+              ) : (
+                config.allowedDomains.length > 0 && (
+                  <p className="text-[11px] text-slate-400">
+                    Preview allowlist: <span className="font-mono text-slate-300">{config.allowedDomains.join(', ')}</span>
+                  </p>
+                )
+              )}
+            </div>
+
+            {hasProCredential && !useInviteInsteadOfPro ? (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
+                <span className="flex items-center gap-1.5 text-emerald-300 font-semibold">
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Using verified Pro license ({config.defaultPerUserLimit} preview captures)</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setUseInviteInsteadOfPro(true)}
+                  className="text-slate-300 hover:text-white underline text-[11px] cursor-pointer"
+                >
+                  Use invite code
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="url-kit-invite" className="block text-xs font-semibold text-slate-300">
+                    Preview invite code
+                  </label>
+                  {hasProCredential && (
+                    <button
+                      type="button"
+                      onClick={() => setUseInviteInsteadOfPro(false)}
+                      className="text-[11px] text-indigo-300 hover:underline cursor-pointer"
+                    >
+                      Use Pro license instead
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="url-kit-invite"
+                  data-url-kit-invite
+                  type="text"
+                  value={inviteInput}
+                  onChange={e => {
+                    setInviteInput(e.target.value);
+                    setErrorMessage('');
+                  }}
+                  placeholder="Enter your preview invite code"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
+                />
+              </div>
+            )}
+
+            {config.turnstileSiteKey && (
+              <div className="space-y-1">
+                <div ref={turnstileHostRef} data-url-kit-turnstile className="min-h-[65px] flex items-center" />
+                {turnstileError && <p className="text-[11px] text-amber-300">{turnstileError}</p>}
+              </div>
+            )}
+
+            {quotaInfo && (
+              <p className="text-[11px] text-slate-300" data-url-kit-quota>
+                Trial quota: <strong className="text-white">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} captures remaining.
+              </p>
+            )}
+
+            {errorMessage && (
+              <p role="alert" data-url-kit-error className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
+                {errorMessage}
+              </p>
+            )}
+
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onUploadLocalScreenshot();
+                }}
+                className="text-xs text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer"
+              >
+                Upload local screenshot instead
+              </button>
+              <button
+                type="submit"
+                data-url-kit-submit
+                disabled={Boolean(config.turnstileSiteKey && !turnstileReady)}
+                className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+              >
+                Capture draft
+              </button>
+            </div>
+          </form>
+        )}
+
+        {phase === 'loading' && (
+          <div className="py-8 text-center space-y-4" data-url-kit-loading>
+            <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mx-auto" />
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-white">Capturing website hero &amp; extracting copy…</p>
+              <p className="text-xs text-slate-400">Your current canvas remains safe until you review and apply the draft.</p>
+            </div>
+            <button
+              type="button"
+              data-url-kit-cancel
+              onClick={handleCancelCapture}
+              className="px-4 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {phase === 'preview' && draft && (() => {
+          const previewPalette = resolveUrlKitPalette(draft.brandTheme?.accentColor, selectedStyle);
+          const previewHighlights = editedHighlightsText
+            .split(/[,，|·]+/)
+            .map(item => item.trim())
+            .filter(Boolean)
+            .slice(0, 3);
+          const activeHeadline = editedHeadline.trim() || draft.headline;
+          const highlightPhrase = draft.highlightPhrase?.trim() || '';
+          const hiIdx =
+            highlightPhrase && highlightPhrase.length < activeHeadline.length
+              ? activeHeadline.toLowerCase().indexOf(highlightPhrase.toLowerCase())
+              : -1;
+          const isEditorialPreview = selectedStyle === 'brand';
+          const isDarkShowcase = selectedStyle === 'dark';
+          const previewBgStyle =
+            isEditorialPreview
+              ? {
+                  backgroundColor: previewPalette.surfaceBg,
+                  backgroundImage: `radial-gradient(circle at 82% 24%, ${previewPalette.haloColor}, transparent 58%)`,
+                }
+              : isDarkShowcase
+                ? {
+                    backgroundColor: previewPalette.surfaceBg,
+                    backgroundImage: `radial-gradient(circle at 80% 10%, ${previewPalette.haloColor}, transparent 55%)`,
+                  }
+                : {
+                    backgroundImage: `linear-gradient(${previewPalette.gradAngle}deg, ${previewPalette.gradColor1}, ${previewPalette.gradColor2})`,
+                  };
+
+          const modelLabel =
+            draft.extractor === 'gemini-4-hydrogen'
+              ? 'Gemini 4 Hydrogen'
+              : draft.extractor === 'gemini-3.5-flash-lite'
+                ? draft.fallbackUsed
+                  ? 'Gemini 3.5 Flash-Lite (fallback)'
+                  : 'Gemini 3.5 Flash-Lite'
+                : draft.extractor === 'gemini-3.8-flash'
+                  ? 'Gemini 3.8 Flash'
+                  : 'Rules baseline';
+
+          return (
+          <div className="space-y-4" data-url-kit-preview>
+            {draft.status === 'degraded' && (
+              <div data-url-kit-degraded-banner className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+                <div>
+                  <strong className="block font-bold">Text-only draft (website screenshot unavailable)</strong>
+                  <span>{draft.degradedReason || 'Verified page copy was extracted. You can apply the copy and drop your own product screenshot on the canvas.'}</span>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1 rounded-xl bg-slate-900 border border-slate-700 p-1">
+                {(
+                  [
+                    { id: 'brand', label: 'Editorial' },
+                    { id: 'dark', label: 'Dark Showcase' },
+                    { id: 'minimal', label: 'Clean Card' },
+                  ] as const
+                ).map(opt => {
+                  const optPalette = resolveUrlKitPalette(draft.brandTheme?.accentColor, opt.id);
+                  const active = selectedStyle === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-url-kit-style={opt.id}
+                      onClick={() => setSelectedStyle(opt.id)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                        active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
+                        style={{
+                          background:
+                            opt.id === 'brand'
+                              ? optPalette.highlightBgColor
+                              : `linear-gradient(135deg, ${optPalette.gradColor1}, ${optPalette.gradColor2})`,
+                        }}
+                      />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-1.5 text-[10px]">
+                <span data-url-kit-hero-badge className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 font-bold">
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>{draft.screenshotLabel}</span>
+                </span>
+                <span data-url-kit-model-badge className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-200 font-medium">
+                  {modelLabel}
+                </span>
+              </div>
+            </div>
+
+            {draft.screenshotDataUrl ? (
+              <div
+                data-url-kit-visual-preview
+                className="rounded-xl border border-slate-700/70 overflow-hidden p-4 relative space-y-3"
+                style={previewBgStyle}
+              >
+                {(isEditorialPreview || isDarkShowcase) && (
+                  <div
+                    className="flex items-center justify-between pb-2 border-b text-[10px]"
+                    style={{ borderColor: previewPalette.ruleColor }}
+                  >
+                    <div className="flex items-center gap-1.5 font-extrabold tracking-tight" style={{ color: previewPalette.headlineColor }}>
+                      {draft.logoDataUrl && (
+                        <img src={draft.logoDataUrl} alt="" className="w-3.5 h-3.5 rounded-sm object-contain" />
+                      )}
+                      <span>{draft.brandName}</span>
+                    </div>
+                    <span
+                      className="text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                      style={{ color: previewPalette.eyebrowColor, borderColor: previewPalette.ruleColor }}
+                    >
+                      {(draft.topBadge || editedCtaText.trim() || 'LAUNCH PREVIEW').slice(0, 22)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-12 gap-3.5 items-center">
+                  <div className="col-span-6 space-y-1.5 min-w-0">
+                    {editedEyebrow.trim() && (
+                      <div
+                        className="text-[9px] font-extrabold uppercase tracking-wider truncate"
+                        style={{ color: previewPalette.eyebrowColor }}
+                      >
+                        {editedEyebrow.trim()}
+                      </div>
+                    )}
+                    <div
+                      className="text-[15px] font-extrabold leading-tight line-clamp-3"
+                      style={{ color: previewPalette.headlineColor }}
+                    >
+                      {hiIdx !== -1 && (isEditorialPreview || isDarkShowcase) ? (
+                        <>
+                          {activeHeadline.slice(0, hiIdx)}
+                          <span
+                            className="px-1 rounded-[2px]"
+                            style={
+                              isDarkShowcase
+                                ? { fontFamily: 'Gelasio, Georgia, serif', fontStyle: 'italic', fontWeight: 400, color: previewPalette.eyebrowColor }
+                                : { fontFamily: 'Gelasio, Georgia, serif', fontStyle: 'italic', fontWeight: 400, backgroundColor: previewPalette.highlightBgColor }
+                            }
+                          >
+                            {activeHeadline.slice(hiIdx, hiIdx + highlightPhrase.length)}
+                          </span>
+                          {activeHeadline.slice(hiIdx + highlightPhrase.length)}
+                        </>
+                      ) : (
+                        activeHeadline
+                      )}
+                    </div>
+                    {editedDescription.trim() && (
+                      <div
+                        className="text-[11px] leading-snug line-clamp-2"
+                        style={{ color: previewPalette.descriptionColor }}
+                      >
+                        {editedDescription.trim()}
+                      </div>
+                    )}
+                    {(isEditorialPreview || isDarkShowcase) && (
+                      <div className="pt-1 flex items-center gap-2">
+                        <span
+                          className="inline-flex items-center gap-1 text-[9px] font-bold px-2.5 py-1 rounded-md shadow-xs"
+                          style={{ backgroundColor: previewPalette.ctaFill, color: previewPalette.ctaTextColor }}
+                        >
+                          <span>{(editedCtaText.trim() || 'Explore product').slice(0, 22)}</span>
+                          <span>↗</span>
+                        </span>
+                      </div>
+                    )}
+                    {draft.secondaryScreenshotDataUrl && (isEditorialPreview || isDarkShowcase) ? (
+                      <div className="pt-1">
+                        <img
+                          src={draft.secondaryScreenshotDataUrl}
+                          alt="Product detail preview"
+                          className="w-28 h-14 object-cover object-top rounded-md shadow-md border border-black/10"
+                        />
+                      </div>
+                    ) : (
+                      previewHighlights.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {previewHighlights.map(tag => (
+                            <span
+                              key={tag}
+                              className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                              style={{
+                                color: previewPalette.highlightsColor,
+                                backgroundColor: isDarkShowcase ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+                              }}
+                            >
+                              ✦ {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )
+                    )}
+                  </div>
+                  <div className="col-span-6">
+                    <div
+                      className={`rounded-lg overflow-hidden shadow-xl border ${
+                        isDarkShowcase ? 'border-slate-700 bg-slate-900' : 'border-black/10 bg-white'
+                      }`}
+                      style={isEditorialPreview ? { transform: 'rotate(-2.5deg)' } : undefined}
+                    >
+                      <div className={`h-3 px-2 flex items-center gap-1 ${isDarkShowcase ? 'bg-slate-800' : 'bg-slate-100 border-b border-black/5'}`}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-400/80" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400/80" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />
+                      </div>
+                      <img
+                        src={draft.screenshotDataUrl}
+                        alt="Captured preview"
+                        className="w-full h-36 object-cover object-top block"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/70 p-4 text-center space-y-1">
+                <span className="text-xs font-semibold text-slate-200 block">
+                  No hero screenshot captured
+                </span>
+                <span className="text-[11px] text-slate-400 block">
+                  A styled poster + clean upload placeholder will appear so you can drop your real product screenshot.
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-1">
+                  <label htmlFor="url-kit-eyebrow" className="text-xs font-semibold text-slate-300">
+                    Eyebrow badge
+                  </label>
+                  <input
+                    id="url-kit-eyebrow"
+                    data-url-kit-eyebrow-input
+                    type="text"
+                    maxLength={40}
+                    value={editedEyebrow}
+                    onChange={e => setEditedEyebrow(e.target.value)}
+                    placeholder={draft.brandName}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="url-kit-cta" className="text-xs font-semibold text-slate-300">
+                    CTA button
+                  </label>
+                  <input
+                    id="url-kit-cta"
+                    data-url-kit-cta-input
+                    type="text"
+                    maxLength={24}
+                    value={editedCtaText}
+                    onChange={e => setEditedCtaText(e.target.value)}
+                    placeholder="Explore product"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="url-kit-highlights" className="text-xs font-semibold text-slate-300">
+                    Feature pills
+                  </label>
+                  <input
+                    id="url-kit-highlights"
+                    data-url-kit-highlights-input
+                    type="text"
+                    maxLength={120}
+                    value={editedHighlightsText}
+                    onChange={e => setEditedHighlightsText(e.target.value)}
+                    placeholder="Fast setup, Privacy-first"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="url-kit-headline" className="text-xs font-semibold text-slate-300">
+                    Headline
+                  </label>
+                  <span data-url-kit-headline-source className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-indigo-300 border border-slate-700">
+                    {draft.headlineSource}
+                  </span>
+                </div>
+                <input
+                  id="url-kit-headline"
+                  data-url-kit-headline-input
+                  type="text"
+                  maxLength={200}
+                  value={editedHeadline}
+                  onChange={e => setEditedHeadline(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-400"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="url-kit-description" className="text-xs font-semibold text-slate-300">
+                    Description
+                  </label>
+                  <span data-url-kit-description-source className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                    {draft.descriptionSource}
+                  </span>
+                </div>
+                <textarea
+                  id="url-kit-description"
+                  data-url-kit-description-input
+                  rows={2}
+                  maxLength={320}
+                  value={editedDescription}
+                  onChange={e => setEditedDescription(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400 resize-none"
+                />
+              </div>
+            </div>
+
+            {quotaInfo && (
+              <p className="text-[11px] text-slate-400" data-url-kit-quota>
+                Remaining trial captures: <strong className="text-slate-200">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit}
+              </p>
+            )}
+
+            {needsOverwriteConfirm && (
+              <div data-url-kit-conflict-warning className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 space-y-2.5 text-xs">
+                <p className="text-amber-100 font-semibold">
+                  Your canvas changed while this draft was being captured. Overwrite your current canvas with this draft? (You can still undo in one step with Ctrl+Z.)
+                </p>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    data-url-kit-keep
+                    onClick={onClose}
+                    className="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-800 font-semibold cursor-pointer"
+                  >
+                    Keep current canvas
+                  </button>
+                  <button
+                    type="button"
+                    data-url-kit-overwrite
+                    disabled={isApplying}
+                    onClick={() => void commitDraft(true)}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {isApplying ? 'Applying…' : 'Overwrite canvas'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {errorMessage && (
+              <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
+                {errorMessage}
+              </p>
+            )}
+
+            {!needsOverwriteConfirm && (
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  data-url-kit-discard
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
+                >
+                  Discard
+                </button>
+                <button
+                  type="button"
+                  data-url-kit-apply
+                  disabled={isApplying}
+                  onClick={() => void commitDraft(false)}
+                  className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+                >
+                  {isApplying ? 'Applying…' : 'Apply to canvas'}
+                </button>
+              </div>
+            )}
+          </div>
+          );
+        })()}
+
+        {phase === 'error' && (
+          <div className="space-y-4" data-url-kit-error-view>
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
+              <div className="space-y-1">
+                <strong className="block font-bold">Could not generate URL draft</strong>
+                <p data-url-kit-error className="m-0 leading-relaxed">{errorMessage}</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-400">
+              Your existing canvas has not been touched. You can try another URL or upload a screenshot directly from your computer.
+            </p>
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setPhase('input');
+                  setErrorMessage('');
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Try another URL</span>
+              </button>
+              <button
+                type="button"
+                data-url-kit-upload-fallback
+                onClick={() => {
+                  onClose();
+                  onUploadLocalScreenshot();
+                }}
+                className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload local screenshot instead</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}

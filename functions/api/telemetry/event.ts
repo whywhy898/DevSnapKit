@@ -1,6 +1,8 @@
 // Cloudflare Pages Function: /api/telemetry/event
 // Ingests anonymous client-side telemetry events (page views, exports, clicks) into D1 and KV
 
+import { sanitizeUrlKitMetadata } from '../../lib/url-to-kit-auth';
+
 interface Env {
   DB?: any;                    // Cloudflare D1 database binding
   DSK_KV?: any;                // Cloudflare KV binding
@@ -29,6 +31,11 @@ const ALLOWED_EVENTS = new Set([
   'copy_image',
   'pro_modal_open',
   'checkout_click',
+  'url_kit_start',
+  'url_kit_draft_ready',
+  'url_kit_applied',
+  'url_kit_exported',
+  'url_kit_failed',
 ]);
 
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -147,7 +154,8 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     const cleanPath = (typeof path === 'string' && path ? path : '/').slice(0, 128);
     const cleanReferrer = (typeof referrer === 'string' ? referrer : '').slice(0, 256);
     const cleanDevice = device === 'mobile' ? 'mobile' : device === 'tablet' ? 'tablet' : 'desktop';
-    const metaJson = metadata ? JSON.stringify(metadata).slice(0, 1024) : null;
+    const sanitizedMeta = event.startsWith('url_kit_') ? sanitizeUrlKitMetadata(metadata) : metadata;
+    const metaJson = sanitizedMeta ? JSON.stringify(sanitizedMeta).slice(0, 1024) : null;
     const today = new Date().toISOString().split('T')[0];
 
     // 1. Insert into Cloudflare D1 if bound

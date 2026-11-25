@@ -978,6 +978,33 @@ body.theme-light .min-h-screen {
   color: #0f172a !important;
 }
 
+/* From URL Modal Light Mode contrast */
+.theme-light [data-url-kit-modal] button[data-url-kit-style]:not(.bg-indigo-600) {
+  color: #334155 !important;
+}
+.theme-light [data-url-kit-modal] button[data-url-kit-style]:not(.bg-indigo-600):hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+.theme-light [data-url-kit-modal] button[data-url-kit-discard],
+.theme-light [data-url-kit-modal] button[data-url-kit-cancel] {
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+  background-color: #f8fafc !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-headline-source],
+.theme-light [data-url-kit-modal] [data-url-kit-description-source],
+.theme-light [data-url-kit-modal] [data-url-kit-model-badge] {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-hero-badge] {
+  background-color: #ecfeff !important;
+  color: #0e7490 !important;
+  border-color: #a5f3fc !important;
+}
+
 /* 8. Footer - Crisp Light Theme Links & Copyright */
 .theme-light footer {
   background-color: #ffffff !important;

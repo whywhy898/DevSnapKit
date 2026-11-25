@@ -11,7 +11,7 @@ build/
 # Cloudflare Pages / Wrangler cache
 .wrangler/
 .cache/
-wrangler.toml
+/wrangler.toml
 
 
 # Local Environment Variables & Secrets

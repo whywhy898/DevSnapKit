@@ -1,0 +1,420 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { launchBrowser } from './helpers/browser.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const SAMPLE_PNG_1X1 = `data:image/png;base64,${(
+  await sharp({
+    create: { width: 120, height: 80, channels: 4, background: { r: 79, g: 70, b: 229, alpha: 1 } },
+  })
+    .png()
+    .toBuffer()
+).toString('base64')}`;
+
+async function serveBuild(t) {
+  const server = http.createServer(async (req, res) => {
+    try {
+      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      const file = path.resolve(root, 'dist', pathname === '/' ? 'index.html' : '.' + pathname);
+      if (!file.startsWith(path.resolve(root, 'dist') + path.sep)) {
+        res.writeHead(403).end();
+        return;
+      }
+      const bytes = await fs.readFile(file);
+      const types = {
+        '.js': 'text/javascript',
+        '.css': 'text/css',
+        '.html': 'text/html',
+        '.svg': 'image/svg+xml',
+        '.png': 'image/png',
+        '.webp': 'image/webp',
+        '.woff2': 'font/woff2',
+        '.ttf': 'font/ttf',
+      };
+      res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+      res.end(bytes);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return `http://127.0.0.1:${server.address().port}/?editor=1`;
+}
+
+function extractZipEntryNames(rawBytes) {
+  const buf = Buffer.from(rawBytes);
+  const names = [];
+  let offset = 0;
+  while (offset + 30 <= buf.length && buf.readUInt32LE(offset) === 0x04034b50) {
+    const compSize = buf.readUInt32LE(offset + 18);
+    const nameLen = buf.readUInt16LE(offset + 26);
+    const extraLen = buf.readUInt16LE(offset + 28);
+    names.push(buf.subarray(offset + 30, offset + 30 + nameLen).toString('utf8'));
+    offset = offset + 30 + nameLen + extraLen + compSize;
+  }
+  return names;
+}
+
+test('From URL flow: Draft-before-Commit, Website hero badge, 1-step Undo, CJK/DE/long-copy Indie Launch ZIP export, Cancel, Conflict, Degraded & Error isolation', async t => {
+  const base = await serveBuild(t);
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 960, deviceScaleFactor: 1 });
+  const errors = [];
+  const telemetryEvents = [];
+  page.on('pageerror', err => errors.push(err.message));
+
+  let captureHandler = async req => {
+    const body = JSON.parse(req.postData() || '{}');
+    await req.respond({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true,
+        status: 'ready',
+        hostname: new URL(body.url).hostname,
+        screenshotDataUrl: SAMPLE_PNG_1X1,
+        screenshotLabel: 'Website hero',
+        headline: 'Turn daily habits into playable quests',
+        headlineSource: 'From <h1>',
+        description: 'Build lasting routines with bite-sized daily quests and streak shields.',
+        descriptionSource: 'From hero subtitle',
+        brandName: 'HabitQuests',
+        extractor: 'rules',
+        quota: { userUsed: 1, userLimit: 3, userRemaining: 2, dailyUsed: 1, dailyLimit: 50 },
+      }),
+    });
+  };
+
+  await page.evaluateOnNewDocument(() => {
+    localStorage.setItem('devsnapkit_welcome_dismissed', 'true');
+    localStorage.setItem('devsnapkit_welcome_seen', '1');
+    localStorage.setItem('devsnapkit_license_key', 'DSK-AAAA-BBBB-CCCC');
+    localStorage.setItem('devsnapkit_pro_unlocked', 'true');
+    // Stub explicit Turnstile widget so offline browser tests do not hit challenges.cloudflare.com
+    window.turnstile = {
+      render(_el, opts) {
+        setTimeout(() => opts.callback?.('XXXX.DUMMY.TOKEN.XXXX'), 20);
+        return 'mock-widget';
+      },
+      reset() {},
+      remove() {},
+    };
+    window.__sentBeacons = [];
+    const origSendBeacon = navigator.sendBeacon?.bind(navigator);
+    navigator.sendBeacon = function (beaconUrl, data) {
+      if (typeof beaconUrl === 'string' && beaconUrl.includes('/api/telemetry/event') && data instanceof Blob) {
+        data.text().then(txt => {
+          try { window.__sentBeacons.push(JSON.parse(txt)); } catch {}
+        });
+        return true;
+      }
+      return origSendBeacon ? origSendBeacon(beaconUrl, data) : true;
+    };
+    window.__capturedDownloads = [];
+    const blobByUrl = new Map();
+    const origCreateObjectURL = URL.createObjectURL;
+    URL.createObjectURL = function (blob) {
+      const u = origCreateObjectURL.call(URL, blob);
+      blobByUrl.set(u, blob);
+      return u;
+    };
+    const origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download && this.href?.startsWith('blob:')) {
+        const blob = blobByUrl.get(this.href);
+        const dl = { name: this.download, size: 0, bytes: [] };
+        window.__capturedDownloads.push(dl);
+        if (blob) {
+          blob.arrayBuffer().then(buf => {
+            dl.size = buf.byteLength;
+            dl.bytes = Array.from(new Uint8Array(buf));
+          });
+        }
+        return;
+      }
+      return origClick.apply(this, arguments);
+    };
+  });
+
+  await page.setRequestInterception(true);
+  page.on('request', async req => {
+    const url = new URL(req.url());
+    if (url.pathname === '/api/url-to-kit/config') {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          enabled: true,
+          turnstileSiteKey: '1x00000000000000000000AA',
+          allowedDomains: ['devsnapkit.com', 'habitquests.org', 'launchtraceqa.com', 'routaroo.org'],
+          defaultPerUserLimit: 3,
+          inviteRequired: true,
+        }),
+      });
+      return;
+    }
+    if (url.pathname === '/api/url-to-kit') {
+      await captureHandler(req);
+      return;
+    }
+    if (url.pathname === '/api/verify-license') {
+      await req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ valid: true, tier: 'pro_lifetime' }) });
+      return;
+    }
+    if (url.pathname === '/api/telemetry/event') {
+      try {
+        telemetryEvents.push(JSON.parse(req.postData() || '{}'));
+      } catch {}
+      await req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+      return;
+    }
+    if (url.pathname.startsWith('/api/')) {
+      await req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+      return;
+    }
+    await req.continue();
+  });
+
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-from-url-trigger]');
+
+  // Capture initial headline count / canvas baseline
+  const beforeLayers = await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent));
+  assert.equal(beforeLayers.length, 0);
+
+  // 1. Happy path: open From URL, submit, review Website hero preview + sources, apply, verify 1-step Undo
+  await page.click('[data-from-url-trigger]');
+  await page.waitForSelector('[data-url-kit-input]');
+  await page.type('[data-url-kit-input]', 'https://habitquests.org/');
+  await new Promise(r => setTimeout(r, 50));
+  await page.click('[data-url-kit-submit]');
+  await page.waitForSelector('[data-url-kit-preview]');
+
+  assert.equal(await page.$eval('[data-url-kit-hero-badge]', el => el.textContent?.includes('Website hero')), true);
+  assert.equal(await page.$eval('[data-url-kit-headline-source]', el => el.textContent?.trim()), 'From <h1>');
+  assert.equal(await page.$eval('[data-url-kit-description-source]', el => el.textContent?.trim()), 'From hero subtitle');
+
+  // Verify canvas was NOT modified before clicking Apply
+  assert.equal((await page.$$('[data-canvas-text]')).length, 0);
+
+  await page.click('[data-url-kit-apply]');
+  await page.waitForSelector('[data-url-kit-hero-notice]');
+  assert.equal(await page.$('[data-text-layout-errors]'), null);
+  const appliedTexts = await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent?.trim()));
+  assert.ok(appliedTexts.includes('Turn daily habits into playable quests'));
+  assert.ok(!appliedTexts.includes('Meet your product.'));
+  assert.ok(!appliedTexts.includes('One place to make it happen.'));
+
+  // 1-step Ctrl+Z restores original canvas cleanly
+  await page.keyboard.down('Control');
+  await page.keyboard.press('z');
+  await page.keyboard.up('Control');
+  await page.waitForFunction(() => document.querySelectorAll('[data-canvas-text]').length === 0);
+
+  // 2. Test CJK (zh-CN), German long words, and long copy multi-canvas Indie Launch ZIP export (PH, X, LinkedIn, OG)
+  const multilingualSamples = [
+    {
+      name: 'zh-CN',
+      headline: '把日常习惯变成可完成的轻量每日任务',
+      description: '为独立开发者打造的任务化习惯追踪工具：用轻量每日任务与专注计时器推进每日节奏。',
+    },
+    {
+      name: 'de-long-words',
+      headline: 'Benutzerfreundlichkeitsanalyse für tägliche Routinen',
+      description: 'Strukturierte Geschäftsprozessautomatisierung für ruhige Tagesabläufe im Team.',
+    },
+    {
+      name: 'long-copy',
+      headline: 'Transform every sprawling morning intention and engineering sprint into playable daily quests',
+      description: 'Coordinate morning routines, deep work timers, and weekly milestone reviews in one calm browser workspace for solo founders.',
+    },
+  ];
+
+  for (const sample of multilingualSamples) {
+    captureHandler = async req => {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          status: 'ready',
+          hostname: 'habitquests.org',
+          screenshotDataUrl: SAMPLE_PNG_1X1,
+          screenshotLabel: 'Website hero',
+          headline: sample.headline,
+          headlineSource: 'From <h1>',
+          description: sample.description,
+          descriptionSource: 'From hero subtitle',
+          brandName: 'HabitQuests',
+          extractor: 'rules',
+        }),
+      });
+    };
+    await page.click('[data-from-url-trigger]');
+    await page.waitForSelector('[data-url-kit-input]');
+    await page.type('[data-url-kit-input]', 'https://habitquests.org/eval/cjk-zh/');
+    await new Promise(r => setTimeout(r, 50));
+    await page.click('[data-url-kit-submit]');
+    await page.waitForSelector('[data-url-kit-preview]');
+    await page.click('[data-url-kit-apply]');
+    await page.waitForSelector('[data-url-kit-hero-notice]');
+    assert.equal(await page.$('[data-text-layout-errors]'), null, `${sample.name} must have zero text layout errors`);
+
+    await page.evaluate(() => {
+      const tab = [...document.querySelectorAll('aside button')].find(b => b.textContent?.trim() === 'Export');
+      tab?.click();
+    });
+    await page.waitForSelector('[data-launch-pack-preset="indie-launch"]');
+    await page.click('[data-launch-pack-preset="indie-launch"]');
+    await page.click('[data-export-scale="1"]');
+
+    const prevCount = await page.evaluate(() => window.__capturedDownloads.length);
+    await page.click('[data-launch-pack-zip]');
+    await page.waitForFunction(
+      prev => (window.__capturedDownloads.length > prev && window.__capturedDownloads[prev].size > 500) || Boolean(document.querySelector('[data-text-export-error]')),
+      { timeout: 45000 },
+      prevCount
+    );
+    const exportErr = await page.$eval('[data-text-export-error]', el => el.textContent).catch(() => null);
+    assert.equal(exportErr, null, `${sample.name} Indie Launch ZIP export failed: ${exportErr}`);
+    const rawBytes = await page.evaluate(idx => window.__capturedDownloads[idx].bytes, prevCount);
+    const names = extractZipEntryNames(rawBytes);
+    assert.deepEqual(names, [
+      '01-product-hunt-1270x760.png',
+      '02-x-post-1600x900.png',
+      '03-linkedin-1200x627.png',
+      '04-og-1200x630.png',
+    ]);
+  }
+
+  // 3. Cancel button aborts capture and discards late response without altering canvas
+  const headlineBeforeCancel = await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent?.trim()));
+  let resolveSlowCapture;
+  captureHandler = async req => {
+    await new Promise(r => { resolveSlowCapture = () => req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, status: 'ready', hostname: 'habitquests.org', screenshotDataUrl: SAMPLE_PNG_1X1, screenshotLabel: 'Website hero', headline: 'LATE RESPONSE SHOULD NOT APPLY', headlineSource: 'From <h1>', description: '', descriptionSource: 'None', brandName: 'HabitQuests', extractor: 'rules' }) }); });
+  };
+  await page.click('[data-from-url-trigger]');
+  await page.waitForSelector('[data-url-kit-input]');
+  await page.type('[data-url-kit-input]', 'https://habitquests.org/eval/slow');
+  await new Promise(r => setTimeout(r, 50));
+  await page.click('[data-url-kit-submit]');
+  await page.waitForSelector('[data-url-kit-cancel]');
+  await page.click('[data-url-kit-cancel]');
+  await page.waitForSelector('[data-url-kit-input]');
+  resolveSlowCapture?.();
+  await new Promise(r => setTimeout(r, 80));
+  await page.click('[data-url-kit-modal] [data-modal-close]');
+  const headlineAfterCancel = await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent?.trim()));
+  assert.deepEqual(headlineAfterCancel, headlineBeforeCancel);
+
+  // 4. Degraded text-only draft renders dropzone placeholder instead of blank/error image
+  captureHandler = async req => {
+    await req.respond({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true,
+        status: 'degraded',
+        degradedReason: 'Timed out rendering viewport.',
+        hostname: 'habitquests.org',
+        screenshotDataUrl: null,
+        screenshotLabel: 'Website hero',
+        headline: 'Verified degraded text draft',
+        headlineSource: 'From <h1>',
+        description: 'Copy remained valid after render timeout.',
+        descriptionSource: 'From <meta description>',
+        brandName: 'HabitQuests',
+        extractor: 'rules',
+      }),
+    });
+  };
+  await page.click('[data-from-url-trigger]');
+  await page.waitForSelector('[data-url-kit-input]');
+  await page.type('[data-url-kit-input]', 'https://habitquests.org/eval/slow-render');
+  await new Promise(r => setTimeout(r, 50));
+  await page.click('[data-url-kit-submit]');
+  await page.waitForSelector('[data-url-kit-degraded-banner]');
+  await page.click('[data-url-kit-apply]');
+  await page.waitForSelector('[data-empty-main-slot]');
+
+  // 5. Blocked/quota error keeps canvas untouched and offers local upload recovery
+  captureHandler = async req => {
+    await req.respond({
+      status: 422,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: false, code: 'login_or_challenge_wall', error: 'Login wall detected.' }),
+    });
+  };
+  await page.click('[data-from-url-trigger]');
+  await page.waitForSelector('[data-url-kit-input]');
+  await page.type('[data-url-kit-input]', 'https://habitquests.org/eval/login-wall');
+  await new Promise(r => setTimeout(r, 50));
+  await page.click('[data-url-kit-submit]');
+  await page.waitForSelector('[data-url-kit-upload-fallback]');
+  await page.click('[data-url-kit-modal] [data-modal-close]');
+  assert.ok((await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent?.trim()))).includes('Verified degraded text draft'));
+
+  // 6. Conflict protection when canvas mutates mid-capture (real ClipboardEvent image paste while loading)
+  captureHandler = async req => {
+    await new Promise(r => setTimeout(r, 350));
+    await req.respond({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true,
+        status: 'ready',
+        hostname: 'habitquests.org',
+        screenshotDataUrl: SAMPLE_PNG_1X1,
+        screenshotLabel: 'Website hero',
+        headline: 'Conflict-checked draft',
+        headlineSource: 'From <h1>',
+        description: 'Prompt user before overwriting edited canvas.',
+        descriptionSource: 'From hero subtitle',
+        brandName: 'HabitQuests',
+        extractor: 'rules',
+      }),
+    });
+  };
+  await page.click('[data-from-url-trigger]');
+  await page.waitForSelector('[data-url-kit-input]');
+  await page.type('[data-url-kit-input]', 'https://habitquests.org/');
+  await new Promise(r => setTimeout(r, 50));
+  await page.click('[data-url-kit-submit]');
+  await page.waitForSelector('[data-url-kit-loading]');
+  await page.evaluate(dataUrl => {
+    const b64 = dataUrl.split(',')[1];
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bin], 'mid-capture.png', { type: 'image/png' }));
+    const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true });
+    window.dispatchEvent(ev);
+  }, SAMPLE_PNG_1X1);
+  await page.waitForSelector('[data-url-kit-conflict-warning]');
+  await page.click('[data-url-kit-keep]');
+  assert.ok(!(await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent?.trim()))).includes('Conflict-checked draft'));
+
+  // 7. Verify zero URL/copy/key leaks in browser location or telemetry events
+  assert.equal(page.url(), base);
+  await new Promise(r => setTimeout(r, 80));
+  const beaconEvents = await page.evaluate(() => window.__sentBeacons || []);
+  const allTelemetry = [...telemetryEvents, ...beaconEvents];
+  const urlKitTelemetry = allTelemetry.filter(ev => String(ev.event || '').startsWith('url_kit_'));
+  assert.ok(urlKitTelemetry.length >= 3, `Expected >= 3 url_kit_* telemetry events, got ${urlKitTelemetry.length}`);
+  const rawTel = JSON.stringify(urlKitTelemetry);
+  assert.equal(rawTel.includes('habitquests.org'), false);
+  assert.equal(rawTel.includes('DSK-AAAA'), false);
+  assert.equal(rawTel.includes('Turn daily habits'), false);
+
+  assert.deepEqual(errors, []);
+  await page.close();
+});

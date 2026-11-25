@@ -39,6 +39,9 @@ export function CompositionRenderer(props: Props) {
       const text = textDocument.layers.find(node => node.id === id);
       if ((id === 'main' || id === 'secondary') && doc.mediaLayout === 'independent' && doc.mediaPresentation?.[id]) {
         const src = id === 'main' ? props.imageSrc : props.secondarySrc;
+        if (!src && id === 'main' && preview) {
+          return <EmptyMainSlot key={id} props={props} zIndex={index + 1} />;
+        }
         return src ? <PresentedMedia key={id} props={props} slot={id} src={src} zIndex={index + 1} /> : null;
       }
       if (text) return <div key={id} data-composition-text={id} style={{ position: 'absolute', inset: 0, zIndex: index + 1, pointerEvents: 'none' }}><CanvasTextLayerRenderer document={{ version: 1, layers: [text] }} size={size} editingId={preview ? editingTextId : null} /></div>;
@@ -63,6 +66,38 @@ export function CompositionRenderer(props: Props) {
       return null;
     })}
   </>;
+}
+
+function EmptyMainSlot({ props, zIndex }: { props: Props; zIndex: number }) {
+  const frame = compositionFrame(props.document, 'main');
+  return (
+    <button
+      type="button"
+      data-composition-object="main"
+      data-empty-main-slot
+      onClick={() => props.onReplace?.()}
+      style={{
+        ...frameStyle(frame),
+        zIndex,
+        border: '2px dashed rgba(17, 24, 39, 0.28)',
+        borderRadius: 18,
+        backgroundColor: 'rgba(255, 255, 255, 0.65)',
+        color: '#111827',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        padding: 24,
+        cursor: 'pointer',
+        textAlign: 'center',
+      }}
+      title="Upload your product screenshot"
+    >
+      <span style={{ fontSize: 16, fontWeight: 700 }}>Drop or upload your product screenshot</span>
+      <span style={{ fontSize: 13, color: '#475569' }}>Click to replace with a local PNG, JPG, WebP, or SVG</span>
+    </button>
+  );
 }
 
 function PresentedMedia({ props, slot, src, zIndex }: { props: Props; slot: 'main' | 'secondary'; src: string; zIndex: number }) {
