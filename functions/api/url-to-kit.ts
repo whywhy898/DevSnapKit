@@ -63,14 +63,16 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: U
     }
 
     const clientIp = request.headers.get('CF-Connecting-IP')?.trim() || 'unknown';
-    const turnstile = await verifyTurnstileToken(validPayload.turnstileToken, clientIp, env, request);
-    if (!turnstile.ok) {
-      return errorResponse(turnstile.status, turnstile.code, turnstile.error);
-    }
-
     const auth = await authenticateUrlKitCaller(request, body, env);
     if (!auth.ok) {
       return errorResponse(auth.status, auth.code, auth.error);
+    }
+
+    if (auth.authKind !== 'pro') {
+      const turnstile = await verifyTurnstileToken(validPayload.turnstileToken, clientIp, env, request);
+      if (!turnstile.ok) {
+        return errorResponse(turnstile.status, turnstile.code, turnstile.error);
+      }
     }
 
     const internalSecret = env.URL_KIT_INTERNAL_SECRET.trim();

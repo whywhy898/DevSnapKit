@@ -206,14 +206,17 @@ export function validateClientPayload(
   if (typeof body.idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(body.idempotencyKey)) {
     return { ok: false, error: 'Valid idempotencyKey is required.' };
   }
-  if (typeof body.turnstileToken !== 'string' || body.turnstileToken.length > 2048) {
+  if (
+    body.turnstileToken !== undefined &&
+    (typeof body.turnstileToken !== 'string' || body.turnstileToken.length > 2048)
+  ) {
     return { ok: false, error: 'Verification token must be a valid string.' };
   }
   return {
     ok: true,
     url: body.url.trim(),
     idempotencyKey: body.idempotencyKey,
-    turnstileToken: body.turnstileToken,
+    turnstileToken: typeof body.turnstileToken === 'string' ? body.turnstileToken : '',
   };
 }
 

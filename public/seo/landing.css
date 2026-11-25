@@ -52,7 +52,7 @@
 #landing .hero h1{font-size:clamp(40px,4.4vw,58px);letter-spacing:-2.4px;line-height:1.07;margin-bottom:16px}
 #landing .hero-description{max-width:472px;line-height:1.65;margin:0 0 24px}
 #landing .hero-art{padding-bottom:0}
-.hero-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:492px}
+.hero-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:540px}
 html.has-url-kit #landing-default-cta{display:none}
 .hero-url-kit{width:100%;margin:0}
 .hero-url-kit[hidden]{display:none}

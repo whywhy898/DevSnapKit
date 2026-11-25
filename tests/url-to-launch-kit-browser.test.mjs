@@ -101,8 +101,10 @@ test('From URL flow: Draft-before-Commit, Website hero badge, 1-step Undo, CJK/D
     localStorage.setItem('devsnapkit_license_key', 'DSK-AAAA-BBBB-CCCC');
     localStorage.setItem('devsnapkit_pro_unlocked', 'true');
     // Stub explicit Turnstile widget so offline browser tests do not hit challenges.cloudflare.com
+    window.__turnstileRenderOpts = [];
     window.turnstile = {
       render(_el, opts) {
+        window.__turnstileRenderOpts.push({ appearance: opts.appearance, theme: opts.theme });
         setTimeout(() => opts.callback?.('XXXX.DUMMY.TOKEN.XXXX'), 20);
         return 'mock-widget';
       },
@@ -192,11 +194,24 @@ test('From URL flow: Draft-before-Commit, Website hero badge, 1-step Undo, CJK/D
   const beforeLayers = await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent));
   assert.equal(beforeLayers.length, 0);
 
-  // 1. Happy path: open From URL, submit, review Website hero preview + sources, apply, verify 1-step Undo
+  // 1. Happy path: open AI Launch from URL as Pro (no Turnstile rendered), switch briefly to invite code to verify silent interaction-only Turnstile, switch back to Pro, submit
   await page.click('[data-from-url-trigger]');
   await page.waitForSelector('[data-url-kit-input]');
+  assert.equal(await page.$('[data-url-kit-turnstile]'), null, 'Pro users must not render Turnstile widget');
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('[data-url-kit-modal] button')].find(b => b.textContent?.includes('Use invite code'));
+    btn?.click();
+  });
+  await page.waitForSelector('[data-url-kit-turnstile]');
+  await new Promise(r => setTimeout(r, 40));
+  const renderOpts = await page.evaluate(() => window.__turnstileRenderOpts || []);
+  assert.equal(renderOpts.at(-1)?.appearance, 'interaction-only', 'Non-Pro users must use interaction-only silent Turnstile');
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('[data-url-kit-modal] button')].find(b => b.textContent?.includes('Use Pro license instead'));
+    btn?.click();
+  });
+  await page.waitForFunction(() => !document.querySelector('[data-url-kit-turnstile]'));
   await page.type('[data-url-kit-input]', 'https://habitquests.org/');
-  await new Promise(r => setTimeout(r, 50));
   await page.click('[data-url-kit-submit]');
   await page.waitForSelector('[data-url-kit-preview]');
 

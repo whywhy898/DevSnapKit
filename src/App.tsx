@@ -2599,10 +2599,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   disabled={isExporting || preparingTemplate}
                   onClick={() => setShowFromUrlModal(true)}
                   className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-blue-500 text-white font-bold shadow-sm shadow-indigo-500/30 transition-all cursor-pointer flex items-center gap-1.5 text-xs disabled:opacity-40"
-                  title="Draft Product Hunt image from a public website URL"
+                  title="AI Launch from URL — capture your website & craft a launch visual with AI"
                 >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span className="text-[11px] font-bold">From URL</span>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold">AI Launch from URL</span>
                 </button>
                 <div className="h-3.5 w-px bg-white/10 mx-0.5" />
               </>

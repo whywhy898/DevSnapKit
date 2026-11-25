@@ -381,12 +381,14 @@ test('Pages endpoints enforce Turnstile fail-closed, auth hashing, admin protect
   });
   assert.equal(prodDummy.status, 503);
 
-  // Valid Pro key forwards only SHA-256 identityHash (never plaintext licenseKey or inviteCode)
+  // Valid Pro key bypasses Turnstile completely (even with empty token) and forwards only SHA-256 identityHash
   const validProKey = await generateSignedKey('ORD_URL_KIT_1', dskSecret);
   let forwardedBody = null;
+  let turnstileCalls = 0;
   const origFetch = globalThis.fetch;
   globalThis.fetch = async url => {
     if (String(url).includes('challenges.cloudflare.com/turnstile')) {
+      turnstileCalls += 1;
       return Response.json({ success: true });
     }
     throw new Error('Unexpected fetch: ' + url);
@@ -400,7 +402,7 @@ test('Pages endpoints enforce Turnstile fail-closed, auth hashing, admin protect
       body: JSON.stringify({
         url: 'https://habitquests.org/',
         idempotencyKey: 'idem_0000000000000002',
-        turnstileToken: 'valid-token',
+        turnstileToken: '',
         licenseKey: validProKey,
       }),
     }),
@@ -418,11 +420,58 @@ test('Pages endpoints enforce Turnstile fail-closed, auth hashing, admin protect
     },
   });
   assert.equal(proRes.status, 200);
+  assert.equal(turnstileCalls, 0);
   const parsedForward = JSON.parse(forwardedBody);
   assert.equal(parsedForward.authKind, 'pro');
   assert.match(parsedForward.identityHash, /^pro:[0-9a-f]{64}$/);
   assert.equal(forwardedBody.includes(validProKey), false);
   assert.equal(forwardedBody.includes('203.0.113.5'), false);
+
+  // Regular invite-code user STILL requires Turnstile verification (empty token fails closed with 403)
+  const inviteNoTurnstile = await captureFn.onRequestPost({
+    request: new Request('https://feat-url-to-launch-kit.devsnapkit.pages.dev/api/url-to-kit', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '203.0.113.5' },
+      body: JSON.stringify({
+        url: 'https://habitquests.org/',
+        idempotencyKey: 'idem_0000000000000002',
+        turnstileToken: '',
+        inviteCode: 'INVITE1',
+      }),
+    }),
+    env: {
+      URL_KIT_ENABLED: 'true',
+      URL_KIT_INTERNAL_SECRET: internalSecret,
+      URL_KIT_INVITE_CODES: 'INVITE1',
+      TURNSTILE_SECRET_KEY: 'real-secret-key',
+      URL_KIT_WORKER: { fetch: async () => Response.json({ ok: true }) },
+    },
+  });
+  assert.equal(inviteNoTurnstile.status, 403);
+  assert.equal((await inviteNoTurnstile.json()).code, 'turnstile_failed');
+
+  // Regular invite-code user WITH valid Turnstile token passes cleanly
+  const inviteWithTurnstile = await captureFn.onRequestPost({
+    request: new Request('https://feat-url-to-launch-kit.devsnapkit.pages.dev/api/url-to-kit', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '203.0.113.5' },
+      body: JSON.stringify({
+        url: 'https://habitquests.org/',
+        idempotencyKey: 'idem_0000000000000002',
+        turnstileToken: 'valid-token',
+        inviteCode: 'INVITE1',
+      }),
+    }),
+    env: {
+      URL_KIT_ENABLED: 'true',
+      URL_KIT_INTERNAL_SECRET: internalSecret,
+      URL_KIT_INVITE_CODES: 'INVITE1',
+      TURNSTILE_SECRET_KEY: 'real-secret-key',
+      URL_KIT_WORKER: { fetch: async () => Response.json({ ok: true, status: 'ready' }) },
+    },
+  });
+  assert.equal(inviteWithTurnstile.status, 200);
+  assert.equal(turnstileCalls, 1);
 
   // Admin endpoint blocks production hostnames
   const adminProd = await adminFn.onRequestGet({

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Globe, KeyRound, Loader2, RefreshCw, ShieldAlert, Upload, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, KeyRound, Loader2, RefreshCw, ShieldAlert, Sparkles, Upload, X } from 'lucide-react';
 import { Modal } from '../Modal';
 import { trackEvent } from '../telemetry';
 import { resolveUrlKitPalette, URL_KIT_STYLE_OPTIONS } from './applyDraft';
@@ -85,12 +85,41 @@ export function FromUrlModal({
     }
   });
   const [useInviteInsteadOfPro, setUseInviteInsteadOfPro] = useState(false);
+  const usingPro = hasProCredential && !useInviteInsteadOfPro;
+  const needsTurnstile = Boolean(config.turnstileSiteKey) && !usingPro;
 
   const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileReady, setTurnstileReady] = useState(!config.turnstileSiteKey);
+  const [turnstileReady, setTurnstileReady] = useState(!needsTurnstile);
   const [turnstileError, setTurnstileError] = useState('');
+  const [isWaitingForTurnstile, setIsWaitingForTurnstile] = useState(false);
   const turnstileHostRef = useRef<HTMLDivElement>(null);
   const turnstileWidgetIdRef = useRef<string | null>(null);
+  const turnstileTokenRef = useRef('');
+  const turnstileWaitersRef = useRef<Array<(token: string) => void>>([]);
+
+  useEffect(() => {
+    turnstileTokenRef.current = turnstileToken;
+  }, [turnstileToken]);
+
+  const flushTurnstileWaiters = (token: string) => {
+    const waiters = turnstileWaitersRef.current.splice(0);
+    for (const resolve of waiters) resolve(token);
+  };
+
+  const awaitSilentTurnstileToken = async (timeoutMs = 6000): Promise<string> => {
+    if (turnstileTokenRef.current) return turnstileTokenRef.current;
+    return new Promise(resolve => {
+      let done = false;
+      const finish = (token: string) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(token);
+      };
+      const timer = setTimeout(() => finish(''), timeoutMs);
+      turnstileWaitersRef.current.push(finish);
+    });
+  };
 
   const [phase, setPhase] = useState<'input' | 'loading' | 'preview' | 'error'>('input');
   const [errorMessage, setErrorMessage] = useState('');
@@ -119,10 +148,19 @@ export function FromUrlModal({
   }, []);
 
   useEffect(() => {
-    if (!config.turnstileSiteKey || phase !== 'input') return;
+    if (!needsTurnstile || phase !== 'input') {
+      setTurnstileError('');
+      setTurnstileToken('');
+      turnstileTokenRef.current = '';
+      setTurnstileReady(true);
+      flushTurnstileWaiters('');
+      return;
+    }
     let cancelled = false;
     setTurnstileError('');
     setTurnstileToken('');
+    turnstileTokenRef.current = '';
+    setTurnstileReady(false);
 
     const mountWidget = async () => {
       try {
@@ -131,20 +169,28 @@ export function FromUrlModal({
         turnstileHostRef.current.innerHTML = '';
         const widgetId = window.turnstile.render(turnstileHostRef.current, {
           sitekey: config.turnstileSiteKey,
+          appearance: 'interaction-only',
           theme: document.documentElement.classList.contains('theme-light') ? 'light' : 'dark',
           callback: (token: string) => {
             if (!cancelled) {
+              turnstileTokenRef.current = token;
               setTurnstileToken(token);
               setTurnstileError('');
+              flushTurnstileWaiters(token);
             }
           },
           'expired-callback': () => {
-            if (!cancelled) setTurnstileToken('');
+            if (!cancelled) {
+              turnstileTokenRef.current = '';
+              setTurnstileToken('');
+            }
           },
           'error-callback': () => {
             if (!cancelled) {
+              turnstileTokenRef.current = '';
               setTurnstileToken('');
               setTurnstileError('Human verification widget failed to verify. Reload the dialog to retry.');
+              flushTurnstileWaiters('');
             }
           },
         });
@@ -154,6 +200,7 @@ export function FromUrlModal({
         if (!cancelled) {
           setTurnstileReady(false);
           setTurnstileError('Could not load verification widget. Check network connection or upload locally.');
+          flushTurnstileWaiters('');
         }
       }
     };
@@ -161,6 +208,7 @@ export function FromUrlModal({
     void mountWidget();
     return () => {
       cancelled = true;
+      flushTurnstileWaiters('');
       if (turnstileWidgetIdRef.current && window.turnstile?.remove) {
         try {
           window.turnstile.remove(turnstileWidgetIdRef.current);
@@ -168,7 +216,7 @@ export function FromUrlModal({
         turnstileWidgetIdRef.current = null;
       }
     };
-  }, [config.turnstileSiteKey, phase]);
+  }, [needsTurnstile, config.turnstileSiteKey, phase]);
 
   const handleCancelCapture = () => {
     abortRef.current?.abort();
@@ -188,15 +236,23 @@ export function FromUrlModal({
       return;
     }
 
-    const usingPro = hasProCredential && !useInviteInsteadOfPro;
     const cleanInvite = inviteInput.trim();
     if (!usingPro && !cleanInvite) {
       setErrorMessage('Enter a preview invite code to continue.');
       return;
     }
-    if (config.turnstileSiteKey && !turnstileToken) {
-      setErrorMessage('Complete the human verification check below first.');
-      return;
+    let resolvedTurnstileToken = '';
+    if (needsTurnstile) {
+      resolvedTurnstileToken = turnstileTokenRef.current || turnstileToken;
+      if (!resolvedTurnstileToken) {
+        setIsWaitingForTurnstile(true);
+        resolvedTurnstileToken = await awaitSilentTurnstileToken(6000);
+        setIsWaitingForTurnstile(false);
+      }
+      if (!resolvedTurnstileToken) {
+        setErrorMessage('Complete the human verification check below first.');
+        return;
+      }
     }
 
     if (cleanInvite) {
@@ -221,7 +277,7 @@ export function FromUrlModal({
       const result = await requestUrlKitDraft({
         url: normalized.url,
         idempotencyKey: makeIdempotencyKey(),
-        turnstileToken: turnstileToken || 'none',
+        turnstileToken: usingPro ? '' : resolvedTurnstileToken || 'none',
         ...(usingPro ? { licenseKey: storedLicenseKey } : { inviteCode: cleanInvite }),
         signal: controller.signal,
       });
@@ -356,7 +412,7 @@ export function FromUrlModal({
         onClose();
       }}
       data-url-kit-modal
-      aria-label="Create Product Hunt draft from URL"
+      aria-label="AI Launch from URL"
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
     >
       <div
@@ -371,7 +427,7 @@ export function FromUrlModal({
             onClose();
           }}
           data-modal-close
-          aria-label="Close From URL dialog"
+          aria-label="Close AI Launch from URL dialog"
           className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -379,10 +435,10 @@ export function FromUrlModal({
 
         <div className="space-y-1.5 pr-8">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-bold">
-            <Globe className="w-3.5 h-3.5" />
-            <span>Controlled Preview · From URL</span>
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>AI Launch from URL</span>
           </div>
-          <h3 className="text-lg font-extrabold text-white">Draft a Product Hunt visual from your website</h3>
+          <h3 className="text-lg font-extrabold text-white">Turn your website into a launch visual with AI</h3>
           {phase !== 'preview' && (
             <p className="text-xs text-slate-300 leading-relaxed">
               Captures the public website hero screenshot and extracts verifiable heading &amp; description copy into the free Product Hunt template. Private or login-gated pages are never scraped.
@@ -422,11 +478,11 @@ export function FromUrlModal({
               )}
             </div>
 
-            {hasProCredential && !useInviteInsteadOfPro ? (
+            {usingPro ? (
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
                 <span className="flex items-center gap-1.5 text-emerald-300 font-semibold">
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Using verified Pro license ({config.defaultPerUserLimit} preview captures)</span>
+                  <span>Using verified Pro license · Instant AI capture (no verification)</span>
                 </span>
                 <button
                   type="button"
@@ -467,9 +523,9 @@ export function FromUrlModal({
               </div>
             )}
 
-            {config.turnstileSiteKey && (
+            {needsTurnstile && (
               <div className="space-y-1">
-                <div ref={turnstileHostRef} data-url-kit-turnstile className="min-h-[65px] flex items-center" />
+                <div ref={turnstileHostRef} data-url-kit-turnstile className="empty:hidden" />
                 {turnstileError && <p className="text-[11px] text-amber-300">{turnstileError}</p>}
               </div>
             )}
@@ -500,10 +556,10 @@ export function FromUrlModal({
               <button
                 type="submit"
                 data-url-kit-submit
-                disabled={Boolean(config.turnstileSiteKey && !turnstileReady)}
+                disabled={Boolean(isWaitingForTurnstile || (needsTurnstile && !turnstileReady))}
                 className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
               >
-                Capture draft
+                {isWaitingForTurnstile ? 'Verifying…' : 'Capture draft'}
               </button>
             </div>
           </form>
