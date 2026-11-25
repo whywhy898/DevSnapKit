@@ -56,16 +56,23 @@
 html.has-url-kit #landing-default-cta{display:none}
 .hero-url-kit{width:100%;margin:0}
 .hero-url-kit[hidden]{display:none}
-.hero-url-kit__shell{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-radius:999px;background:var(--raised);border:1.5px solid var(--line);box-shadow:0 10px 28px var(--shadow);transition:border-color .2s,box-shadow .2s}
-.hero-url-kit__shell:focus-within{border-color:var(--accent);box-shadow:0 12px 32px var(--shadow),0 0 0 3px var(--tint)}
+.hero-url-kit__kicker{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px 6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.hero-url-kit__shell{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-radius:999px;background:var(--raised);border:1.5px solid rgba(59,91,253,.28);box-shadow:0 14px 34px rgba(48,91,184,.14),0 2px 6px rgba(15,23,42,.04);transition:border-color .2s,box-shadow .2s}
+.hero-url-kit__shell:hover{border-color:rgba(59,91,253,.45)}
+.hero-url-kit__shell:focus-within{border-color:var(--accent);box-shadow:0 14px 36px rgba(59,91,253,.2),0 0 0 3.5px rgba(59,91,253,.14)}
 .hero-url-kit__input-wrap{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
-.hero-url-kit__icon{flex:none;display:inline-flex;color:var(--muted)}
+.hero-url-kit__icon{flex:none;display:inline-flex;color:var(--accent)}
 .hero-url-kit__shell input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);padding:10px 2px;font-size:14px;font-weight:600;outline:none}
 .hero-url-kit__shell input:focus-visible{outline:none}
 .hero-url-kit__shell input::placeholder{color:var(--muted);font-weight:500}
-.hero-url-kit__btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--button);background:var(--button);color:var(--button-text);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .2s,box-shadow .2s}
-.hero-url-kit__btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px var(--shadow)}
+.hero-url-kit__btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:linear-gradient(135deg,#4f46e5 0%,#3b5bfd 52%,#2563eb 100%);color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 8px 20px rgba(59,91,253,.34),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .2s,box-shadow .2s,filter .2s}
+.hero-url-kit__btn:hover{transform:translateY(-1.5px);filter:brightness(1.06);box-shadow:0 12px 26px rgba(59,91,253,.42),inset 0 1px 0 rgba(255,255,255,.35)}
 .hero-url-kit__btn:active{transform:scale(.98)}
+:root[data-theme=dark] .hero-url-kit__shell{border-color:rgba(153,185,255,.34);box-shadow:0 14px 34px rgba(9,16,28,.45),0 2px 8px rgba(0,0,0,.22)}
+:root[data-theme=dark] .hero-url-kit__shell:hover{border-color:rgba(153,185,255,.55)}
+:root[data-theme=dark] .hero-url-kit__shell:focus-within{border-color:var(--accent);box-shadow:0 14px 36px rgba(59,91,253,.35),0 0 0 3.5px rgba(153,185,255,.2)}
+:root[data-theme=dark] .hero-url-kit__btn{background:linear-gradient(135deg,#6366f1 0%,#4f6ef7 52%,#3b82f6 100%);box-shadow:0 8px 22px rgba(79,110,247,.42),inset 0 1px 0 rgba(255,255,255,.28)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero-url-kit__shell{border-color:rgba(153,185,255,.34);box-shadow:0 14px 34px rgba(9,16,28,.45),0 2px 8px rgba(0,0,0,.22)}:root:not([data-theme=light]) .hero-url-kit__shell:hover{border-color:rgba(153,185,255,.55)}:root:not([data-theme=light]) .hero-url-kit__shell:focus-within{border-color:var(--accent);box-shadow:0 14px 36px rgba(59,91,253,.35),0 0 0 3.5px rgba(153,185,255,.2)}:root:not([data-theme=light]) .hero-url-kit__btn{background:linear-gradient(135deg,#6366f1 0%,#4f6ef7 52%,#3b82f6 100%);box-shadow:0 8px 22px rgba(79,110,247,.42),inset 0 1px 0 rgba(255,255,255,.28)}}
 .hero-url-kit__error{margin:8px 0 0 14px;font-size:12px;font-weight:600;color:#dc2626}
 :root[data-theme=dark] .hero-url-kit__error{color:#fca5a5}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero-url-kit__error{color:#fca5a5}}

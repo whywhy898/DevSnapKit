@@ -542,6 +542,21 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
   await page.click('[data-url-kit-submit]');
   await page.waitForSelector('[data-url-kit-preview]');
 
+  // Verify two-column desktop split keeps preview left of headline and Apply button visible with zero scrolling at 1440x900
+  const modalLayout = await page.evaluate(() => {
+    const preview = document.querySelector('[data-url-kit-visual-preview]')?.getBoundingClientRect();
+    const headline = document.querySelector('[data-url-kit-headline-input]')?.getBoundingClientRect();
+    const applyBtn = document.querySelector('[data-url-kit-apply]')?.getBoundingClientRect();
+    return {
+      previewRight: preview ? preview.right : 0,
+      headlineLeft: headline ? headline.left : 0,
+      applyBottom: applyBtn ? applyBtn.bottom : Infinity,
+      applyTop: applyBtn ? applyBtn.top : -1,
+    };
+  });
+  assert.ok(modalLayout.previewRight < modalLayout.headlineLeft, `Expected left/right two-column modal layout: ${JSON.stringify(modalLayout)}`);
+  assert.ok(modalLayout.applyTop >= 0 && modalLayout.applyBottom <= 900, `Expected Apply button visible without scrolling at 1440x900: ${JSON.stringify(modalLayout)}`);
+
   for (const styleId of ['spotlight', 'paper']) {
     await page.waitForSelector(`[data-url-kit-style="${styleId}"]`);
   }

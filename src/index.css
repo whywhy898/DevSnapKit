@@ -313,6 +313,23 @@ body.theme-light .min-h-screen {
   background-color: #f1f5f9 !important;
 }
 
+.theme-light main div.bg-\[\#0c0d14\]\/85 button[data-from-url-trigger] {
+  background: linear-gradient(135deg, #4f46e5 0%, #3b5bfd 52%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(59, 91, 253, 0.28) !important;
+}
+
+.theme-light main div.bg-\[\#0c0d14\]\/85 button[data-from-url-trigger] svg,
+.theme-light main div.bg-\[\#0c0d14\]\/85 button[data-from-url-trigger] span {
+  color: #ffffff !important;
+}
+
+.theme-light main div.bg-\[\#0c0d14\]\/85 button[data-from-url-trigger]:hover:not(:disabled) {
+  background: linear-gradient(135deg, #4338ca 0%, #2e4ee8 52%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+}
+
 
 .theme-light main div.bg-\[\#0c0d14\]\/85 button:disabled {
   color: #94a3b8 !important;
@@ -1019,16 +1036,39 @@ body.theme-light .min-h-screen {
   background-color: #f8fafc !important;
   border-color: #cbd5e1 !important;
 }
+.theme-light [data-url-kit-modal] [data-url-kit-shots] .text-slate-200 {
+  color: #0f172a !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-visual-reason] {
+  color: #475569 !important;
+}
 .theme-light [data-url-kit-modal] [data-url-kit-candidate] {
   background-color: #ffffff !important;
 }
 .theme-light [data-url-kit-modal] [data-url-kit-candidate] > div:last-child {
   color: #1e293b !important;
 }
-.theme-light [data-url-kit-modal] [data-url-kit-detail-toggle] {
+.theme-light [data-url-kit-modal] [data-url-kit-detail-toggle][class*="border-indigo"] {
   background-color: #eef2ff !important;
   color: #3730a3 !important;
   border-color: #c7d2fe !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-detail-toggle]:not([class*="border-indigo"]) {
+  background-color: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-quota] {
+  color: #475569 !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-quota] strong {
+  color: #0f172a !important;
+}
+.theme-light [data-url-kit-modal] .border-slate-800\/80 {
+  border-color: #e2e8f0 !important;
+}
+.theme-light [data-url-kit-modal] button[data-url-kit-apply] {
+  color: #ffffff !important;
 }
 
 /* 8. Footer - Crisp Light Theme Links & Copyright */

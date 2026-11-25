@@ -359,7 +359,11 @@ export function FromUrlModal({
       aria-label="Create Product Hunt draft from URL"
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative text-slate-100 max-h-[90vh] overflow-y-auto">
+      <div
+        className={`bg-slate-900 border border-slate-700/80 rounded-2xl w-full shadow-2xl relative text-slate-100 max-h-[92vh] overflow-y-auto ${
+          phase === 'preview' ? 'max-w-5xl p-5 space-y-3.5' : 'max-w-xl p-6 space-y-5'
+        }`}
+      >
         <button
           type="button"
           onClick={() => {
@@ -379,9 +383,11 @@ export function FromUrlModal({
             <span>Controlled Preview · From URL</span>
           </div>
           <h3 className="text-lg font-extrabold text-white">Draft a Product Hunt visual from your website</h3>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Captures the public website hero screenshot and extracts verifiable heading &amp; description copy into the free Product Hunt template. Private or login-gated pages are never scraped.
-          </p>
+          {phase !== 'preview' && (
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Captures the public website hero screenshot and extracts verifiable heading &amp; description copy into the free Product Hunt template. Private or login-gated pages are never scraped.
+            </p>
+          )}
         </div>
 
         {phase === 'input' && (
@@ -594,7 +600,7 @@ export function FromUrlModal({
                   : 'Rules baseline';
 
           return (
-          <div className="space-y-4" data-url-kit-preview>
+          <div className="space-y-3.5" data-url-kit-preview>
             {draft.status === 'degraded' && (
               <div data-url-kit-degraded-banner className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
@@ -605,6 +611,8 @@ export function FromUrlModal({
               </div>
             )}
 
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-7 space-y-3 min-w-0">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
                 <span className="font-bold uppercase tracking-wider text-slate-300">Choose layout archetype</span>
@@ -1183,56 +1191,9 @@ export function FromUrlModal({
                 </div>
               </div>
             )}
-
-            <div className="space-y-2.5">
-              <div className="grid grid-cols-3 gap-2">
-                <div className="space-y-1">
-                  <label htmlFor="url-kit-eyebrow" className="text-xs font-semibold text-slate-300">
-                    Eyebrow badge
-                  </label>
-                  <input
-                    id="url-kit-eyebrow"
-                    data-url-kit-eyebrow-input
-                    type="text"
-                    maxLength={40}
-                    value={editedEyebrow}
-                    onChange={e => setEditedEyebrow(e.target.value)}
-                    placeholder={draft.brandName}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="url-kit-cta" className="text-xs font-semibold text-slate-300">
-                    CTA button
-                  </label>
-                  <input
-                    id="url-kit-cta"
-                    data-url-kit-cta-input
-                    type="text"
-                    maxLength={24}
-                    value={editedCtaText}
-                    onChange={e => setEditedCtaText(e.target.value)}
-                    placeholder="Explore product"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="url-kit-highlights" className="text-xs font-semibold text-slate-300">
-                    Feature pills
-                  </label>
-                  <input
-                    id="url-kit-highlights"
-                    data-url-kit-highlights-input
-                    type="text"
-                    maxLength={120}
-                    value={editedHighlightsText}
-                    onChange={e => setEditedHighlightsText(e.target.value)}
-                    placeholder="Fast setup, Privacy-first"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
-                  />
-                </div>
               </div>
 
+              <div className="lg:col-span-5 flex flex-col gap-3 min-w-0">
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <label htmlFor="url-kit-headline" className="text-xs font-semibold text-slate-300">
@@ -1272,7 +1233,55 @@ export function FromUrlModal({
                   className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400 resize-none"
                 />
               </div>
-            </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label htmlFor="url-kit-eyebrow" className="text-xs font-semibold text-slate-300">
+                    Eyebrow badge
+                  </label>
+                  <input
+                    id="url-kit-eyebrow"
+                    data-url-kit-eyebrow-input
+                    type="text"
+                    maxLength={40}
+                    value={editedEyebrow}
+                    onChange={e => setEditedEyebrow(e.target.value)}
+                    placeholder={draft.brandName}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="url-kit-cta" className="text-xs font-semibold text-slate-300">
+                    CTA button
+                  </label>
+                  <input
+                    id="url-kit-cta"
+                    data-url-kit-cta-input
+                    type="text"
+                    maxLength={24}
+                    value={editedCtaText}
+                    onChange={e => setEditedCtaText(e.target.value)}
+                    placeholder="Explore product"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="url-kit-highlights" className="text-xs font-semibold text-slate-300">
+                  Feature pills
+                </label>
+                <input
+                  id="url-kit-highlights"
+                  data-url-kit-highlights-input
+                  type="text"
+                  maxLength={120}
+                  value={editedHighlightsText}
+                  onChange={e => setEditedHighlightsText(e.target.value)}
+                  placeholder="Fast setup, Privacy-first"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
+                />
+              </div>
 
             {quotaInfo && (
               <p className="text-[11px] text-slate-400" data-url-kit-quota>
@@ -1314,7 +1323,7 @@ export function FromUrlModal({
             )}
 
             {!needsOverwriteConfirm && (
-              <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-3">
                 <button
                   type="button"
                   data-url-kit-discard
@@ -1328,12 +1337,14 @@ export function FromUrlModal({
                   data-url-kit-apply
                   disabled={isApplying}
                   onClick={() => void commitDraft(false)}
-                  className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+                  className="flex-1 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-blue-500 disabled:opacity-50 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
                 >
                   {isApplying ? 'Applying…' : 'Apply to canvas'}
                 </button>
               </div>
             )}
+              </div>
+            </div>
           </div>
           );
         })()}

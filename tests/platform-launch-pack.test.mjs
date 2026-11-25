@@ -512,12 +512,15 @@ test('Platform Size Picker, responsive template reflow, and Launch Pack ZIP expo
   assert.equal(dl.hasLI, true);
   assert.equal(dl.hasOG, true);
 
-  // 5. Verify P3 unified naming for Facebook / OG in picker, sidebar, AND bottom dock shortcut (OG, not Twitter)
+  // 5. Verify P3 unified naming for Facebook / OG in sidebar AND top-left PlatformSizePicker, and confirm duplicate bottom-dock switcher is removed
   const sidebarOgLabel = await page.$eval('[data-batch-option="og"]', el => el.textContent || '');
   assert.ok(sidebarOgLabel.includes('Facebook / OG'), `Expected unified Facebook / OG label, got: ${sidebarOgLabel}`);
-  const dockButtons = await page.$$eval('.dock-aspect-options button', els => els.map(el => el.textContent?.trim()));
-  assert.ok(dockButtons.includes('OG'), `Expected OG shortcut in bottom dock, got: ${dockButtons.join(', ')}`);
-  assert.ok(!dockButtons.includes('Twitter'), `Legacy Twitter label must not appear in bottom dock: ${dockButtons.join(', ')}`);
+  assert.equal(await page.$('.dock-aspect-switcher'), null, 'Duplicate bottom-dock size switcher must not render');
+  await page.click('[data-platform-size-trigger]');
+  await page.waitForSelector('[data-platform-size-menu]');
+  const pickerOgLabel = await page.$eval('[data-platform-option="og"]', el => el.textContent || '');
+  assert.ok(pickerOgLabel.includes('Facebook / OG'), `Expected unified Facebook / OG label in picker, got: ${pickerOgLabel}`);
+  await page.click('[data-platform-size-trigger]');
 
   // 6. Verify P2 App Store Kit default 2x output labels match exact Apple pixels (1320×2868, 2064×2752)
   await page.click('[data-export-scale="2"]');

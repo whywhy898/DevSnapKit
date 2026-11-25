@@ -619,7 +619,6 @@ export default function App() {
 
   // Modals & UI toggles (F2 / F6)
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
-  const [showDockMoreRatios, setShowDockMoreRatios] = useState<boolean>(false);
 
   // Slot 1 In-Frame Image Fit Style computation (In-Screen Crop & Pan)
   const imageFitStyle: React.CSSProperties = (imageZoom !== 100 || imageOffsetX !== 0 || imageOffsetY !== 0) ? {
@@ -2586,7 +2585,6 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               light={themeMode === 'light'}
               onSelectPreset={id => {
                 handleSelectCanvasSize(id);
-                setShowDockMoreRatios(false);
               }}
               onApplyCustomSize={size => applyCustomCanvasSize(size)}
             />
@@ -2600,11 +2598,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   data-from-url-trigger
                   disabled={isExporting || preparingTemplate}
                   onClick={() => setShowFromUrlModal(true)}
-                  className="p-1.5 rounded-lg text-indigo-300 hover:text-white hover:bg-indigo-500/20 transition-colors cursor-pointer flex items-center gap-1 text-xs disabled:opacity-40"
+                  className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-blue-500 text-white font-bold shadow-sm shadow-indigo-500/30 transition-all cursor-pointer flex items-center gap-1.5 text-xs disabled:opacity-40"
                   title="Draft Product Hunt image from a public website URL"
                 >
-                  <Globe className="w-4 h-4" />
-                  <span className="text-[11px] font-medium">From URL</span>
+                  <Globe className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold">From URL</span>
                 </button>
                 <div className="h-3.5 w-px bg-white/10 mx-0.5" />
               </>
@@ -2967,85 +2965,6 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   <TemplateMenu canvasSize={canvasLogicalSize} onDesignedApply={handleApplyDesignedTemplate} onClose={dismissTemplateGallery} suspended={showProModal || showClaimModal || showSuccessModal} isProUnlocked={isProUnlocked} disabled={isExporting || preparingTemplate || assetBusy} busy={preparingTemplate || assetBusy} error={textError} />
                 </>
               )}
-            
-            <div className="h-4 w-[1px] bg-white/10 hidden sm:block shrink-0" />
-
-            {/* Quick Aspect Switcher (Budgeted width for zero overflow) */}
-            <div className="dock-aspect-switcher relative flex items-center bg-black/40 border border-white/10 p-0.5 rounded-xl backdrop-blur-md shrink-0 h-9">
-              <div className="dock-aspect-options">
-              {ASPECT_RATIOS.slice(0, 4).map((opt) => (
-                <button
-                  key={opt.id}
-                  onClick={() => {
-                    handleSelectCanvasSize(opt.id);
-                    setShowDockMoreRatios(false);
-                  }}
-                  onFocus={(event) => {
-                    const container = event.currentTarget.parentElement;
-                    if (!container) return;
-                    const bounds = container.getBoundingClientRect();
-                    const button = event.currentTarget.getBoundingClientRect();
-                    if (button.right > bounds.right) container.scrollLeft += button.right - bounds.right + 2;
-                    else if (button.left < bounds.left) container.scrollLeft -= bounds.left - button.left + 2;
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    aspectRatio.id === opt.id
-                      ? 'bg-white/15 text-white border border-white/20 shadow-sm'
-                      : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
-                  }`}
-                  title={opt.label}
-                >
-                  {opt.shortLabel || opt.label}
-                </button>
-              ))}
-              </div>
-
-              {/* More / Social Media Presets Popover (F6) */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowDockMoreRatios(!showDockMoreRatios)}
-                  className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                    aspectOptions.slice(4).some((a) => a.id === aspectRatio.id)
-                      ? 'bg-white/15 text-white border border-white/20 shadow-sm'
-                      : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
-                  }`}
-                  title="More aspect ratios & social media presets"
-                >
-                  <span>{aspectOptions.slice(4).find((a) => a.id === aspectRatio.id)?.shortLabel || 'More'}</span>
-                  <ChevronDown className={`w-3 h-3 transition-transform ${showDockMoreRatios ? 'rotate-180' : ''}`} />
-                </button>
-
-                {showDockMoreRatios && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setShowDockMoreRatios(false)} />
-                    <div className="dock-more-ratios-popover absolute bottom-full mb-2 right-0 w-52 bg-slate-900 border border-slate-700/80 rounded-xl p-1.5 shadow-2xl backdrop-blur-xl z-50 space-y-0.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
-                        More Presets
-                      </div>
-                      {aspectOptions.slice(4).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            handleSelectCanvasSize(opt.id);
-                            setShowDockMoreRatios(false);
-                          }}
-                          className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
-                            aspectRatio.id === opt.id
-                              ? 'bg-indigo-600/30 text-indigo-200 border border-indigo-500/30 font-bold'
-                              : 'text-slate-300 hover:text-white hover:bg-white/10'
-                          }`}
-                        >
-                          <span className="truncate">{opt.label}</span>
-                          <span className="text-[11px] text-slate-400 ml-1.5 shrink-0">{opt.desc}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
 
             <button 
               onClick={handleShuffleTheme}
