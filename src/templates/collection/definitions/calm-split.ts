@@ -16,6 +16,7 @@ export const CALM_SPLIT: CuratedTemplateBlueprint = {
     secondary: { sampleId: 'calm-detail', src: '/designed/examples/collection/calm-detail.svg', name: 'calm-detail.svg' },
   },
   placements: { main: frame(64, 348, 464, 510), secondary: frame(552, 348, 464, 510) },
+  singlePlacement: frame(64, 348, 952, 510),
   mediaPresentation: {
     main: { frame: 'browser-light', fit: 'contain', align: 'center', title: 'Notes' },
     secondary: { frame: 'browser-light', fit: 'contain', align: 'center', title: 'Board' },

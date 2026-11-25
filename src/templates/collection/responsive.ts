@@ -606,6 +606,8 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
       (templateId === 'editorial-honey' || templateId === 'feature-spotlight' || templateId === 'paper-launch-duo') &&
       Boolean(headlineBp && headlineLayerInput && headlineLayerInput.content !== headlineBp.content);
     let sceneCustomCopyActive = false;
+    const isCenteredStageScene =
+      isProductHuntScene && headlineLayerInput?.align === 'center' && doc.mediaPresentation?.main?.fit === 'cover';
 
     if (isProductHuntScene && headlineBp && headlineLayerInput) {
       const descBp = bpTextByRole.get('description');
@@ -614,11 +616,13 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         headlineLayerInput.content !== headlineBp.content ||
         Boolean(descBp && descLayerInput && descLayerInput.content !== descBp.content) ||
         roleById.has('eyebrow') ||
-        roleById.has('highlights');
+        roleById.has('highlights') ||
+        isCenteredStageScene;
     }
 
-    const colW = 0.42;
-    const colCenterX = 0.26;
+    const colW = isCenteredStageScene ? 0.78 : 0.42;
+    const colCenterX = isCenteredStageScene ? 0.5 : 0.26;
+    const descColW = isCenteredStageScene ? 0.68 : colW;
     const eyebrowLayerInput = isProductHuntScene
       ? textDocument.layers.find(l => roleById.get(l.id) === 'eyebrow')
       : undefined;
@@ -626,37 +630,42 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
       ? textDocument.layers.find(l => roleById.get(l.id) === 'highlights')
       : undefined;
 
-    let sceneCursorBottom = 0.145;
+    let sceneCursorBottom = isCenteredStageScene ? 0.08 : 0.145;
     if (isProductHuntScene && sceneCustomCopyActive && eyebrowLayerInput) {
-      const eyeSize = clamp(Math.round(th * 0.0175), minFont, 15);
-      const eyeH = estimateLineCount(eyebrowLayerInput.content, colW * tw, eyeSize, 1.5) * eyeSize * 1.25;
-      sceneCursorBottom = 0.14 + eyeH / th;
+      const eyeSize = clamp(Math.round(th * (isCenteredStageScene ? 0.017 : 0.0175)), minFont, isCenteredStageScene ? 14 : 15);
+      const eyeW = isCenteredStageScene ? 0.64 : colW;
+      const eyeH = estimateLineCount(eyebrowLayerInput.content, eyeW * tw, eyeSize, 1.5) * eyeSize * 1.25;
+      sceneCursorBottom = (isCenteredStageScene ? 0.075 : 0.14) + eyeH / th;
     }
 
     let sceneHeadlineBottom = sceneCursorBottom;
     let sceneDescBottom = sceneCursorBottom;
     if (isProductHuntScene && sceneCustomCopyActive && headlineBp && headlineLayerInput) {
-      const headLineH = headlineBp.lineHeight ?? 1.16;
-      const headMaxH = highlightsLayerInput ? th * 0.27 : th * 0.34;
-      const headDesired = Math.min(headlineBp.fontSize * scale, th * 0.066);
+      const headLineH = isCenteredStageScene ? 1.12 : (headlineBp.lineHeight ?? 1.16);
+      const headMaxH = isCenteredStageScene ? th * 0.165 : highlightsLayerInput ? th * 0.27 : th * 0.34;
+      const headDesired = Math.min((isCenteredStageScene ? 48 : headlineBp.fontSize) * scale, th * (isCenteredStageScene ? 0.068 : 0.066));
       const headSize = fitFontToBox(headlineLayerInput.content, headDesired, colW * tw, headMaxH, headLineH, minFont);
       const headLines = estimateLineCount(headlineLayerInput.content, colW * tw, headSize, 0);
       const headH = headLines * headSize * headLineH * 1.15;
-      const headTop = eyebrowLayerInput ? sceneCursorBottom + 0.025 : 0.16;
+      const headTop = isCenteredStageScene
+        ? (eyebrowLayerInput ? sceneCursorBottom + 0.018 : 0.08)
+        : (eyebrowLayerInput ? sceneCursorBottom + 0.025 : 0.16);
       sceneHeadlineBottom = headTop + headH / th;
 
       const descBp = bpTextByRole.get('description');
       const descLayerInput = textDocument.layers.find(l => roleById.get(l.id) === 'description');
       if (descBp && descLayerInput) {
-        const descDesired = Math.min(descBp.fontSize * scale, th * 0.031);
-        const descLineH = Math.max(descBp.lineHeight ?? 1.32, 1.32);
-        const availDescH = highlightsLayerInput
-          ? Math.max(th * 0.12, th * (0.72 - sceneHeadlineBottom - 0.04))
-          : Math.max(th * 0.14, th * (0.86 - sceneHeadlineBottom - 0.05));
-        const descSize = fitFontToBox(descLayerInput.content, descDesired, colW * tw, availDescH, descLineH, minFont);
-        const descLines = estimateLineCount(descLayerInput.content, colW * tw, descSize, 0);
+        const descDesired = Math.min((isCenteredStageScene ? 20 : descBp.fontSize) * scale, th * (isCenteredStageScene ? 0.028 : 0.031));
+        const descLineH = isCenteredStageScene ? 1.38 : Math.max(descBp.lineHeight ?? 1.32, 1.32);
+        const availDescH = isCenteredStageScene
+          ? Math.max(th * 0.06, th * (0.37 - sceneHeadlineBottom - 0.02))
+          : highlightsLayerInput
+            ? Math.max(th * 0.12, th * (0.72 - sceneHeadlineBottom - 0.04))
+            : Math.max(th * 0.14, th * (0.86 - sceneHeadlineBottom - 0.05));
+        const descSize = fitFontToBox(descLayerInput.content, descDesired, descColW * tw, availDescH, descLineH, minFont);
+        const descLines = estimateLineCount(descLayerInput.content, descColW * tw, descSize, 0);
         const descH = descLines * descSize * descLineH * 1.15;
-        sceneDescBottom = sceneHeadlineBottom + 0.04 + descH / th;
+        sceneDescBottom = sceneHeadlineBottom + (isCenteredStageScene ? 0.022 : 0.04) + descH / th;
       } else {
         sceneDescBottom = sceneHeadlineBottom;
       }
@@ -668,16 +677,18 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
 
       if (isProductHuntScene && sceneCustomCopyActive && (role === 'eyebrow' || role === 'highlights')) {
         if (role === 'eyebrow') {
-          const eyeSize = clamp(Math.round(th * 0.0175), minFont, 15);
-          const eyeH = estimateLineCount(layer.content, colW * tw, eyeSize, 1.5) * eyeSize * 1.25;
+          const eyeSize = clamp(Math.round(th * (isCenteredStageScene ? 0.017 : 0.0175)), minFont, isCenteredStageScene ? 14 : 15);
+          const eyeW = isCenteredStageScene ? 0.64 : colW;
+          const eyeTop = isCenteredStageScene ? 0.075 : 0.14;
+          const eyeH = estimateLineCount(layer.content, eyeW * tw, eyeSize, 1.5) * eyeSize * 1.25;
           return safeTextLayer(
             layer,
             {
               centerX: colCenterX,
-              centerY: 0.14 + eyeH / 2 / th,
-              widthRatio: colW,
+              centerY: eyeTop + eyeH / 2 / th,
+              widthRatio: eyeW,
               fontSize: eyeSize,
-              align: 'left',
+              align: isCenteredStageScene ? 'center' : 'left',
               lineHeight: 1.25,
               letterSpacing: 1.6,
             },
@@ -712,45 +723,49 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
 
       if (isProductHuntScene && sceneCustomCopyActive && (role === 'headline' || role === 'description')) {
         if (role === 'headline') {
-          const headLineH = bpLayer.lineHeight ?? 1.16;
-          const headMaxH = highlightsLayerInput ? th * 0.27 : th * 0.34;
-          const headDesired = Math.min(bpLayer.fontSize * scale, th * 0.066);
+          const headLineH = isCenteredStageScene ? 1.12 : (bpLayer.lineHeight ?? 1.16);
+          const headMaxH = isCenteredStageScene ? th * 0.165 : highlightsLayerInput ? th * 0.27 : th * 0.34;
+          const headDesired = Math.min((isCenteredStageScene ? 48 : bpLayer.fontSize) * scale, th * (isCenteredStageScene ? 0.068 : 0.066));
           const headSize = fitFontToBox(layer.content, headDesired, colW * tw, headMaxH, headLineH, minFont);
           const headLines = estimateLineCount(layer.content, colW * tw, headSize, 0);
           const headH = headLines * headSize * headLineH * 1.15;
-          const headTop = eyebrowLayerInput ? sceneCursorBottom + 0.025 : 0.16;
+          const headTop = isCenteredStageScene
+            ? (eyebrowLayerInput ? sceneCursorBottom + 0.018 : 0.08)
+            : (eyebrowLayerInput ? sceneCursorBottom + 0.025 : 0.16);
           return safeTextLayer(
             layer,
             {
               centerX: colCenterX,
-              centerY: clamp(headTop + headH / 2 / th, headTop, 0.44),
+              centerY: clamp(headTop + headH / 2 / th, headTop, isCenteredStageScene ? 0.25 : 0.44),
               widthRatio: colW,
               fontSize: headSize,
-              align: 'left',
+              align: isCenteredStageScene ? 'center' : 'left',
               lineHeight: headLineH,
-              letterSpacing: undefined,
+              letterSpacing: isCenteredStageScene ? (hasCjkText(layer.content) ? 0 : -1.2) : undefined,
             },
             targetSize
           );
         }
 
-        const descDesired = Math.min(bpLayer.fontSize * scale, th * 0.031);
-        const descLineH = Math.max(bpLineHeight, 1.32);
-        const availDescH = highlightsLayerInput
-          ? Math.max(th * 0.12, th * (0.72 - sceneHeadlineBottom - 0.04))
-          : Math.max(th * 0.14, th * (0.86 - sceneHeadlineBottom - 0.05));
-        const descSize = fitFontToBox(layer.content, descDesired, colW * tw, availDescH, descLineH, minFont);
-        const descLines = estimateLineCount(layer.content, colW * tw, descSize, 0);
+        const descDesired = Math.min((isCenteredStageScene ? 20 : bpLayer.fontSize) * scale, th * (isCenteredStageScene ? 0.028 : 0.031));
+        const descLineH = isCenteredStageScene ? 1.38 : Math.max(bpLineHeight, 1.32);
+        const availDescH = isCenteredStageScene
+          ? Math.max(th * 0.06, th * (0.37 - sceneHeadlineBottom - 0.02))
+          : highlightsLayerInput
+            ? Math.max(th * 0.12, th * (0.72 - sceneHeadlineBottom - 0.04))
+            : Math.max(th * 0.14, th * (0.86 - sceneHeadlineBottom - 0.05));
+        const descSize = fitFontToBox(layer.content, descDesired, descColW * tw, availDescH, descLineH, minFont);
+        const descLines = estimateLineCount(layer.content, descColW * tw, descSize, 0);
         const descH = descLines * descSize * descLineH * 1.15;
-        const descTop = sceneHeadlineBottom + 0.04;
+        const descTop = sceneHeadlineBottom + (isCenteredStageScene ? 0.022 : 0.04);
         return safeTextLayer(
           layer,
           {
             centerX: colCenterX,
-            centerY: clamp(descTop + descH / 2 / th, descTop + 0.02, 0.78),
-            widthRatio: colW,
+            centerY: clamp(descTop + descH / 2 / th, descTop + 0.015, isCenteredStageScene ? 0.34 : 0.78),
+            widthRatio: descColW,
             fontSize: descSize,
-            align: 'left',
+            align: isCenteredStageScene ? 'center' : 'left',
             lineHeight: descLineH,
             letterSpacing: undefined,
           },
@@ -780,7 +795,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         isCjkLayer && (bpLayer.letterSpacing ?? 0) < 0 ? 0 : bpLayer.letterSpacing;
       if (
         !isCjkLayer &&
-        (templateId === 'editorial-honey' || templateId === 'feature-spotlight' || templateId === 'paper-launch-duo') &&
+        (templateId === 'editorial-honey' || templateId === 'feature-spotlight' || templateId === 'paper-launch-duo' || templateId === 'calm-split') &&
         role === 'headline' &&
         layer.content !== bpLayer.content &&
         effectiveBpSpacing !== undefined &&

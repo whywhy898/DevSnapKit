@@ -72,8 +72,8 @@ import { getCanonicalDimensions } from './canvasDimensions';
 import { useTextLayoutValidation, type CanvasSizingAction } from './text/useTextLayoutValidation';
 import { FromUrlModal } from './urlToKit/FromUrlModal';
 import { fetchUrlKitConfig } from './urlToKit/client';
-import { buildUrlKitSnapshot } from './urlToKit/applyDraft';
-import type { UrlKitConfig, UrlKitDraft } from './urlToKit/types';
+import { buildUrlKitSnapshot, URL_KIT_STYLE_OPTIONS } from './urlToKit/applyDraft';
+import type { UrlKitConfig, UrlKitDraft, UrlKitStylePreset } from './urlToKit/types';
 
 // Helper to get true outer rendered DOM dimensions of canvas node (including padding/border)
 function getCanvasRenderedDimensions(el: HTMLElement | null): { width: number; height: number } {
@@ -713,6 +713,7 @@ export default function App() {
     replaced: false,
     degraded: false,
   });
+  const [lastUrlKitDraft, setLastUrlKitDraft] = useState<UrlKitDraft | null>(null);
 
   useEffect(() => {
     try {
@@ -2293,6 +2294,8 @@ export default function App() {
       setSidebarTab('style');
       setShowDemoTemplatesMenu(false);
       setTextError('');
+      const resolvedStyle = draft.stylePreset || draft.recommendedStyle || 'brand';
+      setLastUrlKitDraft({ ...draft, stylePreset: resolvedStyle });
       setUrlKitAppliedNotice({
         active: true,
         replaced: !draft.screenshotDataUrl,
@@ -2308,6 +2311,76 @@ export default function App() {
     }
     return { applied: false, error: 'Could not apply draft to canvas.' };
   }, [canonicalAutoH, canonicalAutoW, editorHistory, textEditor]);
+
+  const handleSwitchUrlKitStyle = useCallback(
+    (stylePreset: UrlKitStylePreset) => {
+      if (!lastUrlKitDraft || exportLock.current || artworkTasks.current!.pending || sizingAction.current?.active) {
+        return;
+      }
+      let valid = false;
+      flushSync(() => {
+        valid = textEditor.finish();
+      });
+      if (!valid || editorHistory.isInTransaction()) {
+        return;
+      }
+
+      const current = editorHistory.getLatestSnapshot();
+      const roles: Record<string, string | undefined> = current.templateContext?.textRoles ?? {};
+      const headLayer = roles.headline ? current.textDocument.layers.find(l => l.id === roles.headline) : undefined;
+      const descLayer = roles.description ? current.textDocument.layers.find(l => l.id === roles.description) : undefined;
+      const eyeLayer = roles.eyebrow ? current.textDocument.layers.find(l => l.id === roles.eyebrow) : undefined;
+      const ctaObj = current.compositionDocument?.objects.find(o => o.kind === 'button' && o.id === 'cta');
+
+      const isSingleSlotTemplate = current.templateContext?.id === 'scene-producthunt';
+      const userHidDetail = !isSingleSlotTemplate && current.compositionDocument?.detailVisible === false;
+      const preservedSecondary = userHidDetail
+        ? null
+        : current.secondarySrc || lastUrlKitDraft.secondaryScreenshotDataUrl;
+
+      const nextDraft: UrlKitDraft = {
+        ...lastUrlKitDraft,
+        stylePreset,
+        headline: headLayer?.content?.trim() || lastUrlKitDraft.headline,
+        description: descLayer ? descLayer.content.trim() : lastUrlKitDraft.description,
+        eyebrow: eyeLayer?.content?.trim() || lastUrlKitDraft.eyebrow,
+        ctaText: ctaObj && 'text' in ctaObj && ctaObj.text?.trim() ? ctaObj.text.trim() : lastUrlKitDraft.ctaText,
+        screenshotDataUrl: current.imageSrc ? current.imageSrc : lastUrlKitDraft.screenshotDataUrl,
+        secondaryScreenshotDataUrl: preservedSecondary,
+        logoDataUrl: current.logoDataUrl ?? lastUrlKitDraft.logoDataUrl,
+      };
+
+      const isSocialOrPhAspect =
+        current.aspectRatioId !== 'auto' &&
+        current.aspectRatioId !== 'custom' &&
+        current.aspectRatioId !== 'app-store-iphone' &&
+        current.aspectRatioId !== 'app-store-ipad';
+      const targetCanvasSize = isSocialOrPhAspect
+        ? getCanonicalDimensions(
+            current.aspectRatioId,
+            1,
+            0,
+            0,
+            canonicalAutoW,
+            canonicalAutoH,
+            current.customCanvasSize.width,
+            current.customCanvasSize.height
+          )
+        : undefined;
+
+      const next = buildUrlKitSnapshot(current, nextDraft, crypto.randomUUID(), {
+        ...(isSocialOrPhAspect ? { preserveAspectRatioId: current.aspectRatioId, targetCanvasSize } : {}),
+      });
+
+      if (editorHistory.applyCommand(next)) {
+        textEditor.select(null);
+        setSelectedObject(null);
+        setTextError('');
+        setLastUrlKitDraft(nextDraft);
+      }
+    },
+    [canonicalAutoH, canonicalAutoW, editorHistory, lastUrlKitDraft, textEditor]
+  );
 
   // Handle Random Background Palette Shuffle (Pro-aware)
   const handleShuffleTheme = () => {
@@ -2760,8 +2833,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             <span>Applied: {getTemplate(templateContext.id)!.name}</span>
             <button type="button" onClick={handleRestoreTemplateLayout} disabled={isExporting} title="Restore template layout, keeping your content and styles" className="underline underline-offset-2 cursor-pointer text-indigo-600 dark:text-indigo-300 disabled:opacity-50">Restore layout</button>
           </div>}
-          {urlKitAppliedNotice.active && !urlKitAppliedNotice.replaced && ['scene-producthunt', 'editorial-honey', 'night-signal-duo', 'feature-spotlight', 'paper-launch-duo'].includes(compositionDocument?.templateId || '') && (
-            <div data-url-kit-hero-notice className="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs py-1 text-slate-700 dark:text-slate-200">
+          {urlKitAppliedNotice.active && !urlKitAppliedNotice.replaced && ['scene-producthunt', 'editorial-honey', 'night-signal-duo', 'feature-spotlight', 'paper-launch-duo', 'calm-split'].includes(compositionDocument?.templateId || '') && (
+            <div data-url-kit-hero-notice className="w-full flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs py-1 text-slate-700 dark:text-slate-200">
               <span>{urlKitAppliedNotice.label || 'Website hero'} applied.</span>
               <button
                 type="button"
@@ -2771,6 +2844,30 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               >
                 Replace with product screenshot
               </button>
+              {lastUrlKitDraft && (
+                <div className="inline-flex flex-wrap items-center gap-1 pl-2 border-l border-slate-300 dark:border-slate-700" role="group" aria-label="Switch URL layout archetype">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Layout:</span>
+                  {URL_KIT_STYLE_OPTIONS.map(opt => {
+                    const activeStyle = (lastUrlKitDraft.stylePreset || lastUrlKitDraft.recommendedStyle || 'brand') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-url-kit-canvas-style={opt.id}
+                        disabled={isExporting}
+                        onClick={() => handleSwitchUrlKitStyle(opt.id)}
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                          activeStyle
+                            ? 'bg-indigo-600 text-white shadow-xs'
+                            : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
           {/* Canvas Node Captured by html-to-image */}

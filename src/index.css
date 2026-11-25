@@ -979,12 +979,23 @@ body.theme-light .min-h-screen {
 }
 
 /* From URL Modal Light Mode contrast */
-.theme-light [data-url-kit-modal] button[data-url-kit-style]:not(.bg-indigo-600) {
-  color: #334155 !important;
+.theme-light [data-url-kit-modal] button[data-url-kit-style]:not(.border-indigo-400) {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
 }
-.theme-light [data-url-kit-modal] button[data-url-kit-style]:not(.bg-indigo-600):hover {
-  background-color: #e2e8f0 !important;
+.theme-light [data-url-kit-modal] button[data-url-kit-style]:not(.border-indigo-400):hover {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
+.theme-light [data-url-kit-modal] button[data-url-kit-style] > div:nth-child(2) {
   color: #0f172a !important;
+}
+.theme-light [data-url-kit-modal] button[data-url-kit-style] > div:nth-child(3) {
+  color: #64748b !important;
+}
+.theme-light [data-url-kit-modal] button[data-url-kit-style].border-indigo-400 {
+  background-color: #eef2ff !important;
+  border-color: #4f46e5 !important;
 }
 .theme-light [data-url-kit-modal] button[data-url-kit-discard],
 .theme-light [data-url-kit-modal] button[data-url-kit-cancel] {

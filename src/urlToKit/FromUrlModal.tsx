@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Globe, KeyRound, Loader2, RefreshCw, ShieldAlert, Upload, X } from 'lucide-react';
 import { Modal } from '../Modal';
 import { trackEvent } from '../telemetry';
-import { resolveUrlKitPalette } from './applyDraft';
+import { resolveUrlKitPalette, URL_KIT_STYLE_OPTIONS } from './applyDraft';
 import { latencyBucket, normalizeClientUrl, requestUrlKitDraft } from './client';
 import type { UrlKitConfig, UrlKitDraft, UrlKitQuotaInfo, UrlKitStylePreset } from './types';
 
@@ -605,17 +605,21 @@ export function FromUrlModal({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-900 border border-slate-700 p-1">
-                {(
-                  [
-                    { id: 'brand', label: 'Editorial' },
-                    { id: 'dark', label: 'Dark Showcase' },
-                    { id: 'spotlight', label: 'Bold Split' },
-                    { id: 'paper', label: 'Paper OG' },
-                    { id: 'minimal', label: 'Clean Card' },
-                  ] as const
-                ).map(opt => {
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                <span className="font-bold uppercase tracking-wider text-slate-300">Choose layout archetype</span>
+                <div className="flex items-center gap-1.5">
+                  <span data-url-kit-hero-badge className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 font-bold">
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>{activeMainLabel}</span>
+                  </span>
+                  <span data-url-kit-model-badge className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-200 font-medium">
+                    {modelLabel}
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {URL_KIT_STYLE_OPTIONS.map(opt => {
                   const optPalette = resolveUrlKitPalette(draft.brandTheme?.accentColor, opt.id);
                   const active = selectedStyle === opt.id;
                   return (
@@ -623,33 +627,84 @@ export function FromUrlModal({
                       key={opt.id}
                       type="button"
                       data-url-kit-style={opt.id}
+                      title={opt.hint}
                       onClick={() => setSelectedStyle(opt.id)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                        active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+                      className={`group rounded-xl p-1.5 border text-left transition-all cursor-pointer ${
+                        active
+                          ? 'border-indigo-400 bg-indigo-600/20 ring-1 ring-indigo-400/60 shadow-sm'
+                          : 'border-slate-700/80 bg-slate-900/80 hover:border-slate-500 hover:bg-slate-800/80'
                       }`}
                     >
-                      <span
-                        className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
-                        style={{
-                          background:
-                            opt.id === 'brand' || opt.id === 'paper'
-                              ? optPalette.highlightBgColor
-                              : `linear-gradient(135deg, ${optPalette.gradColor1}, ${optPalette.gradColor2})`,
-                        }}
-                      />
-                      <span>{opt.label}</span>
+                      <div
+                        className="h-9 rounded-md border border-black/15 overflow-hidden p-1 relative mb-1"
+                        style={{ backgroundColor: optPalette.surfaceBg }}
+                      >
+                        {opt.id === 'brand' && (
+                          <div className="h-full grid grid-cols-12 gap-1 items-center">
+                            <div className="col-span-5 space-y-1">
+                              <div className="h-1 w-4 rounded-full" style={{ backgroundColor: optPalette.headlineColor }} />
+                              <div className="h-1.5 w-6 rounded-sm" style={{ backgroundColor: optPalette.highlightBgColor }} />
+                              <div className="h-2.5 w-5 rounded-[2px] border border-black/10" style={{ backgroundColor: '#ffffff' }} />
+                            </div>
+                            <div className="col-span-7 h-6 rounded-[3px] border border-black/15 bg-white shadow-xs" style={{ transform: 'rotate(-4deg)' }} />
+                          </div>
+                        )}
+                        {opt.id === 'minimal' && (
+                          <div className="h-full flex flex-col items-center justify-between pt-0.5">
+                            <div className="flex flex-col items-center gap-0.5">
+                              <div className="h-1 w-8 rounded-full" style={{ backgroundColor: optPalette.headlineColor }} />
+                              <div className="h-0.5 w-6 rounded-full" style={{ backgroundColor: optPalette.descriptionColor }} />
+                            </div>
+                            <div className="h-4.5 w-11/12 rounded-t-[3px] border border-black/15 bg-white shadow-xs" />
+                          </div>
+                        )}
+                        {opt.id === 'dark' && (
+                          <div className="h-full flex flex-col justify-between">
+                            <div className="h-1 w-9 rounded-full" style={{ backgroundColor: optPalette.headlineColor }} />
+                            <div className="relative h-5 w-full">
+                              <div className="h-4.5 w-9 rounded-[2px] border border-white/20 bg-slate-800" />
+                              <div className="absolute right-0 bottom-0 h-3 w-5 rounded-[2px] border border-white/30 bg-slate-700" />
+                            </div>
+                          </div>
+                        )}
+                        {opt.id === 'spotlight' && (
+                          <div className="h-full -m-1 grid grid-cols-12">
+                            <div className="col-span-5 p-1 flex flex-col justify-center gap-0.5" style={{ backgroundColor: optPalette.ctaFill }}>
+                              <div className="h-1 w-4 rounded-full bg-white/90" />
+                              <div className="h-0.5 w-3 rounded-full bg-white/50" />
+                            </div>
+                            <div className="col-span-7 p-1 flex items-center">
+                              <div className="h-5 w-full rounded-[2px] border border-black/15 bg-white" style={{ transform: 'rotate(-3deg)' }} />
+                            </div>
+                          </div>
+                        )}
+                        {opt.id === 'paper' && (
+                          <div className="h-full flex flex-col justify-between">
+                            <div className="h-1 w-8 rounded-full" style={{ backgroundColor: optPalette.headlineColor }} />
+                            <div className="grid grid-cols-2 gap-1 h-4.5">
+                              <div className="rounded-[2px] border border-black/15 bg-white" />
+                              <div className="rounded-[2px] border border-black/15 bg-white" />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <div className={`text-[10px] font-bold truncate ${active ? 'text-white' : 'text-slate-200'}`}>
+                        {opt.label}
+                      </div>
+                      <div className="text-[8px] text-slate-400 truncate leading-tight">
+                        {opt.shortLabel === 'Editorial'
+                          ? 'Tilt + detail'
+                          : opt.shortLabel === 'Center'
+                            ? 'Hero wide'
+                            : opt.shortLabel === 'Dark'
+                              ? 'Glow stage'
+                              : opt.shortLabel === 'Split'
+                                ? 'Color panel'
+                                : '2-up square'}
+                      </div>
                     </button>
                   );
                 })}
-              </div>
-              <div className="flex items-center gap-1.5 text-[10px]">
-                <span data-url-kit-hero-badge className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 font-bold">
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>{activeMainLabel}</span>
-                </span>
-                <span data-url-kit-model-badge className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-200 font-medium">
-                  {modelLabel}
-                </span>
               </div>
             </div>
 
@@ -724,31 +779,226 @@ export function FromUrlModal({
                     </div>
                   </div>
                 </div>
+              ) : selectedStyle === 'minimal' ? (
+                <div
+                  data-url-kit-visual-preview
+                  className="rounded-xl border border-slate-700/70 overflow-hidden px-4 pt-3.5 pb-0 relative space-y-2.5 text-center"
+                  style={previewBgStyle}
+                >
+                  <div className="space-y-1 max-w-md mx-auto">
+                    {editedEyebrow.trim() && (
+                      <div
+                        className="text-[9px] font-extrabold uppercase tracking-wider truncate"
+                        style={{ color: previewPalette.eyebrowColor }}
+                      >
+                        {editedEyebrow.trim()}
+                      </div>
+                    )}
+                    <div
+                      className="text-[15px] font-extrabold leading-tight line-clamp-2"
+                      style={{ color: previewPalette.headlineColor }}
+                    >
+                      {hasItalicHighlight ? (
+                        <>
+                          {activeHeadline.slice(0, hiIdx)}
+                          <span
+                            className="px-1 rounded-[2px]"
+                            style={{
+                              fontFamily: 'Gelasio, Georgia, serif',
+                              fontStyle: 'italic',
+                              fontWeight: 400,
+                              backgroundColor: previewPalette.highlightBgColor,
+                            }}
+                          >
+                            {activeHeadline.slice(hiIdx, hiIdx + highlightPhrase.length)}
+                          </span>
+                          {activeHeadline.slice(hiIdx + highlightPhrase.length)}
+                        </>
+                      ) : (
+                        activeHeadline
+                      )}
+                    </div>
+                    {editedDescription.trim() && (
+                      <div
+                        className="text-[10px] leading-snug line-clamp-2 mx-auto max-w-sm"
+                        style={{ color: previewPalette.descriptionColor }}
+                      >
+                        {editedDescription.trim()}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mx-auto w-[90%] rounded-t-lg overflow-hidden shadow-xl border border-b-0 border-black/15 bg-white">
+                    <div className="h-3 px-2 flex items-center gap-1 bg-slate-100 border-b border-black/5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-400/80" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400/80" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />
+                    </div>
+                    <img
+                      src={activeMainSrc}
+                      alt="Captured preview"
+                      className="w-full h-32 object-cover object-top block"
+                    />
+                  </div>
+                </div>
+              ) : isPaperPreview ? (
+                <div
+                  data-url-kit-visual-preview
+                  className="rounded-xl border border-slate-700/70 overflow-hidden p-4 relative space-y-2.5"
+                  style={previewBgStyle}
+                >
+                  <div className="flex items-center justify-between text-[9px]">
+                    <div className="flex items-center gap-1.5 font-extrabold" style={{ color: previewPalette.headlineColor }}>
+                      {draft.logoDataUrl && (
+                        <img src={draft.logoDataUrl} alt="" className="w-3.5 h-3.5 rounded-sm object-contain" />
+                      )}
+                      <span>{draft.brandName}</span>
+                    </div>
+                    <span className="font-bold uppercase tracking-wider" style={{ color: previewPalette.eyebrowColor }}>
+                      {editedEyebrow.trim() || 'DUO SHOWCASE'}
+                    </span>
+                  </div>
+                  <div
+                    className="text-[15px] font-extrabold leading-tight line-clamp-2"
+                    style={{ color: previewPalette.headlineColor }}
+                  >
+                    {hasItalicHighlight ? (
+                      <>
+                        {activeHeadline.slice(0, hiIdx)}
+                        <span
+                          className="px-1 rounded-[2px]"
+                          style={{
+                            fontFamily: 'Gelasio, Georgia, serif',
+                            fontStyle: 'italic',
+                            fontWeight: 400,
+                            backgroundColor: previewPalette.highlightBgColor,
+                          }}
+                        >
+                          {activeHeadline.slice(hiIdx, hiIdx + highlightPhrase.length)}
+                        </span>
+                        {activeHeadline.slice(hiIdx + highlightPhrase.length)}
+                      </>
+                    ) : (
+                      activeHeadline
+                    )}
+                  </div>
+                  <div className={`grid gap-2 ${activeDetailSrc ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    <div className="rounded-lg overflow-hidden shadow-md border border-black/10 bg-white">
+                      <div className="h-2.5 px-1.5 flex items-center gap-1 bg-slate-100 border-b border-black/5">
+                        <span className="w-1 h-1 rounded-full bg-rose-400/80" />
+                        <span className="w-1 h-1 rounded-full bg-amber-400/80" />
+                        <span className="w-1 h-1 rounded-full bg-emerald-400/80" />
+                      </div>
+                      <img src={activeMainSrc} alt="Captured primary" className="w-full h-24 object-cover object-top block" />
+                    </div>
+                    {activeDetailSrc && (
+                      <div className="rounded-lg overflow-hidden shadow-md border border-black/10 bg-white">
+                        <div className="h-2.5 px-1.5 flex items-center gap-1 bg-slate-100 border-b border-black/5">
+                          <span className="w-1 h-1 rounded-full bg-rose-400/80" />
+                          <span className="w-1 h-1 rounded-full bg-amber-400/80" />
+                          <span className="w-1 h-1 rounded-full bg-emerald-400/80" />
+                        </div>
+                        <img src={activeDetailSrc} alt="Captured detail" className="w-full h-24 object-cover object-top block" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between pt-0.5 text-[9px]">
+                    <span
+                      className="inline-flex items-center gap-1 font-bold px-2.5 py-0.5 rounded"
+                      style={{ backgroundColor: previewPalette.ctaFill, color: previewPalette.ctaTextColor }}
+                    >
+                      {(editedCtaText.trim() || 'Explore product').slice(0, 22)}
+                    </span>
+                    <span className="font-semibold" style={{ color: previewPalette.descriptionColor }}>
+                      {draft.hostname} ↗
+                    </span>
+                  </div>
+                </div>
+              ) : isDarkShowcase ? (
+                <div
+                  data-url-kit-visual-preview
+                  className="rounded-xl border border-slate-700/70 overflow-hidden p-4 relative space-y-2.5"
+                  style={previewBgStyle}
+                >
+                  <div className="flex items-center justify-between text-[9px]">
+                    <div className="flex items-center gap-1.5 font-extrabold" style={{ color: previewPalette.headlineColor }}>
+                      {draft.logoDataUrl && (
+                        <img src={draft.logoDataUrl} alt="" className="w-3.5 h-3.5 rounded-sm object-contain" />
+                      )}
+                      <span>{draft.brandName}</span>
+                    </div>
+                    <span className="font-bold uppercase tracking-wider" style={{ color: previewPalette.eyebrowColor }}>
+                      {editedEyebrow.trim() || 'LAUNCH PREVIEW'}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <div
+                      className="text-[15px] font-extrabold leading-tight line-clamp-2"
+                      style={{ color: previewPalette.headlineColor }}
+                    >
+                      {hasItalicHighlight ? (
+                        <>
+                          {activeHeadline.slice(0, hiIdx)}
+                          <span
+                            style={{
+                              fontFamily: 'Gelasio, Georgia, serif',
+                              fontStyle: 'italic',
+                              fontWeight: 400,
+                              color: previewPalette.eyebrowColor,
+                            }}
+                          >
+                            {activeHeadline.slice(hiIdx, hiIdx + highlightPhrase.length)}
+                          </span>
+                          {activeHeadline.slice(hiIdx + highlightPhrase.length)}
+                        </>
+                      ) : (
+                        activeHeadline
+                      )}
+                    </div>
+                    {editedDescription.trim() && (
+                      <div className="text-[10px] leading-snug line-clamp-1" style={{ color: previewPalette.descriptionColor }}>
+                        {editedDescription.trim()}
+                      </div>
+                    )}
+                  </div>
+                  <div className="relative pb-1">
+                    <div className="w-[82%] rounded-lg overflow-hidden shadow-xl border border-slate-700 bg-slate-900">
+                      <div className="h-2.5 px-2 flex items-center gap-1 bg-slate-800">
+                        <span className="w-1 h-1 rounded-full bg-rose-400/80" />
+                        <span className="w-1 h-1 rounded-full bg-amber-400/80" />
+                        <span className="w-1 h-1 rounded-full bg-emerald-400/80" />
+                      </div>
+                      <img src={activeMainSrc} alt="Captured preview" className="w-full h-28 object-cover object-top block" />
+                    </div>
+                    {activeDetailSrc && (
+                      <div className="absolute right-0 bottom-0 w-[34%] rounded-md overflow-hidden shadow-2xl border border-slate-600 bg-slate-900">
+                        <img src={activeDetailSrc} alt="Product detail preview" className="w-full h-14 object-cover object-top block" />
+                      </div>
+                    )}
+                  </div>
+                </div>
               ) : (
               <div
                 data-url-kit-visual-preview
                 className="rounded-xl border border-slate-700/70 overflow-hidden p-4 relative space-y-3"
                 style={previewBgStyle}
               >
-                {(isEditorialPreview || isPaperPreview || isDarkShowcase) && (
-                  <div
-                    className="flex items-center justify-between pb-2 border-b text-[10px]"
-                    style={{ borderColor: previewPalette.ruleColor }}
-                  >
-                    <div className="flex items-center gap-1.5 font-extrabold tracking-tight" style={{ color: previewPalette.headlineColor }}>
-                      {draft.logoDataUrl && (
-                        <img src={draft.logoDataUrl} alt="" className="w-3.5 h-3.5 rounded-sm object-contain" />
-                      )}
-                      <span>{draft.brandName}</span>
-                    </div>
-                    <span
-                      className="text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
-                      style={{ color: previewPalette.eyebrowColor, borderColor: previewPalette.ruleColor }}
-                    >
-                      {(draft.topBadge || editedCtaText.trim() || 'LAUNCH PREVIEW').slice(0, 22)}
-                    </span>
+                <div
+                  className="flex items-center justify-between pb-2 border-b text-[10px]"
+                  style={{ borderColor: previewPalette.ruleColor }}
+                >
+                  <div className="flex items-center gap-1.5 font-extrabold tracking-tight" style={{ color: previewPalette.headlineColor }}>
+                    {draft.logoDataUrl && (
+                      <img src={draft.logoDataUrl} alt="" className="w-3.5 h-3.5 rounded-sm object-contain" />
+                    )}
+                    <span>{draft.brandName}</span>
                   </div>
-                )}
+                  <span
+                    className="text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                    style={{ color: previewPalette.eyebrowColor, borderColor: previewPalette.ruleColor }}
+                  >
+                    {(draft.topBadge || editedCtaText.trim() || 'LAUNCH PREVIEW').slice(0, 22)}
+                  </span>
+                </div>
 
                 <div className="grid grid-cols-12 gap-3.5 items-center">
                   <div className="col-span-6 space-y-1.5 min-w-0">
@@ -769,11 +1019,12 @@ export function FromUrlModal({
                           {activeHeadline.slice(0, hiIdx)}
                           <span
                             className="px-1 rounded-[2px]"
-                            style={
-                              isDarkShowcase
-                                ? { fontFamily: 'Gelasio, Georgia, serif', fontStyle: 'italic', fontWeight: 400, color: previewPalette.eyebrowColor }
-                                : { fontFamily: 'Gelasio, Georgia, serif', fontStyle: 'italic', fontWeight: 400, backgroundColor: previewPalette.highlightBgColor }
-                            }
+                            style={{
+                              fontFamily: 'Gelasio, Georgia, serif',
+                              fontStyle: 'italic',
+                              fontWeight: 400,
+                              backgroundColor: previewPalette.highlightBgColor,
+                            }}
                           >
                             {activeHeadline.slice(hiIdx, hiIdx + highlightPhrase.length)}
                           </span>
@@ -791,18 +1042,16 @@ export function FromUrlModal({
                         {editedDescription.trim()}
                       </div>
                     )}
-                    {(isEditorialPreview || isPaperPreview || isDarkShowcase) && (
-                      <div className="pt-1 flex items-center gap-2">
-                        <span
-                          className="inline-flex items-center gap-1 text-[9px] font-bold px-2.5 py-1 rounded-md shadow-xs"
-                          style={{ backgroundColor: previewPalette.ctaFill, color: previewPalette.ctaTextColor }}
-                        >
-                          <span>{(editedCtaText.trim() || 'Explore product').slice(0, 22)}</span>
-                          <span>↗</span>
-                        </span>
-                      </div>
-                    )}
-                    {activeDetailSrc && (isEditorialPreview || isPaperPreview || isDarkShowcase) ? (
+                    <div className="pt-1 flex items-center gap-2">
+                      <span
+                        className="inline-flex items-center gap-1 text-[9px] font-bold px-2.5 py-1 rounded-md shadow-xs"
+                        style={{ backgroundColor: previewPalette.ctaFill, color: previewPalette.ctaTextColor }}
+                      >
+                        <span>{(editedCtaText.trim() || 'Explore product').slice(0, 22)}</span>
+                        <span>↗</span>
+                      </span>
+                    </div>
+                    {activeDetailSrc ? (
                       <div className="pt-1">
                         <img
                           src={activeDetailSrc}
@@ -819,7 +1068,7 @@ export function FromUrlModal({
                               className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
                               style={{
                                 color: previewPalette.highlightsColor,
-                                backgroundColor: isDarkShowcase ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+                                backgroundColor: 'rgba(15, 23, 42, 0.06)',
                               }}
                             >
                               ✦ {tag}
@@ -831,12 +1080,10 @@ export function FromUrlModal({
                   </div>
                   <div className="col-span-6">
                     <div
-                      className={`rounded-lg overflow-hidden shadow-xl border ${
-                        isDarkShowcase ? 'border-slate-700 bg-slate-900' : 'border-black/10 bg-white'
-                      }`}
-                      style={isEditorialPreview ? { transform: 'rotate(-2.5deg)' } : undefined}
+                      className="rounded-lg overflow-hidden shadow-xl border border-black/10 bg-white"
+                      style={{ transform: 'rotate(-2.5deg)' }}
                     >
-                      <div className={`h-3 px-2 flex items-center gap-1 ${isDarkShowcase ? 'bg-slate-800' : 'bg-slate-100 border-b border-black/5'}`}>
+                      <div className="h-3 px-2 flex items-center gap-1 bg-slate-100 border-b border-black/5">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-400/80" />
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400/80" />
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />

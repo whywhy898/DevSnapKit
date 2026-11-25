@@ -6,6 +6,21 @@ import { validateText } from '../text/document';
 import type { TextRun } from '../text/types';
 import type { UrlKitDraft, UrlKitStylePreset } from './types';
 
+export interface UrlKitStyleOption {
+  id: UrlKitStylePreset;
+  label: string;
+  shortLabel: string;
+  hint: string;
+}
+
+export const URL_KIT_STYLE_OPTIONS: readonly UrlKitStyleOption[] = [
+  { id: 'brand', label: 'Editorial', shortLabel: 'Editorial', hint: 'Left copy + tilted showcase' },
+  { id: 'minimal', label: 'Center Stage', shortLabel: 'Center', hint: 'Top centered + full-width UI' },
+  { id: 'dark', label: 'Dark Stage', shortLabel: 'Dark', hint: 'Obsidian glow + stacked card' },
+  { id: 'spotlight', label: 'Bold Split', shortLabel: 'Split', hint: 'Left accent bar + angled UI' },
+  { id: 'paper', label: 'Duo Grid', shortLabel: 'Duo', hint: 'Square 2-column showcase' },
+];
+
 export interface BuildUrlKitSnapshotOptions {
   preserveAspectRatioId?: string;
   targetCanvasSize?: TargetCanvasSize;
@@ -261,9 +276,11 @@ function buildMinimalSceneSnapshot(
     | 'headline'
     | 'description'
     | 'screenshotDataUrl'
+    | 'logoDataUrl'
     | 'hostname'
     | 'eyebrow'
-    | 'highlights'
+    | 'highlightPhrase'
+    | 'brandTheme'
     | 'captureKind'
     | 'screenshotWidth'
     | 'screenshotHeight'
@@ -278,19 +295,45 @@ function buildMinimalSceneSnapshot(
   const cleanHeadline = draft.headline.trim();
   const cleanDescription = draft.description.trim();
   const cleanEyebrow = (draft.eyebrow || '').trim();
-  const cleanHighlights = (draft.highlights || []).map(h => h.trim()).filter(Boolean).slice(0, 3);
-  const highlightsText = cleanHighlights.length > 0 ? cleanHighlights.map(h => `✦ ${h}`).join('   ·   ') : '';
+  const headlineIsCjk = CJK_RE.test(cleanHeadline);
+  const headlineRuns = buildHeadlineRuns(cleanHeadline, draft.highlightPhrase, palette.highlightBgColor, false);
 
   const hiddenIds = [...(base.compositionDocument?.hiddenIds ?? [])];
   const coreLayers = base.textDocument.layers.map(layer => {
     if (layer.id === headlineId) {
-      const next = { ...layer, content: cleanHeadline, color: palette.headlineColor };
-      delete next.runs;
+      const next: any = {
+        ...layer,
+        content: cleanHeadline,
+        centerX: 0.5,
+        centerY: 0.175,
+        widthRatio: 0.78,
+        font: 'manrope',
+        fontSize: 48,
+        weight: 800,
+        align: 'center',
+        lineHeight: 1.12,
+        letterSpacing: headlineIsCjk ? 0 : -1.2,
+        color: palette.headlineColor,
+      };
+      if (headlineRuns) next.runs = headlineRuns;
+      else delete next.runs;
       return validateText(next);
     }
     if (layer.id === descriptionId) {
       if (!cleanDescription && !hiddenIds.includes(layer.id)) hiddenIds.push(layer.id);
-      const next = { ...layer, content: cleanDescription, color: palette.descriptionColor };
+      const next: any = {
+        ...layer,
+        content: cleanDescription || ' ',
+        centerX: 0.5,
+        centerY: 0.285,
+        widthRatio: 0.68,
+        font: 'manrope',
+        fontSize: 19,
+        weight: 400,
+        align: 'center',
+        lineHeight: 1.38,
+        color: palette.descriptionColor,
+      };
       delete next.runs;
       return validateText(next);
     }
@@ -312,16 +355,16 @@ function buildMinimalSceneSnapshot(
       validateText({
         id: eyebrowId,
         content: cleanEyebrow,
-        centerX: 0.255,
-        centerY: 0.145,
-        widthRatio: 0.42,
+        centerX: 0.5,
+        centerY: 0.08,
+        widthRatio: 0.64,
         font: 'manrope',
         fontSize: 13,
         weight: 800,
         italic: false,
         color: palette.eyebrowColor,
-        align: 'left',
-        lineHeight: 1.2,
+        align: 'center',
+        lineHeight: 1.25,
         letterSpacing: 1.8,
         textTransform: 'uppercase',
       })
@@ -330,36 +373,23 @@ function buildMinimalSceneSnapshot(
     nextOrder.push(eyebrowId);
   }
 
-  if (highlightsText) {
-    const highlightsId = `${prefix}-highlights`;
-    nextLayers.push(
-      validateText({
-        id: highlightsId,
-        content: highlightsText,
-        centerX: 0.255,
-        centerY: 0.8,
-        widthRatio: 0.42,
-        font: 'manrope',
-        fontSize: 15,
-        weight: 600,
-        italic: false,
-        color: palette.highlightsColor,
-        align: 'left',
-        lineHeight: 1.45,
-      })
-    );
-    nextRoles.highlights = highlightsId;
-    nextOrder.push(highlightsId);
-  }
-
-  const mainFrame: ObjectFrame = { centerX: 0.725, centerY: 0.51, widthRatio: 0.47, heightRatio: 0.62, rotation: 0 };
-  const mainPresentation: SlotPresentation = { frame: 'browser-light', fit: 'cover', align: 'top', title: draft.hostname };
+  const mainFrame: ObjectFrame = { centerX: 0.5, centerY: 0.675, widthRatio: 0.82, heightRatio: 0.56, rotation: 0 };
+  const mainFrameStyle = draft.brandTheme?.surfaceMode === 'dark' ? 'browser-dark' : 'browser-light';
+  const mainPresentation: SlotPresentation = {
+    frame: mainFrameStyle,
+    fit: 'cover',
+    align: 'top',
+    title: draft.hostname,
+    shadow: { x: 0, y: 18, blur: 40, color: '#0f172a1f', referenceWidth: 1270 },
+  };
 
   return {
     ...base,
     imageSrc: primaryMedia.nextImageSrc,
     imageName: primaryMedia.nextImageName,
     primaryMediaOrigin: primaryMedia.nextOrigin,
+    logoDataUrl: draft.logoDataUrl || null,
+    logoOpacity: 1,
     windowTitle: draft.hostname || base.windowTitle,
     bgType: 'gradient',
     isCustomGradient: true,
@@ -540,8 +570,8 @@ export function buildUrlKitSnapshot(
         : null,
     };
   } else if (style === 'paper') {
-    // Paper OG ('paper'): paper-launch-duo 1200x630 calm launch card + orbit rings + CTA + Brand DNA
-    const base = buildCuratedSnapshot(cleanBefore, 'paper-launch-duo', prefix);
+    // Duo Grid ('paper'): calm-split 1080x1080 square two-up side-by-side showcase (or wide single center)
+    const base = buildCuratedSnapshot(cleanBefore, 'calm-split', prefix);
     const roles = base.templateContext?.textRoles ?? { headline: `${prefix}-headline`, description: `${prefix}-description` };
     const cleanHeadline = draft.headline.trim();
     const cleanDescription = draft.description.trim();
@@ -582,6 +612,9 @@ export function buildUrlKitSnapshot(
       if (layer.id === roles.website) {
         return validateText({ ...layer, content: `${draft.hostname} ↗`, color: palette.headlineColor });
       }
+      if (layer.id === roles.disclosure) {
+        return validateText({ ...layer, content: `Product preview · ${draft.hostname}`, color: palette.descriptionColor });
+      }
       return layer;
     });
 
@@ -599,10 +632,6 @@ export function buildUrlKitSnapshot(
       }
       return node;
     });
-
-    const decorations = (base.compositionDocument?.decorations ?? []).map(node =>
-      node.id === 'paper-orbit' || node.id === 'paper-orbit-bottom' ? { ...node, stroke: palette.ringColor } : node
-    );
 
     const mainBrowserFrame = draft.brandTheme?.surfaceMode === 'dark' ? 'browser-dark' : 'browser-light';
 
@@ -628,7 +657,6 @@ export function buildUrlKitSnapshot(
             detailVisible: hasSecondary,
             hiddenIds: [...new Set(hiddenIds)],
             objects,
-            decorations,
             mediaPresentation: {
               ...base.compositionDocument.mediaPresentation,
               main: { frame: mainBrowserFrame, fit: 'cover', align: 'top', title: draft.hostname },

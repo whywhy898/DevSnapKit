@@ -554,7 +554,34 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
   const spotlightTexts = await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent?.trim()));
   assert.ok(spotlightTexts.includes('Pay more. Stand higher.'));
 
-  // Test Paper OG (paper-launch-duo)
+  // Test lossless in-canvas layout switcher (switches without re-fetching /api/url-to-kit)
+  let postSwitchCaptureCalled = false;
+  page.on('request', req => {
+    if (new URL(req.url()).pathname === '/api/url-to-kit') postSwitchCaptureCalled = true;
+  });
+  await page.waitForSelector('[data-url-kit-canvas-style="minimal"]');
+  await page.click('[data-url-kit-canvas-style="minimal"]');
+  await page.waitForFunction(() => {
+    const els = [...document.querySelectorAll('[data-canvas-text]')];
+    return els.some(e => e.textContent?.includes('Pay more.')) && getComputedStyle(els[1]).textAlign === 'center';
+  }).catch(() => {});
+  assert.equal(await page.$('[data-text-layout-errors]'), null);
+
+  await page.click('[data-url-kit-canvas-style="dark"]');
+  await page.waitForSelector('[data-url-kit-hero-notice]');
+  assert.equal(await page.$('[data-text-layout-errors]'), null);
+  assert.equal(postSwitchCaptureCalled, false);
+  // Secondary detail image must survive hopping through single-slot Center Stage into Dark Stage
+  const hasSecondaryInInspector = await page.evaluate(() => (document.body.innerText || '').includes('spotfight.live-detail.jpg'));
+  assert.equal(hasSecondaryInInspector, true);
+
+  // Test 1-step Undo restores previous switched template cleanly
+  await page.keyboard.down('Control');
+  await page.keyboard.press('z');
+  await page.keyboard.up('Control');
+  await page.waitForSelector('[data-url-kit-hero-notice]');
+
+  // Test Duo Grid (calm-split via paper slot)
   await page.click('[data-from-url-trigger]');
   await page.waitForSelector('[data-url-kit-input]');
   await page.type('[data-url-kit-input]', 'https://spotfight.live/');

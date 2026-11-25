@@ -705,8 +705,8 @@ test('Rule extractor, prompt injection isolation, deprecated model guard, Gemini
       hostname: 'spotfight.live',
     },
     {
-      name: 'paper-og-with-secondary',
-      expectedTemplate: 'paper-launch-duo',
+      name: 'duo-grid-with-secondary',
+      expectedTemplate: 'calm-split',
       captureKind: 'website_hero',
       screenshotWidth: 1440,
       screenshotHeight: 900,
@@ -722,6 +722,22 @@ test('Rule extractor, prompt injection isolation, deprecated model guard, Gemini
       description: 'Build lasting routines with bite-sized daily quests.',
       screenshotDataUrl: tinyImg,
       hostname: 'habitquests.org',
+    },
+    {
+      name: 'center-stage-minimal',
+      expectedTemplate: 'scene-producthunt',
+      captureKind: 'product_ui',
+      screenshotWidth: 1184,
+      screenshotHeight: 702,
+      eyebrow: 'VIDEO GENERATOR',
+      highlightPhrase: 'scroll video',
+      stylePreset: 'minimal',
+      brandTheme: { accentColor: '#2563eb', backgroundColor: '#ffffff', surfaceMode: 'light' },
+      brandName: 'Website Scroll Video',
+      headline: 'Turn any site into a smooth scroll video',
+      description: 'Paste a link and export studio scroll videos in seconds.',
+      screenshotDataUrl: tinyImg,
+      hostname: 'websitescrollvideo.com',
     },
     {
       name: 'zh-editorial',
@@ -776,7 +792,10 @@ test('Rule extractor, prompt injection isolation, deprecated model guard, Gemini
     assert.equal(serialized.includes('A little less busy.'), false);
     assert.equal(serialized.includes('folio.example'), false);
     assert.equal(serialized.includes('Meet folio'), false);
-    if (item.expectedTemplate === 'editorial-honey' || item.expectedTemplate === 'night-signal-duo' || item.expectedTemplate === 'feature-spotlight' || item.expectedTemplate === 'paper-launch-duo') {
+    assert.equal(serialized.includes('Two views.'), false);
+    assert.equal(serialized.includes('Bring the whole picture'), false);
+    assert.equal(serialized.includes('moss.example'), false);
+    if (item.expectedTemplate === 'editorial-honey' || item.expectedTemplate === 'night-signal-duo' || item.expectedTemplate === 'feature-spotlight' || item.expectedTemplate === 'calm-split') {
       assert.equal(snap.bgType, 'solid');
       const headLayer = snap.textDocument.layers.find(l => l.id === snap.templateContext.textRoles.headline);
       assert.ok(headLayer?.runs?.some(r => r.italic || r.highlightColor || r.color), `${item.name} must have highlighted headline run`);
@@ -786,6 +805,10 @@ test('Rule extractor, prompt injection isolation, deprecated model guard, Gemini
       }
     } else {
       assert.equal(snap.bgType, 'gradient');
+      const headLayer = snap.textDocument.layers.find(l => l.id === snap.templateContext.textRoles.headline);
+      assert.equal(headLayer?.align, 'center');
+      assert.equal(snap.compositionDocument.placements.main.centerX, 0.5);
+      assert.ok(snap.compositionDocument.placements.main.widthRatio >= 0.78);
       assert.equal(snap.compositionDocument.mediaPresentation.main.fit, 'cover');
       assert.equal(snap.compositionDocument.mediaPresentation.main.align, 'top');
     }
