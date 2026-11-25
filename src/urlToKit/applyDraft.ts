@@ -135,7 +135,42 @@ export function resolveUrlKitPalette(accentRaw?: string, style: UrlKitStylePrese
     };
   }
 
-  // Editorial Poster ('brand'): HSL-aware airy editorial paper + crisp high-contrast ink & luminous marker highlight
+  if (style === 'spotlight') {
+    const panelFill =
+      lum > 0.48
+        ? '#232215'
+        : lum > 0.36
+          ? mixHex(accentColor, '#0f172a', 0.16)
+          : accentColor;
+    const surfaceBg = isWarm ? '#F5F2EA' : '#F1F5F9';
+    const highlightAccent = lum < 0.45 ? mixHex(accentColor, '#ffffff', 0.5) : accentColor;
+    return {
+      style,
+      accentColor,
+      surfaceBg,
+      gradColor1: panelFill,
+      gradColor2: surfaceBg,
+      gradAngle: 90,
+      vfxGlow: false,
+      vfxGlowColor: highlightAccent,
+      vfxGlowOpacity: 0,
+      vfxNoise: false,
+      vfxNoiseOpacity: 0,
+      headlineColor: '#FFFDF7',
+      descriptionColor: isWarm ? '#FFF0DF' : '#E2E8F0',
+      eyebrowColor: '#334155',
+      highlightsColor: '#475569',
+      highlightBgColor: highlightAccent,
+      haloColor: `${accentColor}30`,
+      ringColor: '#CBD5E1',
+      ruleColor: '#CBD5E1',
+      ctaFill: panelFill,
+      ctaTextColor: '#FFFDF7',
+      frameMode: 'browser-light',
+    };
+  }
+
+  // Editorial Poster ('brand') & Paper OG ('paper'): HSL-aware airy paper + crisp high-contrast ink & marker highlight
   const surfaceBg = mixHex('#ffffff', accentColor, lum > 0.55 ? 0.08 : 0.045);
   const gradColor2 = mixHex('#ffffff', accentColor, lum > 0.55 ? 0.15 : 0.09);
   const inkColor = isWarm ? '#242313' : '#0f172a';
@@ -145,7 +180,7 @@ export function resolveUrlKitPalette(accentRaw?: string, style: UrlKitStylePrese
   const glowTint = lum < 0.35 ? mixHex(accentColor, '#ffffff', 0.35) : accentColor;
 
   return {
-    style: 'brand',
+    style: style === 'paper' ? 'paper' : 'brand',
     accentColor,
     surfaceBg,
     gradColor1: surfaceBg,
@@ -406,6 +441,202 @@ export function buildUrlKitSnapshot(
 
   if (style === 'minimal') {
     populated = buildMinimalSceneSnapshot(cleanBefore, draft, palette, prefix, { nextImageSrc, nextImageName, nextOrigin });
+  } else if (style === 'spotlight') {
+    // Bold Split ('spotlight'): feature-spotlight 1200x630 split panel + floating angled browser(s)
+    const base = buildCuratedSnapshot(cleanBefore, 'feature-spotlight', prefix);
+    const roles = base.templateContext?.textRoles ?? { headline: `${prefix}-headline`, description: `${prefix}-description` };
+    const cleanHeadline = draft.headline.trim();
+    const cleanDescription = draft.description.trim();
+    const cleanEyebrow = (draft.eyebrow || '').trim() || 'PRODUCT LAUNCH';
+    const cleanBrand = (draft.brandName || draft.hostname.replace(/^www\./, '')).trim();
+    const cleanBadge = (draft.topBadge || draft.ctaText || 'LAUNCH PREVIEW').trim().slice(0, 24);
+    const headlineRuns = buildHeadlineRuns(cleanHeadline, draft.highlightPhrase, palette.highlightBgColor, true);
+    const headlineIsCjk = CJK_RE.test(cleanHeadline);
+
+    const secondaryMedia = nextImageSrc
+      ? resolveSecondaryMediaUrls(draft)
+      : { secondarySrc: null, secondaryName: '', secondaryMediaOrigin: { kind: 'unknown' as const } };
+    const hasSecondary = Boolean(secondaryMedia.secondarySrc);
+    const hiddenIds = [...(base.compositionDocument?.hiddenIds ?? [])].filter(id => id !== 'secondary');
+    if (!hasSecondary) hiddenIds.push('secondary');
+
+    const layers = base.textDocument.layers.map(layer => {
+      if (layer.id === roles.brand) {
+        return validateText({ ...layer, content: cleanBrand, color: '#FFFDF7' });
+      }
+      if (layer.id === roles.badge) {
+        return validateText({ ...layer, content: cleanBadge.toUpperCase(), color: palette.highlightBgColor });
+      }
+      if (layer.id === roles.headline) {
+        const next = {
+          ...layer,
+          content: cleanHeadline,
+          color: '#FFFDF7',
+          letterSpacing: headlineIsCjk ? 0 : -2.0,
+        };
+        if (headlineRuns) next.runs = headlineRuns;
+        else delete next.runs;
+        return validateText(next);
+      }
+      if (layer.id === roles.description) {
+        if (!cleanDescription && !hiddenIds.includes(layer.id)) hiddenIds.push(layer.id);
+        return validateText({ ...layer, content: cleanDescription || ' ', color: palette.descriptionColor });
+      }
+      if (layer.id === roles.eyebrow) {
+        return validateText({ ...layer, content: cleanEyebrow.toUpperCase(), color: palette.eyebrowColor });
+      }
+      if (layer.id === roles.website) {
+        return validateText({ ...layer, content: draft.hostname, color: '#1E293B' });
+      }
+      if (layer.id === roles.disclosure) {
+        return validateText({ ...layer, content: `Product preview · ${draft.hostname}`, color: palette.descriptionColor });
+      }
+      return layer;
+    });
+
+    const decorations = (base.compositionDocument?.decorations ?? []).map(node =>
+      node.id === 'motive-panel' ? { ...node, fill: palette.ctaFill } : node
+    );
+
+    populated = {
+      ...base,
+      imageSrc: nextImageSrc,
+      imageName: nextImageName,
+      primaryMediaOrigin: nextOrigin,
+      secondarySrc: secondaryMedia.secondarySrc,
+      secondaryName: secondaryMedia.secondaryName,
+      secondaryMediaOrigin: secondaryMedia.secondaryMediaOrigin,
+      logoDataUrl: null,
+      windowTitle: draft.hostname || base.windowTitle,
+      bgType: 'solid',
+      solidColor: palette.surfaceBg,
+      vfxGlow: false,
+      vfxNoise: false,
+      textDocument: { version: 1, layers },
+      compositionDocument: base.compositionDocument
+        ? {
+            ...base.compositionDocument,
+            detailVisible: hasSecondary,
+            hiddenIds: [...new Set(hiddenIds)],
+            decorations,
+            mediaPresentation: {
+              ...base.compositionDocument.mediaPresentation,
+              main: {
+                frame: 'browser-light',
+                fit: 'cover',
+                align: 'top',
+                title: draft.hostname,
+                shadow: { x: 8, y: 8, blur: 0, color: '#cbd5e1', referenceWidth: 750 },
+              },
+              secondary: {
+                frame: 'browser-light',
+                fit: 'cover',
+                align: 'top',
+                title: 'Product detail',
+                shadow: { x: 6, y: 6, blur: 0, color: '#cbd5e1', referenceWidth: 510 },
+              },
+            },
+          }
+        : null,
+    };
+  } else if (style === 'paper') {
+    // Paper OG ('paper'): paper-launch-duo 1200x630 calm launch card + orbit rings + CTA + Brand DNA
+    const base = buildCuratedSnapshot(cleanBefore, 'paper-launch-duo', prefix);
+    const roles = base.templateContext?.textRoles ?? { headline: `${prefix}-headline`, description: `${prefix}-description` };
+    const cleanHeadline = draft.headline.trim();
+    const cleanDescription = draft.description.trim();
+    const cleanEyebrow = (draft.eyebrow || '').trim() || 'PRODUCT LAUNCH';
+    const cleanBrand = (draft.brandName || draft.hostname.replace(/^www\./, '')).trim();
+    const headlineRuns = buildHeadlineRuns(cleanHeadline, draft.highlightPhrase, palette.highlightBgColor, false);
+    const headlineIsCjk = CJK_RE.test(cleanHeadline);
+
+    const secondaryMedia = nextImageSrc
+      ? resolveSecondaryMediaUrls(draft)
+      : { secondarySrc: null, secondaryName: '', secondaryMediaOrigin: { kind: 'unknown' as const } };
+    const hasSecondary = Boolean(secondaryMedia.secondarySrc);
+    const hiddenIds = [...(base.compositionDocument?.hiddenIds ?? [])].filter(id => id !== 'secondary');
+    if (!hasSecondary) hiddenIds.push('secondary');
+
+    const layers = base.textDocument.layers.map(layer => {
+      if (layer.id === roles.brand) {
+        return validateText({ ...layer, content: cleanBrand, color: palette.headlineColor });
+      }
+      if (layer.id === roles.eyebrow) {
+        return validateText({ ...layer, content: cleanEyebrow.toUpperCase(), color: palette.eyebrowColor });
+      }
+      if (layer.id === roles.headline) {
+        const next = {
+          ...layer,
+          content: cleanHeadline,
+          color: palette.headlineColor,
+          letterSpacing: headlineIsCjk ? 0 : -2.0,
+        };
+        if (headlineRuns) next.runs = headlineRuns;
+        else delete next.runs;
+        return validateText(next);
+      }
+      if (layer.id === roles.description) {
+        if (!cleanDescription && !hiddenIds.includes(layer.id)) hiddenIds.push(layer.id);
+        return validateText({ ...layer, content: cleanDescription || ' ', color: palette.descriptionColor });
+      }
+      if (layer.id === roles.website) {
+        return validateText({ ...layer, content: `${draft.hostname} ↗`, color: palette.headlineColor });
+      }
+      return layer;
+    });
+
+    const objects = (base.compositionDocument?.objects ?? []).map(node => {
+      if (node.kind === 'button' && node.id === 'cta') {
+        return {
+          ...node,
+          text: (draft.ctaText || 'Explore product').trim().slice(0, 22),
+          fill: palette.ctaFill,
+          color: palette.ctaTextColor,
+        };
+      }
+      if (node.id === 'brand-mark' && node.kind === 'shape') {
+        return { ...node, fill: palette.ctaFill, stroke: palette.surfaceBg, markVariant: 'orbit' as const };
+      }
+      return node;
+    });
+
+    const decorations = (base.compositionDocument?.decorations ?? []).map(node =>
+      node.id === 'paper-orbit' || node.id === 'paper-orbit-bottom' ? { ...node, stroke: palette.ringColor } : node
+    );
+
+    const mainBrowserFrame = draft.brandTheme?.surfaceMode === 'dark' ? 'browser-dark' : 'browser-light';
+
+    populated = {
+      ...base,
+      imageSrc: nextImageSrc,
+      imageName: nextImageName,
+      primaryMediaOrigin: nextOrigin,
+      secondarySrc: secondaryMedia.secondarySrc,
+      secondaryName: secondaryMedia.secondaryName,
+      secondaryMediaOrigin: secondaryMedia.secondaryMediaOrigin,
+      logoDataUrl: draft.logoDataUrl || null,
+      logoOpacity: 1,
+      windowTitle: draft.hostname || base.windowTitle,
+      bgType: 'solid',
+      solidColor: palette.surfaceBg,
+      vfxGlow: false,
+      vfxNoise: false,
+      textDocument: { version: 1, layers },
+      compositionDocument: base.compositionDocument
+        ? {
+            ...base.compositionDocument,
+            detailVisible: hasSecondary,
+            hiddenIds: [...new Set(hiddenIds)],
+            objects,
+            decorations,
+            mediaPresentation: {
+              ...base.compositionDocument.mediaPresentation,
+              main: { frame: mainBrowserFrame, fit: 'cover', align: 'top', title: draft.hostname },
+              secondary: { frame: 'browser-light', fit: 'cover', align: 'top', title: 'Product detail' },
+            },
+          }
+        : null,
+    };
   } else if (style === 'dark') {
     const base = buildCuratedSnapshot(cleanBefore, 'night-signal-duo', prefix);
     const roles = base.templateContext?.textRoles ?? { headline: `${prefix}-headline`, description: `${prefix}-description` };

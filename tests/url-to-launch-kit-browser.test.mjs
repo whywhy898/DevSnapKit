@@ -418,3 +418,156 @@ test('From URL flow: Draft-before-Commit, Website hero badge, 1-step Undo, CJK/D
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test('Landing Page direct URL entry reveals when enabled, strips from_url after redirect, opens modal pre-filled, and applies Bold Split & Paper OG templates cleanly', async t => {
+  const baseWithRoot = (await serveBuild(t)).replace('/?editor=1', '/');
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+
+  // 1. When URL-to-Kit config returns disabled (or 404), landing form remains hidden
+  const disabledPage = await browser.newPage();
+  await disabledPage.setRequestInterception(true);
+  disabledPage.on('request', async req => {
+    const u = new URL(req.url());
+    if (u.pathname === '/api/url-to-kit/config') {
+      await req.respond({ status: 404, contentType: 'application/json', body: '{"error":"Not found"}' });
+      return;
+    }
+    if (u.pathname.startsWith('/api/')) {
+      await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return;
+    }
+    await req.continue();
+  });
+  await disabledPage.goto(baseWithRoot, { waitUntil: 'networkidle0' });
+  await new Promise(r => setTimeout(r, 150));
+  const hiddenWhenDisabled = await disabledPage.$eval('#landing-url-kit-form', el => el.hidden);
+  assert.equal(hiddenWhenDisabled, true);
+  await disabledPage.close();
+
+  // 2. When enabled, landing form reveals, submits to /?editor=1&from_url=..., strips query param, pre-fills modal, and renders Bold Split + Paper OG cleanly
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 960, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+
+  await page.evaluateOnNewDocument(() => {
+    localStorage.setItem('devsnapkit_welcome_dismissed', 'true');
+    localStorage.setItem('devsnapkit_welcome_seen', '1');
+    localStorage.setItem('devsnapkit_license_key', 'DSK-AAAA-BBBB-CCCC');
+    localStorage.setItem('devsnapkit_pro_unlocked', 'true');
+    window.turnstile = {
+      render(_el, opts) {
+        setTimeout(() => opts.callback?.('XXXX.DUMMY.TOKEN.XXXX'), 20);
+        return 'mock-widget';
+      },
+      reset() {},
+      remove() {},
+    };
+  });
+
+  await page.setRequestInterception(true);
+  page.on('request', async req => {
+    const u = new URL(req.url());
+    if (u.pathname === '/api/url-to-kit/config') {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          enabled: true,
+          turnstileSiteKey: '1x00000000000000000000AA',
+          allowAnyPublicDomain: true,
+          allowedDomains: [],
+          defaultPerUserLimit: 3,
+          inviteRequired: true,
+        }),
+      });
+      return;
+    }
+    if (u.pathname === '/api/url-to-kit') {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          status: 'ready',
+          hostname: 'spotfight.live',
+          screenshotDataUrl: SAMPLE_PNG_1X1,
+          secondaryScreenshotDataUrl: SAMPLE_PNG_1X1,
+          screenshotLabel: 'Website hero',
+          headline: 'Pay more. Stand higher.',
+          highlightPhrase: 'Stand higher.',
+          headlineSource: 'From <h1>',
+          description: 'Your rank is exactly what you paid.',
+          descriptionSource: 'From hero subtitle',
+          eyebrow: 'THE PAY-TO-RANK BOARD',
+          ctaText: 'Launch Campaign',
+          topBadge: 'LEADERBOARD',
+          brandTheme: { accentColor: '#0e6b4a', backgroundColor: '#ffffff', surfaceMode: 'light' },
+          brandName: 'spotfight',
+          extractor: 'gemini-4-hydrogen',
+        }),
+      });
+      return;
+    }
+    if (u.pathname === '/api/verify-license') {
+      await req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ valid: true, tier: 'pro_lifetime' }) });
+      return;
+    }
+    if (u.pathname.startsWith('/api/')) {
+      await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return;
+    }
+    await req.continue();
+  });
+
+  await page.goto(baseWithRoot, { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => {
+    const f = document.getElementById('landing-url-kit-form');
+    return Boolean(f && !f.hidden);
+  });
+
+  await page.type('#landing-url-kit-input', 'spotfight.live');
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle0' }),
+    page.click('#landing-url-kit-form button[type="submit"]'),
+  ]);
+
+  await page.waitForSelector('[data-url-kit-modal]');
+  await page.waitForSelector('[data-url-kit-input]');
+  assert.equal(await page.$eval('[data-url-kit-input]', el => el.value), 'https://spotfight.live/');
+  assert.equal(page.url().includes('from_url'), false);
+
+  await new Promise(r => setTimeout(r, 60));
+  await page.click('[data-url-kit-submit]');
+  await page.waitForSelector('[data-url-kit-preview]');
+
+  for (const styleId of ['spotlight', 'paper']) {
+    await page.waitForSelector(`[data-url-kit-style="${styleId}"]`);
+  }
+
+  // Test Bold Split (feature-spotlight)
+  await page.click('[data-url-kit-style="spotlight"]');
+  await page.click('[data-url-kit-apply]');
+  await page.waitForSelector('[data-url-kit-hero-notice]');
+  assert.equal(await page.$('[data-text-layout-errors]'), null);
+  const spotlightTexts = await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent?.trim()));
+  assert.ok(spotlightTexts.includes('Pay more. Stand higher.'));
+
+  // Test Paper OG (paper-launch-duo)
+  await page.click('[data-from-url-trigger]');
+  await page.waitForSelector('[data-url-kit-input]');
+  await page.type('[data-url-kit-input]', 'https://spotfight.live/');
+  await new Promise(r => setTimeout(r, 60));
+  await page.click('[data-url-kit-submit]');
+  await page.waitForSelector('[data-url-kit-style="paper"]');
+  await page.click('[data-url-kit-style="paper"]');
+  await page.click('[data-url-kit-apply]');
+  await page.waitForSelector('[data-url-kit-hero-notice]');
+  assert.equal(await page.$('[data-text-layout-errors]'), null);
+  const paperTexts = await page.$$eval('[data-canvas-text]', els => els.map(e => e.textContent?.trim()));
+  assert.ok(paperTexts.includes('Pay more. Stand higher.'));
+
+  assert.deepEqual(errors, []);
+  await page.close();
+});

@@ -132,3 +132,61 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   addEventListener('resize', onScroll);
   if (compact.matches) onScroll();
 })();
+
+// Progressive landing-page URL-to-Poster entry: reveals only when /api/url-to-kit/config is enabled.
+(() => {
+  const form = document.getElementById('landing-url-kit-form');
+  if (!form || root.classList.contains('dsk-app')) return;
+  const input = document.getElementById('landing-url-kit-input');
+  const errorEl = form.querySelector('[data-landing-url-kit-error]');
+
+  fetch('/api/url-to-kit/config', { method: 'GET', cache: 'no-store' })
+    .then(res => (res.ok ? res.json() : null))
+    .then(cfg => {
+      if (cfg && cfg.enabled === true) form.hidden = false;
+    })
+    .catch(() => {});
+
+  const showError = msg => {
+    if (!errorEl) return;
+    errorEl.textContent = msg;
+    errorEl.hidden = !msg;
+  };
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    showError('');
+    const raw = (input?.value || '').trim();
+    if (!raw) {
+      showError('Enter your public website URL (e.g. honeywerank.com).');
+      input?.focus();
+      return;
+    }
+    const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) ? raw : `https://${raw}`;
+    let parsed;
+    try {
+      parsed = new URL(withScheme);
+    } catch {
+      showError('Enter a valid http:// or https:// website URL.');
+      return;
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      showError('Only http:// and https:// websites are supported.');
+      return;
+    }
+    const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
+    if (
+      !host ||
+      !host.includes('.') ||
+      host === 'localhost' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ||
+      host.includes(':')
+    ) {
+      showError('Localhost and raw IP addresses are not allowed.');
+      return;
+    }
+    location.assign(`/?editor=1&from_url=${encodeURIComponent(parsed.toString())}`);
+  });
+})();

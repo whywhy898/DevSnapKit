@@ -47,3 +47,14 @@
 .guides-nav{border-top:0;padding-top:0;font-weight:600}
 /* Keep caption boxes on a solid theme surface in dark mode. */
 .hero-stage{background:var(--surface) var(--studio-backdrop) center/cover}
+.hero-url-kit{margin:0 0 18px;max-width:430px;padding:12px 14px;border-radius:16px;background:var(--raised);border:1px solid var(--line);box-shadow:0 8px 20px var(--shadow)}
+.hero-url-kit[hidden]{display:none}
+.hero-url-kit__label{margin:0 0 8px;font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--accent)}
+.hero-url-kit__row{display:flex;gap:8px;align-items:stretch}
+.hero-url-kit__row input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 14px;font-size:13px;font-weight:600}
+.hero-url-kit__row input::placeholder{color:var(--muted);font-weight:500}
+.hero-url-kit__btn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;border:1px solid var(--button);background:var(--button);color:var(--button-text);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.hero-url-kit__btn:hover{opacity:.92}
+.hero-url-kit__error{margin:8px 0 0;font-size:11px;font-weight:600;color:#dc2626}
+:root[data-theme=dark] .hero-url-kit__error{color:#fca5a5}
+@media(max-width:767px){.hero-url-kit__row{flex-direction:column}.hero-url-kit__btn{justify-content:center}}

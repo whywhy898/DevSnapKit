@@ -704,6 +704,8 @@ export default function App() {
   const [keyCopied, setKeyCopied] = useState<boolean>(false);
   const [urlKitConfig, setUrlKitConfig] = useState<UrlKitConfig | null>(null);
   const [showFromUrlModal, setShowFromUrlModal] = useState<boolean>(false);
+  const [prefilledUrlKitUrl, setPrefilledUrlKitUrl] = useState<string>('');
+  const pendingFromUrlRef = useRef<string>('');
   const urlKitRequestSerial = useRef(0);
   const urlKitBaselineRef = useRef<EditorSnapshot | null>(null);
   const [urlKitAppliedNotice, setUrlKitAppliedNotice] = useState<{ active: boolean; replaced: boolean; degraded: boolean; label?: string }>({
@@ -713,9 +715,26 @@ export default function App() {
   });
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rawFromUrl = params.get('from_url')?.trim() || '';
+      if (rawFromUrl) {
+        pendingFromUrlRef.current = rawFromUrl;
+        params.delete('from_url');
+        const nextQuery = params.toString();
+        window.history.replaceState({}, '', `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`);
+      }
+    } catch {}
     const controller = new AbortController();
     void fetchUrlKitConfig(controller.signal).then(cfg => {
-      if (!controller.signal.aborted) setUrlKitConfig(cfg);
+      if (controller.signal.aborted) return;
+      setUrlKitConfig(cfg);
+      if (cfg.enabled && pendingFromUrlRef.current) {
+        const queuedUrl = pendingFromUrlRef.current;
+        pendingFromUrlRef.current = '';
+        setPrefilledUrlKitUrl(queuedUrl);
+        setShowFromUrlModal(true);
+      }
     });
     return () => controller.abort();
   }, []);
@@ -2741,7 +2760,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             <span>Applied: {getTemplate(templateContext.id)!.name}</span>
             <button type="button" onClick={handleRestoreTemplateLayout} disabled={isExporting} title="Restore template layout, keeping your content and styles" className="underline underline-offset-2 cursor-pointer text-indigo-600 dark:text-indigo-300 disabled:opacity-50">Restore layout</button>
           </div>}
-          {urlKitAppliedNotice.active && !urlKitAppliedNotice.replaced && (compositionDocument?.templateId === 'scene-producthunt' || compositionDocument?.templateId === 'editorial-honey' || compositionDocument?.templateId === 'night-signal-duo') && (
+          {urlKitAppliedNotice.active && !urlKitAppliedNotice.replaced && ['scene-producthunt', 'editorial-honey', 'night-signal-duo', 'feature-spotlight', 'paper-launch-duo'].includes(compositionDocument?.templateId || '') && (
             <div data-url-kit-hero-notice className="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs py-1 text-slate-700 dark:text-slate-200">
               <span>{urlKitAppliedNotice.label || 'Website hero'} applied.</span>
               <button
@@ -5140,9 +5159,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
       {showFromUrlModal && urlKitConfig?.enabled && (
         <FromUrlModal
           config={urlKitConfig}
+          initialUrl={prefilledUrlKitUrl}
           isProUnlocked={isProUnlocked}
           storedLicenseKey={purchasedLicenseKey || (() => { try { return localStorage.getItem('devsnapkit_license_key') || ''; } catch { return ''; } })()}
-          onClose={() => setShowFromUrlModal(false)}
+          onClose={() => {
+            setShowFromUrlModal(false);
+            setPrefilledUrlKitUrl('');
+          }}
           onUploadLocalScreenshot={() => fileInputRef.current?.click()}
           onCaptureStarted={() => {
             const serial = ++urlKitRequestSerial.current;

@@ -602,8 +602,8 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
     const headlineBp = bpTextByRole.get('headline');
     const headlineLayerInput = textDocument.layers.find(l => roleById.get(l.id) === 'headline');
     const isProductHuntScene = templateId === 'scene-producthunt';
-    const isCustomEditorialHoney =
-      templateId === 'editorial-honey' &&
+    const isCustomLeftColPoster =
+      (templateId === 'editorial-honey' || templateId === 'feature-spotlight' || templateId === 'paper-launch-duo') &&
       Boolean(headlineBp && headlineLayerInput && headlineLayerInput.content !== headlineBp.content);
     let sceneCustomCopyActive = false;
 
@@ -758,10 +758,21 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         );
       }
 
+      const isPosterBodyRole =
+        role === 'eyebrow' || role === 'headline' || role === 'description' || role === 'badge' || role === 'brand';
       const useNarrowEditorialCol =
-        isCustomEditorialHoney && (role === 'eyebrow' || role === 'headline' || role === 'description');
-      const effectiveWidthRatio = useNarrowEditorialCol ? Math.min(bpLayer.widthRatio, 0.268) : bpLayer.widthRatio;
-      const effectiveCenterX = useNarrowEditorialCol ? 0.05 + effectiveWidthRatio / 2 : bpLayer.centerX;
+        isCustomLeftColPoster &&
+        ((templateId === 'editorial-honey' && (role === 'eyebrow' || role === 'headline' || role === 'description')) ||
+          (templateId === 'feature-spotlight' && isPosterBodyRole && role !== 'eyebrow') ||
+          (templateId === 'paper-launch-duo' && (role === 'eyebrow' || role === 'headline' || role === 'description')));
+
+      const posterColLimit =
+        templateId === 'feature-spotlight' ? 0.275 : templateId === 'paper-launch-duo' ? 0.34 : 0.268;
+      const posterLeftAnchor =
+        templateId === 'feature-spotlight' ? 40 / 1200 : templateId === 'paper-launch-duo' ? 60 / 1200 : 0.05;
+
+      const effectiveWidthRatio = useNarrowEditorialCol ? Math.min(bpLayer.widthRatio, posterColLimit) : bpLayer.widthRatio;
+      const effectiveCenterX = useNarrowEditorialCol ? posterLeftAnchor + effectiveWidthRatio / 2 : bpLayer.centerX;
       const targetWidthPx = effectiveWidthRatio * tw;
       const fitWidthPx = useNarrowEditorialCol && role === 'headline' ? targetWidthPx * 0.86 : targetWidthPx;
       const isCjkLayer = hasCjkText(layer.content);
@@ -769,7 +780,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         isCjkLayer && (bpLayer.letterSpacing ?? 0) < 0 ? 0 : bpLayer.letterSpacing;
       if (
         !isCjkLayer &&
-        templateId === 'editorial-honey' &&
+        (templateId === 'editorial-honey' || templateId === 'feature-spotlight' || templateId === 'paper-launch-duo') &&
         role === 'headline' &&
         layer.content !== bpLayer.content &&
         effectiveBpSpacing !== undefined &&

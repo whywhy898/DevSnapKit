@@ -1,4 +1,4 @@
-export type UrlKitStylePreset = 'brand' | 'dark' | 'minimal';
+export type UrlKitStylePreset = 'brand' | 'dark' | 'spotlight' | 'paper' | 'minimal';
 
 export interface UrlKitBrandTheme {
   accentColor: string;

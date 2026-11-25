@@ -18,6 +18,7 @@ declare global {
 
 interface FromUrlModalProps {
   config: UrlKitConfig;
+  initialUrl?: string;
   isProUnlocked: boolean;
   storedLicenseKey: string;
   onClose: () => void;
@@ -59,6 +60,7 @@ function makeIdempotencyKey(): string {
 
 export function FromUrlModal({
   config,
+  initialUrl,
   isProUnlocked,
   storedLicenseKey,
   onClose,
@@ -69,7 +71,12 @@ export function FromUrlModal({
   onApplyDraft,
 }: FromUrlModalProps) {
   const hasProCredential = isProUnlocked && Boolean(storedLicenseKey.trim());
-  const [urlInput, setUrlInput] = useState('');
+  const [urlInput, setUrlInput] = useState(() => initialUrl || '');
+  useEffect(() => {
+    if (initialUrl) {
+      setUrlInput(initialUrl);
+    }
+  }, [initialUrl]);
   const [inviteInput, setInviteInput] = useState(() => {
     try {
       return sessionStorage.getItem(INVITE_STORAGE_KEY) || '';
@@ -487,21 +494,28 @@ export function FromUrlModal({
               ? activeHeadline.toLowerCase().indexOf(highlightPhrase.toLowerCase())
               : -1;
           const isEditorialPreview = selectedStyle === 'brand';
+          const isPaperPreview = selectedStyle === 'paper';
+          const isSpotlightPreview = selectedStyle === 'spotlight';
           const isDarkShowcase = selectedStyle === 'dark';
+          const hasItalicHighlight = hiIdx !== -1 && (isEditorialPreview || isPaperPreview || isSpotlightPreview || isDarkShowcase);
           const previewBgStyle =
-            isEditorialPreview
+            isEditorialPreview || isPaperPreview
               ? {
                   backgroundColor: previewPalette.surfaceBg,
-                  backgroundImage: `radial-gradient(circle at 82% 24%, ${previewPalette.haloColor}, transparent 58%)`,
+                  backgroundImage: isEditorialPreview
+                    ? `radial-gradient(circle at 82% 24%, ${previewPalette.haloColor}, transparent 58%)`
+                    : undefined,
                 }
-              : isDarkShowcase
-                ? {
-                    backgroundColor: previewPalette.surfaceBg,
-                    backgroundImage: `radial-gradient(circle at 80% 10%, ${previewPalette.haloColor}, transparent 55%)`,
-                  }
-                : {
-                    backgroundImage: `linear-gradient(${previewPalette.gradAngle}deg, ${previewPalette.gradColor1}, ${previewPalette.gradColor2})`,
-                  };
+              : isSpotlightPreview
+                ? { backgroundColor: previewPalette.surfaceBg }
+                : isDarkShowcase
+                  ? {
+                      backgroundColor: previewPalette.surfaceBg,
+                      backgroundImage: `radial-gradient(circle at 80% 10%, ${previewPalette.haloColor}, transparent 55%)`,
+                    }
+                  : {
+                      backgroundImage: `linear-gradient(${previewPalette.gradAngle}deg, ${previewPalette.gradColor1}, ${previewPalette.gradColor2})`,
+                    };
 
           const modelLabel =
             draft.extractor === 'gemini-4-hydrogen'
@@ -527,11 +541,13 @@ export function FromUrlModal({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1 rounded-xl bg-slate-900 border border-slate-700 p-1">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-900 border border-slate-700 p-1">
                 {(
                   [
                     { id: 'brand', label: 'Editorial' },
                     { id: 'dark', label: 'Dark Showcase' },
+                    { id: 'spotlight', label: 'Bold Split' },
+                    { id: 'paper', label: 'Paper OG' },
                     { id: 'minimal', label: 'Clean Card' },
                   ] as const
                 ).map(opt => {
@@ -551,7 +567,7 @@ export function FromUrlModal({
                         className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
                         style={{
                           background:
-                            opt.id === 'brand'
+                            opt.id === 'brand' || opt.id === 'paper'
                               ? optPalette.highlightBgColor
                               : `linear-gradient(135deg, ${optPalette.gradColor1}, ${optPalette.gradColor2})`,
                         }}
@@ -573,12 +589,83 @@ export function FromUrlModal({
             </div>
 
             {draft.screenshotDataUrl ? (
+              isSpotlightPreview ? (
+                <div
+                  data-url-kit-visual-preview
+                  className="rounded-xl border border-slate-700/70 overflow-hidden grid grid-cols-12 relative"
+                  style={previewBgStyle}
+                >
+                  <div
+                    className="col-span-5 p-3.5 space-y-1.5 flex flex-col justify-between"
+                    style={{ backgroundColor: previewPalette.ctaFill }}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] font-bold text-[#FFFDF7] truncate">{draft.brandName}</div>
+                      <div
+                        className="text-[8px] font-bold uppercase tracking-wider truncate"
+                        style={{ color: previewPalette.highlightBgColor }}
+                      >
+                        {(draft.topBadge || editedEyebrow.trim() || 'LAUNCH PREVIEW').slice(0, 22)}
+                      </div>
+                      <div className="text-sm font-extrabold leading-tight line-clamp-3 text-[#FFFDF7]">
+                        {hasItalicHighlight ? (
+                          <>
+                            {activeHeadline.slice(0, hiIdx)}
+                            <span
+                              style={{
+                                fontFamily: 'Gelasio, Georgia, serif',
+                                fontStyle: 'italic',
+                                fontWeight: 400,
+                                color: previewPalette.highlightBgColor,
+                              }}
+                            >
+                              {activeHeadline.slice(hiIdx, hiIdx + highlightPhrase.length)}
+                            </span>
+                            {activeHeadline.slice(hiIdx + highlightPhrase.length)}
+                          </>
+                        ) : (
+                          activeHeadline
+                        )}
+                      </div>
+                      {editedDescription.trim() && (
+                        <div className="text-[10px] leading-snug line-clamp-2" style={{ color: previewPalette.descriptionColor }}>
+                          {editedDescription.trim()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-[8px] opacity-70 text-[#FFFDF7] truncate">Product preview · {draft.hostname}</div>
+                  </div>
+                  <div className="col-span-7 p-3 flex flex-col justify-between gap-2">
+                    <div className="flex items-center justify-between text-[8px] font-bold uppercase tracking-wider text-slate-600">
+                      <span className="truncate">{editedEyebrow.trim() || 'PRODUCT LAUNCH'}</span>
+                      <span className="text-slate-900 normal-case font-semibold">{draft.hostname}</span>
+                    </div>
+                    <div className="relative pb-1">
+                      <div
+                        className="rounded-lg overflow-hidden shadow-lg border border-black/10 bg-white"
+                        style={{ transform: 'rotate(-2deg)' }}
+                      >
+                        <div className="h-2.5 px-1.5 flex items-center gap-1 bg-slate-100 border-b border-black/5">
+                          <span className="w-1 h-1 rounded-full bg-rose-400/80" />
+                          <span className="w-1 h-1 rounded-full bg-amber-400/80" />
+                          <span className="w-1 h-1 rounded-full bg-emerald-400/80" />
+                        </div>
+                        <img
+                          src={draft.screenshotDataUrl}
+                          alt="Captured preview"
+                          className="w-full h-32 object-cover object-top block"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <div
                 data-url-kit-visual-preview
                 className="rounded-xl border border-slate-700/70 overflow-hidden p-4 relative space-y-3"
                 style={previewBgStyle}
               >
-                {(isEditorialPreview || isDarkShowcase) && (
+                {(isEditorialPreview || isPaperPreview || isDarkShowcase) && (
                   <div
                     className="flex items-center justify-between pb-2 border-b text-[10px]"
                     style={{ borderColor: previewPalette.ruleColor }}
@@ -612,7 +699,7 @@ export function FromUrlModal({
                       className="text-[15px] font-extrabold leading-tight line-clamp-3"
                       style={{ color: previewPalette.headlineColor }}
                     >
-                      {hiIdx !== -1 && (isEditorialPreview || isDarkShowcase) ? (
+                      {hasItalicHighlight ? (
                         <>
                           {activeHeadline.slice(0, hiIdx)}
                           <span
@@ -639,7 +726,7 @@ export function FromUrlModal({
                         {editedDescription.trim()}
                       </div>
                     )}
-                    {(isEditorialPreview || isDarkShowcase) && (
+                    {(isEditorialPreview || isPaperPreview || isDarkShowcase) && (
                       <div className="pt-1 flex items-center gap-2">
                         <span
                           className="inline-flex items-center gap-1 text-[9px] font-bold px-2.5 py-1 rounded-md shadow-xs"
@@ -650,7 +737,7 @@ export function FromUrlModal({
                         </span>
                       </div>
                     )}
-                    {draft.secondaryScreenshotDataUrl && (isEditorialPreview || isDarkShowcase) ? (
+                    {draft.secondaryScreenshotDataUrl && (isEditorialPreview || isPaperPreview || isDarkShowcase) ? (
                       <div className="pt-1">
                         <img
                           src={draft.secondaryScreenshotDataUrl}
@@ -698,6 +785,7 @@ export function FromUrlModal({
                   </div>
                 </div>
               </div>
+              )
             ) : (
               <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/70 p-4 text-center space-y-1">
                 <span className="text-xs font-semibold text-slate-200 block">

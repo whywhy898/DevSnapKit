@@ -669,6 +669,61 @@ test('Rule extractor, prompt injection isolation, deprecated model guard, Gemini
       hostname: 'habitquests.org',
     },
     {
+      name: 'spotlight-yellow-with-secondary',
+      expectedTemplate: 'feature-spotlight',
+      captureKind: 'website_hero',
+      screenshotWidth: 1440,
+      screenshotHeight: 900,
+      secondaryScreenshotDataUrl: tinyImg,
+      eyebrow: 'AI SEO AUTOMATION',
+      highlightPhrase: 'AI Search',
+      ctaText: 'Start free trial',
+      topBadge: 'AI SEO PLATFORM',
+      stylePreset: 'spotlight',
+      brandTheme: { accentColor: '#efcc39', backgroundColor: '#fcfbf8', surfaceMode: 'light' },
+      brandName: 'HoneyWeRank',
+      headline: 'AI SEO Automation for Google & AI Search',
+      description: 'Grow organic visibility on autopilot.',
+      screenshotDataUrl: tinyImg,
+      hostname: 'honeywerank.com',
+    },
+    {
+      name: 'spotlight-emerald-single',
+      expectedTemplate: 'feature-spotlight',
+      captureKind: 'website_hero',
+      screenshotWidth: 1440,
+      screenshotHeight: 900,
+      eyebrow: 'THE PAY-TO-RANK BOARD',
+      highlightPhrase: 'Stand higher.',
+      topBadge: 'LEADERBOARD',
+      stylePreset: 'spotlight',
+      brandTheme: { accentColor: '#0e6b4a', backgroundColor: '#f8fafc', surfaceMode: 'light' },
+      brandName: 'spotfight',
+      headline: 'Pay more. Stand higher.',
+      description: 'Your rank is exactly what you paid.',
+      screenshotDataUrl: tinyImg,
+      hostname: 'spotfight.live',
+    },
+    {
+      name: 'paper-og-with-secondary',
+      expectedTemplate: 'paper-launch-duo',
+      captureKind: 'website_hero',
+      screenshotWidth: 1440,
+      screenshotHeight: 900,
+      secondaryScreenshotDataUrl: tinyImg,
+      logoDataUrl: tinyImg,
+      eyebrow: 'DAILY QUEST ENGINE',
+      highlightPhrase: 'playable quests',
+      ctaText: 'Browse Quest Packs',
+      stylePreset: 'paper',
+      brandTheme: { accentColor: '#4f46e5', backgroundColor: '#ffffff', surfaceMode: 'light' },
+      brandName: 'HabitQuests',
+      headline: 'Turn daily habits into playable quests',
+      description: 'Build lasting routines with bite-sized daily quests.',
+      screenshotDataUrl: tinyImg,
+      hostname: 'habitquests.org',
+    },
+    {
       name: 'zh-editorial',
       expectedTemplate: 'editorial-honey',
       headline: '把日常习惯变成可完成的轻量每日任务',
@@ -716,12 +771,19 @@ test('Rule extractor, prompt injection isolation, deprecated model guard, Gemini
     assert.equal(serialized.includes('signal.example'), false);
     assert.equal(serialized.includes('Meet your product.'), false);
     assert.equal(serialized.includes('One place to make it happen.'), false);
-    if (item.expectedTemplate === 'editorial-honey' || item.expectedTemplate === 'night-signal-duo') {
+    assert.equal(serialized.includes('Less\nbusywork.'), false);
+    assert.equal(serialized.includes('motive.example'), false);
+    assert.equal(serialized.includes('A little less busy.'), false);
+    assert.equal(serialized.includes('folio.example'), false);
+    assert.equal(serialized.includes('Meet folio'), false);
+    if (item.expectedTemplate === 'editorial-honey' || item.expectedTemplate === 'night-signal-duo' || item.expectedTemplate === 'feature-spotlight' || item.expectedTemplate === 'paper-launch-duo') {
       assert.equal(snap.bgType, 'solid');
       const headLayer = snap.textDocument.layers.find(l => l.id === snap.templateContext.textRoles.headline);
       assert.ok(headLayer?.runs?.some(r => r.italic || r.highlightColor || r.color), `${item.name} must have highlighted headline run`);
-      const ctaObj = snap.compositionDocument.objects.find(o => o.kind === 'button');
-      assert.ok(ctaObj, `${item.name} must keep CTA button`);
+      if (item.expectedTemplate !== 'feature-spotlight') {
+        const ctaObj = snap.compositionDocument.objects.find(o => o.kind === 'button');
+        assert.ok(ctaObj, `${item.name} must keep CTA button`);
+      }
     } else {
       assert.equal(snap.bgType, 'gradient');
       assert.equal(snap.compositionDocument.mediaPresentation.main.fit, 'cover');
