@@ -449,8 +449,11 @@ function adaptButtonObject(
 function adaptDecorationsForReflow(
   decorations: readonly ShapeObject[],
   bpDecorations: readonly ShapeObject[],
-  mode: 'portrait' | 'square' | 'landscape'
+  mode: 'portrait' | 'square' | 'landscape',
+  templateId?: string,
+  target?: TargetCanvasSize
 ): ShapeObject[] {
+  const th = target?.height ?? 1000;
   return decorations.map(node => {
     // Always classify decoration geometry from the canonical blueprint definition (by ID),
     // never from previously mutated reflow frames, so layout is 100% path-independent.
@@ -468,6 +471,32 @@ function adaptDecorationsForReflow(
       f.centerX + f.widthRatio / 2 >= 0.95;
     const isHorizontalRule =
       (node.shape === 'line' || (node.shape === 'rect' && f.heightRatio <= 0.01)) && f.widthRatio >= 0.5;
+
+    if (node.id === 'badge-outline') {
+      if (mode === 'landscape') {
+        return {
+          ...node,
+          frame: {
+            centerX: 0.845,
+            centerY: 0.085,
+            widthRatio: 0.215,
+            heightRatio: clamp(32 / Math.max(1, th), 0.044, 0.065),
+            rotation: 0,
+          },
+        };
+      }
+      const headerY = mode === 'portrait' ? 0.05 : 0.058;
+      return {
+        ...node,
+        frame: {
+          centerX: 1 - 0.07 - 0.155,
+          centerY: headerY,
+          widthRatio: 0.31,
+          heightRatio: clamp(32 / Math.max(1, th), 0.018, 0.045),
+          rotation: 0,
+        },
+      };
+    }
 
     if (mode === 'portrait' || mode === 'square') {
       if (isLeftSidePanel) {
@@ -488,7 +517,7 @@ function adaptDecorationsForReflow(
           ...node,
           frame: {
             centerX: 0.5,
-            centerY: isTopRule ? 0.095 : 0.915,
+            centerY: isTopRule ? 0.095 : 0.90,
             widthRatio: 0.86,
             heightRatio: f.heightRatio,
             rotation: 0,
@@ -524,9 +553,28 @@ function adaptDecorationsForReflow(
       };
     }
     if (isHorizontalRule) {
+      const isTopRule = f.centerY < 0.5;
+      if (templateId === 'editorial-honey') {
+        return {
+          ...node,
+          frame: {
+            centerX: 0.5,
+            centerY: isTopRule ? 0.142 : 0.905,
+            widthRatio: 0.9,
+            heightRatio: f.heightRatio,
+            rotation: 0,
+          },
+        };
+      }
       return {
         ...node,
-        frame: { centerX: 0.24, centerY: 0.145, widthRatio: 0.38, heightRatio: f.heightRatio, rotation: 0 },
+        frame: {
+          centerX: 0.24,
+          centerY: isTopRule ? 0.145 : 0.905,
+          widthRatio: 0.38,
+          heightRatio: f.heightRatio,
+          rotation: 0,
+        },
       };
     }
     return { ...node, frame: structuredClone(f) };
@@ -578,7 +626,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
   for (const layer of textDocument.layers) {
     const role = roleById.get(layer.id);
     const bpLayer = role ? bpTextByRole.get(role) : undefined;
-    if (!bpLayer && !nextBaselines[layer.id]) {
+    if (!bpLayer && role !== 'highlights' && !nextBaselines[layer.id]) {
       nextBaselines[layer.id] = {
         canvas: { width: customSourceCanvas.width, height: customSourceCanvas.height },
         centerX: layer.centerX,
@@ -710,6 +758,30 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
             fontSize: hiSize,
             align: 'left',
             lineHeight: 1.45,
+            letterSpacing: undefined,
+          },
+          targetSize
+        );
+      }
+
+      if (!isProductHuntScene && role === 'highlights') {
+        const hiW = templateId === 'feature-spotlight' ? 0.275 : templateId === 'paper-launch-duo' ? 0.34 : 0.268;
+        const hiLeft = templateId === 'feature-spotlight' ? 40 / 1200 : templateId === 'paper-launch-duo' ? 60 / 1200 : 0.05;
+        const hiTop = 0.64;
+        const availHiH = Math.max(th * 0.06, th * (0.85 - hiTop));
+        const hiDesired = clamp(Math.round(16 * scale), minFont, 16);
+        const hiSize = fitFontToBox(layer.content, hiDesired, hiW * tw, availHiH, 1.4, minFont);
+        const hiLines = estimateLineCount(layer.content, hiW * tw, hiSize, 0);
+        const hiH = hiLines * hiSize * 1.4 * 1.12;
+        return safeTextLayer(
+          layer,
+          {
+            centerX: hiLeft + hiW / 2,
+            centerY: clamp(hiTop + hiH / 2 / th, hiTop + 0.015, 0.82),
+            widthRatio: hiW,
+            fontSize: hiSize,
+            align: 'left',
+            lineHeight: 1.4,
             letterSpacing: undefined,
           },
           targetSize
@@ -885,10 +957,89 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
   const isBeforeAfter = Boolean(bpTextByRole.has('after-heading'));
   const hasMetric = Boolean(bpTextByRole.has('metric'));
   const isSceneCustomProductHunt = templateId === 'scene-producthunt' && (roleById.has('eyebrow') || roleById.has('highlights'));
+  const hasHighlights = Boolean(
+    textDocument.layers.some(l => roleById.get(l.id) === 'highlights' && !doc.hiddenIds.includes(l.id) && l.content.trim())
+  );
+  const creditBp = bpTextByRole.get('credit');
+  const hasFooterCredit = Boolean(creditBp && creditBp.centerY >= 0.85);
+  const isHoneyTopRightBadge = templateId === 'editorial-honey';
 
   const marginX = mode === 'landscape' ? 0.05 : 0.07;
   const contentW = mode === 'landscape' ? 0.39 : 1 - marginX * 2;
   const minRoleFont = Math.min(tw, th) < 420 ? 8 : 10;
+
+  // Measured top-to-bottom stack for landscape left-column posters (e.g. Editorial Honey & highlights layouts)
+  const useMeasuredLandscapeStack =
+    mode === 'landscape' && !isBeforeAfter && !hasMetric && !isSceneCustomProductHunt && (templateId === 'editorial-honey' || hasHighlights);
+  const leftCenter = marginX + contentW / 2;
+  let measuredCursorY = 0.175;
+  const measuredSlots = new Map<string, { centerY: number; fontSize: number; lineHeight: number }>();
+  let measuredBtnFrame: ObjectFrame | null = null;
+
+  if (useMeasuredLandscapeStack) {
+    const eyebrowLayer = textDocument.layers.find(l => roleById.get(l.id) === 'eyebrow' && !doc.hiddenIds.includes(l.id) && l.content.trim());
+    const badgeLayer = !isHoneyTopRightBadge
+      ? textDocument.layers.find(l => roleById.get(l.id) === 'badge' && !doc.hiddenIds.includes(l.id) && l.content.trim())
+      : undefined;
+    const headlineLayer = textDocument.layers.find(l => roleById.get(l.id) === 'headline' && !doc.hiddenIds.includes(l.id) && l.content.trim());
+    const descLayer = textDocument.layers.find(l => roleById.get(l.id) === 'description' && !doc.hiddenIds.includes(l.id) && l.content.trim());
+    const hiLayer = textDocument.layers.find(l => roleById.get(l.id) === 'highlights' && !doc.hiddenIds.includes(l.id) && l.content.trim());
+
+    if (eyebrowLayer) {
+      const eyeSize = clamp(Math.round(th * 0.019), minRoleFont, 15);
+      const eyeH = estimateLineCount(eyebrowLayer.content, contentW * tw, eyeSize, 1.5) * eyeSize * 1.25;
+      measuredSlots.set('eyebrow', { centerY: measuredCursorY + eyeH / 2 / th, fontSize: eyeSize, lineHeight: 1.25 });
+      measuredCursorY += eyeH / th + 0.018;
+    }
+    if (badgeLayer) {
+      const badgeSize = clamp(Math.round(th * 0.019), minRoleFont, 15);
+      const badgeH = estimateLineCount(badgeLayer.content, contentW * tw, badgeSize, 1.5) * badgeSize * 1.25;
+      measuredSlots.set('badge', { centerY: measuredCursorY + badgeH / 2 / th, fontSize: badgeSize, lineHeight: 1.25 });
+      measuredCursorY += badgeH / th + 0.018;
+    }
+    if (headlineLayer) {
+      const headBp = bpTextByRole.get('headline');
+      const headLineH = Math.min(headBp?.lineHeight ?? 1.15, 1.08);
+      const headMaxH = hasCta && hasHighlights ? th * 0.24 : hasCta ? th * 0.28 : th * 0.32;
+      const headSize = fitFontToBox(headlineLayer.content, th * 0.088, contentW * tw, headMaxH, headLineH, minRoleFont);
+      const headH = estimateLineCount(headlineLayer.content, contentW * tw, headSize, 0) * headSize * headLineH * 1.15;
+      measuredSlots.set('headline', { centerY: measuredCursorY + headH / 2 / th, fontSize: headSize, lineHeight: headLineH });
+      measuredCursorY += headH / th + 0.024;
+    }
+    if (descLayer) {
+      const descBp = bpTextByRole.get('description');
+      const descLineH = Math.min(descBp?.lineHeight ?? 1.4, 1.4);
+      const descMaxH = hasCta && hasHighlights ? th * 0.125 : th * 0.155;
+      const descSize = fitFontToBox(descLayer.content, th * 0.028, contentW * tw, descMaxH, descLineH, minRoleFont);
+      const descH = estimateLineCount(descLayer.content, contentW * tw, descSize, 0) * descSize * descLineH * 1.15;
+      measuredSlots.set('description', { centerY: measuredCursorY + descH / 2 / th, fontSize: descSize, lineHeight: descLineH });
+      measuredCursorY += descH / th + 0.026;
+    }
+    if (hasCta) {
+      const btnH = clamp(Math.max(0.072, 42 / th), 0.068, 0.086);
+      const btnW = clamp(0.22, 160 / tw, 0.36);
+      const btnTop = clamp(measuredCursorY, 0.48, hiLayer ? 0.72 : 0.79);
+      measuredBtnFrame = {
+        centerX: marginX + btnW / 2,
+        centerY: btnTop + btnH / 2,
+        widthRatio: btnW,
+        heightRatio: btnH,
+        rotation: 0,
+      };
+      measuredCursorY = btnTop + btnH + 0.024;
+    }
+    if (hiLayer) {
+      const hiStart = clamp(measuredCursorY, 0.60, 0.82);
+      const availHiH = Math.max(th * 0.055, th * (0.885 - hiStart));
+      const hiSize = fitFontToBox(hiLayer.content, clamp(Math.round(th * 0.019), minRoleFont, 14), contentW * tw, availHiH, 1.35, minRoleFont);
+      const hiH = estimateLineCount(hiLayer.content, contentW * tw, hiSize, 0) * hiSize * 1.35 * 1.12;
+      measuredSlots.set('highlights', {
+        centerY: clamp(hiStart + hiH / 2 / th, hiStart + 0.015, 0.868),
+        fontSize: hiSize,
+        lineHeight: 1.35,
+      });
+    }
+  }
 
   const layers = textDocument.layers.map(layer => {
     const role = roleById.get(layer.id);
@@ -908,6 +1059,23 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
       }
       const hiFs = fitFontToBox(layer.content, th * 0.024, contentW * tw, th * 0.10, 1.4, minRoleFont);
       return safeTextLayer(layer, { centerX: marginX + contentW / 2, centerY: 0.78, widthRatio: contentW, fontSize: hiFs, align: 'left', lineHeight: 1.4, letterSpacing: undefined }, targetSize);
+    }
+    if (!bpLayer && role === 'highlights') {
+      if (mode === 'portrait' || mode === 'square') {
+        const hiFs = fitFontToBox(layer.content, tw * 0.017, contentW * tw, th * 0.055, 1.35, minRoleFont);
+        return safeTextLayer(
+          layer,
+          { centerX: 0.5, centerY: mode === 'portrait' ? 0.415 : 0.435, widthRatio: contentW, fontSize: hiFs, align: 'left', lineHeight: 1.35, letterSpacing: undefined },
+          targetSize
+        );
+      }
+      const slot = measuredSlots.get('highlights');
+      const hiFs = slot?.fontSize ?? fitFontToBox(layer.content, th * 0.019, contentW * tw, th * 0.09, 1.35, minRoleFont);
+      return safeTextLayer(
+        layer,
+        { centerX: leftCenter, centerY: slot?.centerY ?? 0.80, widthRatio: contentW, fontSize: hiFs, align: 'left', lineHeight: 1.35, letterSpacing: undefined },
+        targetSize
+      );
     }
     if (!bpLayer) {
       return adaptCustomTextFromBaseline(layer, nextBaselines[layer.id], targetSize);
@@ -939,6 +1107,18 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         }
         case 'eyebrow':
         case 'badge': {
+          if (role === 'badge' && isHoneyTopRightBadge) {
+            const fs = clamp(Math.round(tw * 0.014), minRoleFont, 18);
+            return safeTextLayer(layer, {
+              centerX: 1 - marginX - 0.155,
+              centerY: headerY,
+              widthRatio: 0.28,
+              fontSize: fs,
+              align: 'center',
+              lineHeight: origLineHeight,
+              letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+            }, targetSize);
+          }
           const fs = clamp(Math.round(tw * 0.015), minRoleFont, 24);
           return safeTextLayer(layer, {
             centerX: 1 - marginX - 0.22,
@@ -1040,6 +1220,18 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
           return safeTextLayer(layer, { centerX: 1 - marginX - 0.2, centerY: 0.41, widthRatio: 0.4, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
         }
         case 'credit': {
+          if (hasFooterCredit) {
+            const fs = clamp(Math.round(tw * 0.015), minRoleFont, 24);
+            return safeTextLayer(layer, {
+              centerX: 1 - marginX - 0.21,
+              centerY: 0.925,
+              widthRatio: 0.42,
+              fontSize: fs,
+              align: 'right',
+              lineHeight: origLineHeight,
+              letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
+            }, targetSize);
+          }
           const fs = clamp(Math.round(tw * 0.022), minRoleFont, 32);
           return safeTextLayer(layer, { centerX: marginX + 0.2, centerY: 0.355, widthRatio: 0.4, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
         }
@@ -1051,7 +1243,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
           const fs = clamp(Math.round(tw * 0.018), minRoleFont, 28);
           return safeTextLayer(layer, {
             centerX: marginX + 0.21,
-            centerY: 0.948,
+            centerY: hasFooterCredit ? 0.925 : 0.948,
             widthRatio: 0.42,
             fontSize: fs,
             align: 'left',
@@ -1060,13 +1252,13 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
           }, targetSize);
         }
         case 'disclosure': {
-          const fs = clamp(Math.round(tw * 0.015), minRoleFont, 24);
+          const fs = clamp(Math.round(tw * 0.014), minRoleFont, 22);
           return safeTextLayer(layer, {
-            centerX: 1 - marginX - 0.21,
-            centerY: 0.948,
-            widthRatio: 0.42,
+            centerX: hasFooterCredit ? 0.5 : 1 - marginX - 0.21,
+            centerY: hasFooterCredit ? 0.962 : 0.948,
+            widthRatio: hasFooterCredit ? contentW : 0.42,
             fontSize: fs,
-            align: 'right',
+            align: hasFooterCredit ? 'center' : 'right',
             lineHeight: origLineHeight,
             letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)),
           }, targetSize);
@@ -1088,8 +1280,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
       }
     }
 
-    // Wide Landscape reflow (e.g. Portrait or Square template -> X 1600×900 / Product Hunt 1270×760 / LinkedIn 1200×627)
-    const leftCenter = marginX + contentW / 2;
+    // Wide Landscape reflow (e.g. Portrait or Square template -> X 1600×900 / Product Hunt 1270×760 / LinkedIn 1200×627 / OG 1200×630)
     const rightCenter = 0.72;
     const rightW = 0.44;
     switch (role) {
@@ -1098,17 +1289,27 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         const bx = hasBrandMark ? marginX + 0.032 : marginX;
         return safeTextLayer(layer, { centerX: bx + 0.16, centerY: 0.085, widthRatio: 0.32, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
-      case 'eyebrow':
+      case 'eyebrow': {
+        const slot = measuredSlots.get('eyebrow');
+        const fs = slot?.fontSize ?? clamp(Math.round(th * 0.021), minRoleFont, 20);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: slot?.centerY ?? 0.175, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: slot?.lineHeight ?? origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+      }
       case 'badge': {
-        const fs = clamp(Math.round(th * 0.021), minRoleFont, 20);
-        return safeTextLayer(layer, { centerX: leftCenter, centerY: role === 'badge' ? 0.215 : 0.175, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+        if (isHoneyTopRightBadge) {
+          const fs = fitFontToBox(layer.content, clamp(Math.round(th * 0.018), minRoleFont, 13), 0.195 * tw, 26, origLineHeight, minRoleFont);
+          return safeTextLayer(layer, { centerX: 0.845, centerY: 0.085, widthRatio: 0.195, fontSize: fs, align: 'center', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+        }
+        const slot = measuredSlots.get('badge');
+        const fs = slot?.fontSize ?? clamp(Math.round(th * 0.021), minRoleFont, 20);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: slot?.centerY ?? 0.215, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: slot?.lineHeight ?? origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'headline': {
-        const targetLineHeight = Math.min(origLineHeight, 1.08);
-        const fs = fitFontToBox(layer.content, th * (isBeforeAfter ? 0.11 : 0.095), contentW * tw, th * 0.28, targetLineHeight, minRoleFont);
+        const slot = measuredSlots.get('headline');
+        const targetLineHeight = slot?.lineHeight ?? Math.min(origLineHeight, 1.08);
+        const fs = slot?.fontSize ?? fitFontToBox(layer.content, th * (isBeforeAfter ? 0.11 : 0.095), contentW * tw, th * 0.28, targetLineHeight, minRoleFont);
         return safeTextLayer(layer, {
           centerX: leftCenter,
-          centerY: isBeforeAfter ? 0.25 : 0.36,
+          centerY: slot?.centerY ?? (isBeforeAfter ? 0.25 : 0.36),
           widthRatio: contentW,
           fontSize: fs,
           align: 'left',
@@ -1145,14 +1346,19 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         return safeTextLayer(layer, { centerX: rightCenter, centerY: 0.33, widthRatio: rightW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'description': {
-        const fs = fitFontToBox(layer.content, th * 0.032, contentW * tw, th * 0.14, origLineHeight, minRoleFont);
-        return safeTextLayer(layer, { centerX: leftCenter, centerY: isBeforeAfter ? 0.84 : 0.60, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+        const slot = measuredSlots.get('description');
+        const fs = slot?.fontSize ?? fitFontToBox(layer.content, th * 0.032, contentW * tw, th * 0.14, origLineHeight, minRoleFont);
+        return safeTextLayer(layer, { centerX: leftCenter, centerY: slot?.centerY ?? (isBeforeAfter ? 0.84 : 0.60), widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: slot?.lineHeight ?? origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'after-caption': {
         const fs = fitFontToBox(layer.content, th * 0.032, rightW * tw, th * 0.10, origLineHeight, minRoleFont);
         return safeTextLayer(layer, { centerX: rightCenter, centerY: 0.84, widthRatio: rightW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'credit': {
+        if (hasFooterCredit) {
+          const fs = clamp(Math.round(th * 0.018), minRoleFont, 15);
+          return safeTextLayer(layer, { centerX: 0.82, centerY: 0.948, widthRatio: 0.26, fontSize: fs, align: 'right', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+        }
         const fs = clamp(Math.round(th * 0.034), minRoleFont, 28);
         return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.72, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
@@ -1161,12 +1367,20 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         return safeTextLayer(layer, { centerX: leftCenter, centerY: 0.785, widthRatio: contentW, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'website': {
+        if (hasFooterCredit) {
+          const fs = clamp(Math.round(th * 0.022), minRoleFont, 18);
+          return safeTextLayer(layer, { centerX: 0.17, centerY: 0.948, widthRatio: 0.24, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+        }
         const fs = clamp(Math.round(th * 0.024), minRoleFont, 22);
         return safeTextLayer(layer, { centerX: marginX + 0.11, centerY: 0.915, widthRatio: 0.22, fontSize: fs, align: 'left', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       case 'disclosure': {
+        if (hasFooterCredit) {
+          const fs = clamp(Math.round(th * 0.017), minRoleFont, 14);
+          return safeTextLayer(layer, { centerX: 0.49, centerY: 0.948, widthRatio: 0.34, fontSize: fs, align: 'center', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+        }
         const fs = clamp(Math.round(th * 0.020), minRoleFont, 18);
-        return safeTextLayer(layer, { centerX: marginX + 0.28, centerY: 0.915, widthRatio: 0.22, fontSize: fs, align: 'right', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
+        return safeTextLayer(layer, { centerX: marginX + 0.33, centerY: 0.915, widthRatio: 0.20, fontSize: fs, align: 'right', lineHeight: origLineHeight, letterSpacing: scaleLetterSpacing(origSpacing, fs / Math.max(1, origFontSize)) }, targetSize);
       }
       default: {
         const scale = Math.min(tw / sw, th / sh);
@@ -1196,9 +1410,10 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         secondary: { centerX: 0.5, centerY: 0.795, widthRatio: 0.86, heightRatio: 0.22, rotation: 0 },
       };
     } else {
+      const mainYBase = !isSceneCustomProductHunt && hasHighlights ? 0.685 : 0.665;
       placements = {
-        main: { centerX: hasSecondary ? 0.47 : 0.5, centerY: hasSecondary ? 0.60 : 0.665, widthRatio: 0.86, heightRatio: hasSecondary ? 0.31 : 0.43, rotation: 0 },
-        secondary: { centerX: 0.62, centerY: 0.79, widthRatio: 0.62, heightRatio: 0.22, rotation: 0 },
+        main: { centerX: hasSecondary ? 0.47 : 0.5, centerY: hasSecondary ? 0.62 : mainYBase, widthRatio: 0.86, heightRatio: hasSecondary ? 0.30 : 0.40, rotation: 0 },
+        secondary: { centerX: 0.62, centerY: 0.795, widthRatio: 0.62, heightRatio: 0.21, rotation: 0 },
       };
     }
     if (canonical.singlePlacement) {
@@ -1218,6 +1433,11 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
         main: { centerX: 0.26, centerY: 0.60, widthRatio: 0.41, heightRatio: 0.36, rotation: 0 },
         secondary: { centerX: 0.72, centerY: 0.60, widthRatio: 0.41, heightRatio: 0.36, rotation: 0 },
       };
+    } else if (templateId === 'editorial-honey') {
+      placements = {
+        main: { centerX: hasSecondary ? 0.75 : 0.71, centerY: 0.52, widthRatio: hasSecondary ? 0.37 : 0.46, heightRatio: 0.70, rotation: -2 },
+        secondary: { centerX: 0.56, centerY: 0.68, widthRatio: 0.23, heightRatio: 0.38, rotation: 2 },
+      };
     } else {
       placements = {
         main: { centerX: hasSecondary ? 0.76 : 0.72, centerY: 0.50, widthRatio: hasSecondary ? 0.36 : 0.46, heightRatio: 0.78, rotation: -2 },
@@ -1234,7 +1454,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
     if (node.kind === 'button') {
       const btnFrame: ObjectFrame =
         mode === 'landscape'
-          ? { centerX: marginX + 0.10, centerY: 0.74, widthRatio: 0.20, heightRatio: 0.082, rotation: 0 }
+          ? (measuredBtnFrame ?? { centerX: marginX + 0.10, centerY: 0.74, widthRatio: 0.20, heightRatio: 0.082, rotation: 0 })
           : mode === 'portrait'
             ? { centerX: marginX + 0.18, centerY: 0.355, widthRatio: 0.36, heightRatio: 0.044, rotation: 0 }
             : { centerX: marginX + 0.17, centerY: 0.375, widthRatio: 0.34, heightRatio: 0.056, rotation: 0 };
@@ -1263,7 +1483,7 @@ export function adaptCuratedLayoutToCanvas(input: AdaptiveCuratedInput): Adaptiv
     return node;
   });
 
-  const decorations = adaptDecorationsForReflow(doc.decorations, canonical.decorations, mode);
+  const decorations = adaptDecorationsForReflow(doc.decorations, canonical.decorations, mode, templateId, targetSize);
 
   const nextDoc: CompositionDocument = {
     ...docBase,

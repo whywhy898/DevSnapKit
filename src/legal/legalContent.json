@@ -2,23 +2,31 @@
   "privacy": {
     "slug": "privacy",
     "title": "Privacy Policy",
-    "date": "Effective Date: September 29, 2026",
-    "description": "DevSnapKit Privacy Policy: screenshots are rendered locally in your browser and never uploaded. How payments, license keys and local storage are handled.",
+    "date": "Effective Date: November 25, 2026",
+    "description": "DevSnapKit Privacy Policy: manual screenshot editing runs 100% locally in your browser, plus how optional AI Launch from URL, payments, license keys and local storage work.",
     "callout": {
       "label": "Zero-Upload Guarantee:",
-      "text": "All screenshot rendering, styling, image resizing, and OpenGraph card generation happens 100% locally in your web browser. No uploaded images or canvas outputs are ever transferred to or stored on our servers."
+      "text": "When using DevSnapKit Studio with uploaded screenshots, all rendering, styling, image resizing, and PNG/WebP/ZIP export happens 100% locally in your web browser with zero server uploads. Only if you explicitly invoke the optional AI Launch from URL feature are public webpage captures processed remotely as described below."
     },
     "sections": [
       {
-        "heading": "1. Data We Do Not Collect",
-        "body": [{ "text": "We do not collect, view, transmit, or retain your raw screenshots, mockup contents, source code snippets, or exported graphic files. Everything runs client-side using Web APIs (HTML5 Canvas & Blob rendering)." }]
+        "heading": "1. Local Studio Mode — Data We Do Not Collect",
+        "body": [{ "text": "When you upload your own screenshots or images into DevSnapKit Studio, we do not collect, view, transmit, or retain your raw screenshots, mockup contents, source code snippets, or exported graphic files. Everything runs client-side using Web APIs (HTML5 Canvas & Blob rendering)." }]
       },
       {
-        "heading": "2. Payment & License Information",
+        "heading": "2. Optional AI Launch from URL Mode",
+        "body": [
+          { "text": "If you explicitly submit a public website URL using AI Launch from URL, our Cloudflare Worker fetches that public page over HTTPS/HTTP (never private networks or login-gated pages) and captures temporary viewport preview images. Selected candidate preview images and extracted visible webpage text are sent to our third-party multimodal AI provider (Command Code / Google Gemini) solely to propose draft headline, summary, and layout pairings. We do not permanently store captured website screenshots or extracted HTML in our database. For anonymous free trials and abuse prevention, we set an HttpOnly cryptographic trial cookie (" },
+          { "code": "dsk_trial_id" },
+          { "text": "), apply salted SHA-256 hashes of client IP/trial identifiers for rolling quota checks, and may use Cloudflare Turnstile bot verification for non-Pro sessions. You can decline AI URL mode at any time by uploading your own local screenshot instead." }
+        ]
+      },
+      {
+        "heading": "3. Payment & License Information",
         "body": [{ "text": "Payments are securely processed by Creem (Merchant of Record). DevSnapKit never stores credit card details or financial credentials. When you purchase a Pro Lifetime Pass, we only verify the transaction reference to issue your cryptographic license key." }]
       },
       {
-        "heading": "3. Local Storage",
+        "heading": "4. Local Storage",
         "body": [
           { "text": "We store your Pro license activation status and UI preferences in your browser's standard " },
           { "code": "localStorage" },
@@ -26,7 +34,7 @@
         ]
       },
       {
-        "heading": "4. Contact Us",
+        "heading": "5. Contact Us",
         "body": [
           { "text": "If you have any questions or privacy inquiries, contact us directly at " },
           { "email": "support@devsnapkit.com" },

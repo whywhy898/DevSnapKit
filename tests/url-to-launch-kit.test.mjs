@@ -1510,3 +1510,149 @@ test('Command Code OpenAI-compatible vision extraction supports image_url, reaso
   assert.equal(rejected.extractor, 'rules');
   assert.equal(rejected.headline, rulesCopy.headline);
 });
+
+test('Editorial OG reflow (devsnapkit.com reproduction) separates CTA, highlights, footer credit, badge-outline and stays 100% path-independent', () => {
+  const { buildUrlKitSnapshot } = load('src/urlToKit/applyDraft.ts');
+  const { adaptCuratedLayoutToCanvas } = load('src/templates/collection/responsive.ts');
+  const { getCanonicalDimensions } = load('src/canvasDimensions.ts');
+
+  const baseSnapshot = {
+    exportScale: 1,
+    exportFormat: 'png',
+    templateContext: null,
+    primaryMediaOrigin: { kind: 'builtin' },
+    secondaryMediaOrigin: { kind: 'builtin' },
+    compositionDocument: null,
+    textDocument: { version: 1, layers: [] },
+    gradientId: 'sunset',
+    selectedPreset: 'saas-dashboard',
+    imageSrc: '',
+    imageName: '',
+    windowTheme: 'browser',
+    windowTitle: 'demo.example',
+    padding: 48,
+    roundedCorners: 12,
+    shadowLevel: 'soft',
+    shadowOpacity: 35,
+    activeCuratedLayout: null,
+    cornerStyle: 'default',
+    layoutPreset: 'flat',
+    aspectRatioId: 'auto',
+    customCanvasSize: { width: 1500, height: 900 },
+    secondarySrc: null,
+    secondaryName: '',
+    layoutMode: 'single',
+    duoLayout: 'side',
+    bgType: 'solid',
+    solidColor: '#ffffff',
+    isCustomGradient: false,
+    customGradColor1: '#000000',
+    customGradColor2: '#ffffff',
+    customGradAngle: 135,
+    selectedPattern: 'dots',
+    vfxNoise: false,
+    vfxNoiseOpacity: 20,
+    vfxGlow: false,
+    vfxGlowColor: '#6366f1',
+    vfxGlowOpacity: 30,
+    customBrandWatermark: '',
+    logoDataUrl: null,
+    logoPos: 'bottom-left',
+    logoScale: 1,
+    logoOpacity: 1,
+    qrUrl: '',
+    qrPos: 'bottom-right',
+    qrScale: 1,
+    bgImageSrc: null,
+    bgImageBlur: 0,
+    bgImageOpacity: 1,
+    bgImageFit: 'cover',
+    hideMockup: false,
+    mockupZoom: 100,
+    mockupOffsetX: 0,
+    mockupOffsetY: 0,
+    imageZoom: 100,
+    imageOffsetX: 0,
+    imageOffsetY: 0,
+  };
+
+  const snap = buildUrlKitSnapshot(
+    baseSnapshot,
+    {
+      headline: 'Turn Screenshots into\nBeautiful Product Mockups',
+      highlightPhrase: 'Product Mockups',
+      description: 'Add device frames, duo layouts, and 3D angles directly in your browser. Fast, polished, with zero uploads.',
+      eyebrow: 'SCREENSHOT MOCKUP STUDIO',
+      ctaText: 'Create Your First Mock',
+      topBadge: 'IN-BROWSER STUDIO',
+      highlights: ['Realistic device frames', '3D angles in one click', '100% in-browser'],
+      screenshotDataUrl: 'data:image/png;base64,AAAA',
+      secondaryScreenshotDataUrl: null,
+      hostname: 'devsnapkit.com',
+      brandName: 'DevSnapKit',
+      stylePreset: 'brand',
+      brandTheme: { accentColor: '#0ea5e9', surfaceMode: 'light' },
+    },
+    'qa-repro'
+  );
+
+  const phSize = getCanonicalDimensions('product-hunt', 1, 0, 0);
+  const xSize = getCanonicalDimensions('x-post', 1, 0, 0);
+  const ogSize = getCanonicalDimensions('og', 1, 0, 0);
+
+  const directOg = adaptCuratedLayoutToCanvas({
+    templateContext: snap.templateContext,
+    compositionDocument: snap.compositionDocument,
+    textDocument: snap.textDocument,
+    sourceSize: snap.customCanvasSize,
+    targetSize: ogSize,
+  });
+
+  const viaPh = adaptCuratedLayoutToCanvas({
+    templateContext: snap.templateContext,
+    compositionDocument: snap.compositionDocument,
+    textDocument: snap.textDocument,
+    sourceSize: snap.customCanvasSize,
+    targetSize: phSize,
+  });
+  const viaX = adaptCuratedLayoutToCanvas({
+    templateContext: snap.templateContext,
+    compositionDocument: viaPh.compositionDocument,
+    textDocument: viaPh.textDocument,
+    sourceSize: phSize,
+    targetSize: xSize,
+  });
+  const chainedOg = adaptCuratedLayoutToCanvas({
+    templateContext: snap.templateContext,
+    compositionDocument: viaX.compositionDocument,
+    textDocument: viaX.textDocument,
+    sourceSize: xSize,
+    targetSize: ogSize,
+  });
+
+  assert.deepEqual(chainedOg.compositionDocument, directOg.compositionDocument);
+  assert.deepEqual(chainedOg.textDocument, directOg.textDocument);
+
+  const roles = snap.templateContext.textRoles;
+  const byId = new Map(directOg.textDocument.layers.map(l => [l.id, l]));
+  const cta = directOg.compositionDocument.objects.find(o => o.kind === 'button');
+  const highlights = byId.get(roles.highlights);
+  const credit = byId.get(roles.credit);
+  const website = byId.get(roles.website);
+  const disclosure = byId.get(roles.disclosure);
+  const badge = byId.get(roles.badge);
+  const badgeOutline = directOg.compositionDocument.decorations.find(d => d.id === 'badge-outline');
+  const bottomRule = directOg.compositionDocument.decorations.find(d => d.id === 'bottom-rule');
+
+  assert.ok(cta && highlights && credit && website && disclosure && badge && badgeOutline && bottomRule);
+  // Highlights sit cleanly below CTA bottom and above footer rule
+  assert.ok(highlights.centerY > cta.frame.centerY + cta.frame.heightRatio / 2, 'highlights must sit below CTA');
+  assert.ok(highlights.centerY < bottomRule.frame.centerY, 'highlights must sit above bottom rule');
+  // Credit sits in bottom-right footer, completely separated from CTA and footer peers
+  assert.ok(credit.centerY > bottomRule.frame.centerY, 'credit must remain in footer');
+  assert.ok(website.centerX + website.widthRatio / 2 < disclosure.centerX - disclosure.widthRatio / 2);
+  assert.ok(disclosure.centerX + disclosure.widthRatio / 2 < credit.centerX - credit.widthRatio / 2);
+  // Badge sits centered inside badge-outline at top-right
+  assert.ok(Math.abs(badge.centerX - badgeOutline.frame.centerX) < 0.01);
+  assert.ok(Math.abs(badge.centerY - badgeOutline.frame.centerY) < 0.01);
+});

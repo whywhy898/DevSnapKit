@@ -27,6 +27,22 @@ export function exportTargetLabel(target: MockupExportTarget) {
   return `${target.label || target.id || 'Canvas'} (${target.width}×${target.height})`;
 }
 
+function rectOverlapArea(
+  a: { left: number; top: number; right: number; bottom: number },
+  b: { left: number; top: number; right: number; bottom: number }
+): { w: number; h: number } {
+  return {
+    w: Math.min(a.right, b.right) - Math.max(a.left, b.left),
+    h: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+  };
+}
+
+function measureGlyphRects(node: HTMLElement): DOMRect[] {
+  const range = node.ownerDocument.createRange();
+  range.selectNodeContents(node);
+  return [...range.getClientRects()].filter(rect => rect.width > 0.5 && rect.height > 0.5);
+}
+
 /** Keep target DOM layouts, not canvas bitmaps, through the frozen export.
  * Every target is checked before rasterize can expose the first file. Resource
  * preparation is shared; each target retains its own readiness and layout. */
@@ -81,20 +97,65 @@ export async function prepareMockupExport(input: MockupArtworkProps, requested: 
     for (let index = 0; index < targets.length; index++) {
       const start = performance.now(), target = targets[index], artwork = artworks[index], targetProps = targetPropsList[index];
       await stableArtworkLayout(artwork);
+      const visibleTextNodes: Array<{ index: number; layerId: string; label: string; glyphs: DOMRect[] }> = [];
       for (let layerIndex = 0; layerIndex < targetProps.textDocument.layers.length; layerIndex++) {
         const layer = targetProps.textDocument.layers[layerIndex];
         if (targetProps.compositionDocument?.hiddenIds.includes(layer.id)) continue;
         let issue = '';
         try { validateText(layer); } catch (error) { issue = (error as Error).message; }
+        const node = layer.content.trim()
+          ? [...artwork.querySelectorAll<HTMLElement>('[data-canvas-text]')].find(el => el.dataset.canvasText === layer.id)
+          : undefined;
         if (!issue && layer.content.trim()) {
-          const node = [...artwork.querySelectorAll<HTMLElement>('[data-canvas-text]')].find(node => node.dataset.canvasText === layer.id);
           issue = node ? textBoxIssue(layer, target, Math.max(node.offsetHeight, node.scrollHeight), node.offsetHeight, textHorizontalExtent(node, 1)) ?? '' : 'Text layout is missing.';
+        }
+        if (node && !issue) {
+          visibleTextNodes.push({
+            index: layerIndex,
+            layerId: layer.id,
+            label: layer.content.slice(0, 32) || layer.id,
+            glyphs: measureGlyphRects(node),
+          });
         }
         if (issue) issues.push(`${exportTargetLabel(target)} — Text ${layerIndex + 1} “${layer.content.slice(0, 32) || layer.id}”: ${issue}`);
       }
+      const buttonBoxes: Array<{ id: string; rect: DOMRect }> = [];
       for (const node of artwork.querySelectorAll<HTMLElement>('[data-composition-text]')) {
         const label = node.querySelector<HTMLElement>('[data-composition-label]');
-        if (label && (!label.textContent?.trim() || label.scrollWidth > label.clientWidth + 1 || node.offsetHeight > node.parentElement!.clientHeight + 1 || boxOutsideCanvas(node.getBoundingClientRect(), artwork.getBoundingClientRect()))) issues.push(`${exportTargetLabel(target)} — ${node.dataset.compositionText}: button text is empty or overflows its layout/canvas.`);
+        if (label) {
+          buttonBoxes.push({ id: node.dataset.compositionText || 'cta', rect: node.getBoundingClientRect() });
+          if (!label.textContent?.trim() || label.scrollWidth > label.clientWidth + 1 || node.offsetHeight > node.parentElement!.clientHeight + 1 || boxOutsideCanvas(node.getBoundingClientRect(), artwork.getBoundingClientRect())) {
+            issues.push(`${exportTargetLabel(target)} — ${node.dataset.compositionText}: button text is empty or overflows its layout/canvas.`);
+          }
+        }
+      }
+      const minBtnTol = Math.min(target.width, target.height) < 420 ? 2.5 : 4;
+      for (const item of visibleTextNodes) {
+        for (const btn of buttonBoxes) {
+          const hit = item.glyphs.some(g => {
+            const ov = rectOverlapArea(g, btn.rect);
+            return ov.w > minBtnTol && ov.h > minBtnTol;
+          });
+          if (hit) {
+            issues.push(`${exportTargetLabel(target)} — Text ${item.index + 1} “${item.label}” overlaps ${btn.id} button.`);
+          }
+        }
+      }
+      const minTextTol = Math.min(target.width, target.height) < 420 ? 4 : 5;
+      for (let i = 0; i < visibleTextNodes.length; i++) {
+        for (let j = i + 1; j < visibleTextNodes.length; j++) {
+          const a = visibleTextNodes[i];
+          const b = visibleTextNodes[j];
+          const hit = a.glyphs.some(g1 =>
+            b.glyphs.some(g2 => {
+              const ov = rectOverlapArea(g1, g2);
+              return ov.w > minTextTol && ov.h > minTextTol && ov.h >= Math.min(g1.height, g2.height) * 0.25;
+            })
+          );
+          if (hit) {
+            issues.push(`${exportTargetLabel(target)} — Text ${a.index + 1} “${a.label}” overlaps Text ${b.index + 1} “${b.label}”.`);
+          }
+        }
       }
       metrics.targets[index].layoutMs = performance.now() - start;
     }

@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { launchBrowser } from './helpers/browser.mjs';
+import { launchBrowser, clickButton, revealInspectorControl } from './helpers/browser.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -697,4 +697,258 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
 
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+test('QA P1 & P2 regressions: Editorial OG 1200x630 exports cleanly without overlap, deliberate overlap blocks export, bare domain submits, and slow Turnstile recovers', async t => {
+  const base = await serveBuild(t);
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  await page.setViewport({ width: 1440, height: 960, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+
+  const postedPayloads = [];
+  await page.evaluateOnNewDocument(() => {
+    localStorage.setItem('devsnapkit_welcome_dismissed', 'true');
+    localStorage.setItem('devsnapkit_welcome_seen', '1');
+    window.__capturedDownloads = [];
+    const blobByUrl = new Map();
+    const origCreateObjectURL = URL.createObjectURL;
+    URL.createObjectURL = function (blob) {
+      const u = origCreateObjectURL.call(URL, blob);
+      blobByUrl.set(u, blob);
+      return u;
+    };
+    const origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download && this.href?.startsWith('blob:')) {
+        const blob = blobByUrl.get(this.href);
+        const dl = { name: this.download, size: 0, base64: '' };
+        window.__capturedDownloads.push(dl);
+        if (blob) {
+          blob.arrayBuffer().then(buf => {
+            const bytes = new Uint8Array(buf);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            dl.size = buf.byteLength;
+            dl.base64 = btoa(bin);
+          });
+        }
+        return;
+      }
+      return origClick.apply(this, arguments);
+    };
+
+    let renderCount = 0;
+    window.turnstile = {
+      render(_el, opts) {
+        renderCount += 1;
+        if (renderCount === 1) {
+          // Simulate failed / blocked first Turnstile attempt so user gets explicit Retry UI
+          setTimeout(() => opts['error-callback']?.(), 40);
+        } else {
+          setTimeout(() => opts.callback?.('XXXX.RECOVERED.TOKEN.XXXX'), 40);
+        }
+        return `mock-widget-${renderCount}`;
+      },
+      reset() {},
+      remove() {},
+    };
+  });
+
+  await page.setRequestInterception(true);
+  page.on('request', async req => {
+    const u = new URL(req.url());
+    if (u.pathname === '/api/url-to-kit/config') {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          enabled: true,
+          turnstileSiteKey: '1x00000000000000000000AA',
+          allowAnyPublicDomain: true,
+          allowedDomains: [],
+          defaultPerUserLimit: 3,
+          freeTrialLimit: 3,
+          proDailyLimit: 20,
+          inviteRequired: false,
+        }),
+      });
+      return;
+    }
+    if (u.pathname === '/api/url-to-kit' && req.method() === 'POST') {
+      const body = JSON.parse(req.postData() || '{}');
+      postedPayloads.push(body);
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          status: 'ready',
+          hostname: new URL(body.url).hostname,
+          screenshotDataUrl: SAMPLE_PNG_1X1,
+          secondaryScreenshotDataUrl: null,
+          screenshotLabel: 'Product UI preview',
+          headline: 'Turn Screenshots into\nBeautiful Product Mockups',
+          highlightPhrase: 'Product Mockups',
+          headlineSource: 'From <h1>',
+          description: 'Add device frames, duo layouts, and 3D angles directly in your browser. Fast, polished, with zero uploads.',
+          descriptionSource: 'From hero subtitle',
+          eyebrow: 'SCREENSHOT MOCKUP STUDIO',
+          ctaText: 'Create Your First Mock',
+          topBadge: 'IN-BROWSER STUDIO',
+          highlights: ['Realistic device frames', '3D angles in one click', '100% in-browser'],
+          brandTheme: { accentColor: '#0ea5e9', backgroundColor: '#ffffff', surfaceMode: 'light' },
+          brandName: 'DevSnapKit',
+          extractor: 'gemini-3.8-flash',
+        }),
+      });
+      return;
+    }
+    if (u.pathname.startsWith('/api/')) {
+      await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return;
+    }
+    await req.continue();
+  });
+
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-from-url-trigger]');
+  await page.click('[data-from-url-trigger]');
+  await page.waitForSelector('[data-url-kit-input]');
+
+  // Wait for first Turnstile error -> explicit Retry button appears (no misleading "check below" dead-end)
+  await page.waitForSelector('[data-url-kit-turnstile-retry]');
+  const retryText = await page.$eval('[data-url-kit-turnstile-retry]', el => el.textContent || '');
+  assert.match(retryText, /Retry verification/);
+
+  // Enter bare domain WITHOUT https:// and click Retry verification, then submit
+  await page.type('[data-url-kit-input]', 'devsnapkit.com');
+  await page.click('[data-url-kit-turnstile-retry]');
+  await new Promise(r => setTimeout(r, 80));
+  await page.click('[data-url-kit-submit]');
+
+  await page.waitForSelector('[data-url-kit-preview]');
+  assert.equal(postedPayloads.length, 1);
+  assert.equal(postedPayloads[0].url, 'https://devsnapkit.com/');
+  assert.equal(postedPayloads[0].turnstileToken, 'XXXX.RECOVERED.TOKEN.XXXX');
+
+  // Apply Editorial (brand)
+  await page.click('[data-url-kit-style="brand"]');
+  await page.click('[data-url-kit-apply]');
+  await page.waitForSelector('[data-url-kit-hero-notice]');
+
+  // Reproduce QA sequence: Product Hunt -> X -> Facebook / OG (1200x630)
+  for (const preset of ['product-hunt', 'x-post', 'og']) {
+    await page.click('[data-platform-size-trigger]');
+    await page.waitForSelector(`[data-platform-option="${preset}"]`);
+    await page.click(`[data-platform-option="${preset}"]`);
+    await new Promise(r => setTimeout(r, 120));
+  }
+  await page.waitForFunction(() => document.querySelector('[data-platform-size-trigger]')?.textContent?.includes('1200 × 630'));
+
+  // Switch Export sidebar and trigger 1x PNG download -> must pass inter-layer collision check & produce valid PNG
+  await page.evaluate(() => {
+    const tab = [...document.querySelectorAll('aside button')].find(b => b.textContent?.trim() === 'Export');
+    tab?.click();
+  });
+  await page.click('[data-export-scale="1"]');
+  const beforeDl = await page.evaluate(() => window.__capturedDownloads.length);
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('aside button')].find(b => /Download 1x \(1200×630\)/.test(b.textContent || ''));
+    btn?.click();
+  });
+  await page.waitForFunction(
+    prev => window.__capturedDownloads.length > prev || Boolean(document.querySelector('[data-text-export-error]')),
+    { timeout: 30000 },
+    beforeDl
+  );
+  const ogExportErr = await page.$eval('[data-text-export-error]', el => el.textContent).catch(() => null);
+  assert.equal(ogExportErr, null, `Editorial OG 1200x630 export should succeed cleanly: ${ogExportErr}`);
+  const ogDl = await page.evaluate(idx => window.__capturedDownloads[idx], beforeDl);
+  assert.ok(ogDl.size > 10000, `Expected real OG PNG export > 10KB, got ${ogDl.size}`);
+
+  if (process.env.QA_OG_EVIDENCE_PATH && ogDl.base64) {
+    await fs.mkdir(path.dirname(process.env.QA_OG_EVIDENCE_PATH), { recursive: true });
+    await fs.writeFile(process.env.QA_OG_EVIDENCE_PATH, Buffer.from(ogDl.base64, 'base64'));
+  }
+
+  // Verify the other 4 UrlKit layouts on OG (1200x630) also export 1x PNG cleanly with zero overlap errors
+  for (const styleId of ['minimal', 'dark', 'spotlight', 'paper']) {
+    await page.click(`[data-url-kit-canvas-style="${styleId}"]`);
+    await new Promise(r => setTimeout(r, 120));
+    await page.click('[data-platform-size-trigger]');
+    await page.waitForSelector('[data-platform-option="og"]');
+    await page.click('[data-platform-option="og"]');
+    await page.waitForFunction(() => document.querySelector('[data-platform-size-trigger]')?.textContent?.includes('1200 × 630'));
+    await page.click('[data-export-scale="1"]');
+    const idx = await page.evaluate(() => window.__capturedDownloads.length);
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll('aside button')].find(b => /Download 1x \(1200×630\)/.test(b.textContent || ''));
+      btn?.click();
+    });
+    await page.waitForFunction(
+      prev => window.__capturedDownloads.length > prev || Boolean(document.querySelector('[data-text-export-error]')),
+      { timeout: 30000 },
+      idx
+    );
+    const err = await page.$eval('[data-text-export-error]', el => el.textContent).catch(() => null);
+    assert.equal(err, null, `Expected ${styleId} at OG 1200x630 to export without overlap error: ${err}`);
+  }
+
+  // Verify deliberate overlap (moving a text layer onto CTA button) triggers Export blocked
+  await page.click('[data-url-kit-canvas-style="brand"]');
+  await new Promise(r => setTimeout(r, 120));
+  await page.click('[data-platform-size-trigger]');
+  await page.waitForSelector('[data-platform-option="og"]');
+  await page.click('[data-platform-option="og"]');
+  await page.waitForFunction(() => document.querySelector('[data-platform-size-trigger]')?.textContent?.includes('1200 × 630'));
+  const targetCoords = await page.evaluate(() => {
+    const cta = document.querySelector('[data-composition-object="cta"]');
+    const canvas = document.querySelector('#studio-canvas');
+    if (!cta || !canvas) return null;
+    const cRect = canvas.getBoundingClientRect();
+    const bRect = cta.getBoundingClientRect();
+    const scale = cRect.width / 1200;
+    return {
+      x: String(Math.round((bRect.left + bRect.width / 2 - cRect.left) / scale)),
+      y: String(Math.round((bRect.top + bRect.height / 2 - cRect.top) / scale)),
+    };
+  });
+  assert.ok(targetCoords, 'Expected CTA coordinates on canvas');
+  await clickButton(page, 'Text');
+  await page.waitForSelector('[aria-label="Current text"]');
+  const creditId = await page.$$eval('[aria-label="Current text"] option', opts =>
+    opts.find(o => /credit/i.test(o.value) || /Visual crafted/i.test(o.textContent || ''))?.value || ''
+  );
+  assert.ok(creditId, 'Expected credit text layer in Text selector');
+  await page.select('[aria-label="Current text"]', creditId);
+  for (const [label, val] of [['Text x', targetCoords.x], ['Text y', targetCoords.y]]) {
+    const sel = `[data-canvas-text-controls] [aria-label="${label}"]`;
+    await revealInspectorControl(page, sel);
+    const inp = await page.$(sel);
+    await inp.focus();
+    await page.keyboard.down('Control');
+    await page.keyboard.press('a');
+    await page.keyboard.up('Control');
+    await page.keyboard.type(val);
+    await page.keyboard.press('Enter');
+  }
+  await clickButton(page, 'Export');
+  await page.click('[data-export-scale="1"]');
+  await new Promise(r => setTimeout(r, 100));
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('aside button')].find(b => /Download 1x \(1200×630\)/.test(b.textContent || ''));
+    btn?.click();
+  });
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('[role="alert"]')].some(n => /Export blocked/.test(n.textContent || '') && /overlaps/i.test(n.textContent || '')),
+    { timeout: 15000 }
+  );
+
+  assert.deepEqual(errors, []);
+  await context.close();
 });

@@ -135,9 +135,9 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
 
 // Progressive landing-page URL-to-Poster entry: reveals only when /api/url-to-kit/config is enabled.
 (() => {
-  const form = document.getElementById('landing-url-kit-form');
-  if (!form || root.classList.contains('dsk-app')) return;
-  const input = document.getElementById('landing-url-kit-input');
+  const form = document.querySelector('#landing-url-kit-form');
+  if (!form || root.classList.contains('dsk-app') || typeof fetch !== 'function') return;
+  const input = document.querySelector('#landing-url-kit-input');
   const errorEl = form.querySelector('[data-landing-url-kit-error]');
 
   fetch('/api/url-to-kit/config', { method: 'GET', cache: 'no-store' })
@@ -190,6 +190,6 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
       showError('Localhost and raw IP addresses are not allowed.');
       return;
     }
-    location.assign(`/?editor=1&from_url=${encodeURIComponent(parsed.toString())}`);
+    location.assign(`/?editor=1#from_url=${encodeURIComponent(parsed.toString())}`);
   });
 })();

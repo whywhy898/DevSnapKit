@@ -717,13 +717,21 @@ export default function App() {
 
   useEffect(() => {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const rawFromUrl = params.get('from_url')?.trim() || '';
+      const hashRaw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
+      const hashParams = new URLSearchParams(hashRaw);
+      const queryParams = new URLSearchParams(window.location.search);
+      const rawFromUrl = (hashParams.get('from_url') || queryParams.get('from_url') || '').trim();
       if (rawFromUrl) {
         pendingFromUrlRef.current = rawFromUrl;
-        params.delete('from_url');
-        const nextQuery = params.toString();
-        window.history.replaceState({}, '', `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`);
+        hashParams.delete('from_url');
+        queryParams.delete('from_url');
+        const nextQuery = queryParams.toString();
+        const nextHash = hashParams.toString();
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${nextHash ? `#${nextHash}` : ''}`
+        );
       }
     } catch {}
     const controller = new AbortController();

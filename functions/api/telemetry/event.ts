@@ -1,7 +1,29 @@
 // Cloudflare Pages Function: /api/telemetry/event
 // Ingests anonymous client-side telemetry events (page views, exports, clicks) into D1 and KV
 
-import { sanitizeUrlKitMetadata } from '../../lib/url-to-kit-auth';
+const URL_KIT_TELEMETRY_KEYS = new Set([
+  'status',
+  'errorCode',
+  'latencyBucket',
+  'degraded',
+  'extractor',
+  'hasImage',
+  'replacedImage',
+  'canvasAspect',
+  'method',
+]);
+
+function sanitizeUrlKitMetadata(metadata: unknown): Record<string, string | number | boolean> | undefined {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return undefined;
+  const clean: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(metadata as Record<string, unknown>)) {
+    if (!URL_KIT_TELEMETRY_KEYS.has(key)) continue;
+    if (typeof value === 'boolean') clean[key] = value;
+    else if (typeof value === 'number' && Number.isFinite(value)) clean[key] = value;
+    else if (typeof value === 'string') clean[key] = value.slice(0, 48);
+  }
+  return Object.keys(clean).length > 0 ? clean : undefined;
+}
 
 interface Env {
   DB?: any;                    // Cloudflare D1 database binding
