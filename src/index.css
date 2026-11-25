@@ -313,21 +313,123 @@ body.theme-light .min-h-screen {
   background-color: #f1f5f9 !important;
 }
 
-.theme-light main div.bg-\[\#0c0d14\]\/85 button[data-from-url-trigger] {
-  background: linear-gradient(135deg, #4f46e5 0%, #3b5bfd 52%, #2563eb 100%) !important;
-  color: #ffffff !important;
-  font-weight: 700 !important;
-  box-shadow: 0 4px 12px rgba(59, 91, 253, 0.28) !important;
+/* Standalone Flagship AI Launch CTA (Top-Right of Canvas Stage) */
+.ai-launch-hero-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 13px 0 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(224, 231, 255, 0.42);
+  background: linear-gradient(125deg, #4338ca 0%, #6d28d9 40%, #2563eb 78%, #0284c7 100%);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow:
+    0 8px 22px -4px rgba(79, 70, 229, 0.52),
+    0 2px 6px rgba(37, 99, 235, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
 }
 
-.theme-light main div.bg-\[\#0c0d14\]\/85 button[data-from-url-trigger] svg,
-.theme-light main div.bg-\[\#0c0d14\]\/85 button[data-from-url-trigger] span {
-  color: #ffffff !important;
+.ai-launch-hero-btn::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -50%;
+  width: 44%;
+  background: linear-gradient(105deg, transparent 15%, rgba(255, 255, 255, 0.36) 50%, transparent 85%);
+  transform: translateX(-160%) skewX(-18deg);
+  animation: ai-launch-sheen 5.5s ease-in-out infinite;
+  pointer-events: none;
 }
 
-.theme-light main div.bg-\[\#0c0d14\]\/85 button[data-from-url-trigger]:hover:not(:disabled) {
-  background: linear-gradient(135deg, #4338ca 0%, #2e4ee8 52%, #1d4ed8 100%) !important;
-  color: #ffffff !important;
+@keyframes ai-launch-sheen {
+  0%, 62% { transform: translateX(-160%) skewX(-18deg); }
+  88%, 100% { transform: translateX(460%) skewX(-18deg); }
+}
+
+.ai-launch-hero-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 12px 28px -4px rgba(79, 70, 229, 0.62),
+    0 4px 12px rgba(14, 165, 233, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.ai-launch-hero-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ai-launch-hero-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.ai-launch-hero-btn__icon {
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.ai-launch-hero-btn__label {
+  position: relative;
+  z-index: 1;
+  color: #ffffff;
+  font-weight: 750;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
+}
+
+.ai-launch-hero-btn__arrow {
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.9);
+  transition: transform 0.18s ease;
+}
+
+.ai-launch-hero-btn:hover:not(:disabled) .ai-launch-hero-btn__arrow {
+  transform: translate(1.5px, -1.5px);
+}
+
+html.theme-dark .ai-launch-hero-btn {
+  border-color: rgba(165, 180, 252, 0.48);
+  box-shadow:
+    0 8px 26px -3px rgba(99, 102, 241, 0.58),
+    0 0 0 1px rgba(129, 140, 248, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+html.theme-light .ai-launch-hero-btn {
+  border-color: rgba(79, 70, 229, 0.35);
+  box-shadow:
+    0 8px 20px -4px rgba(79, 70, 229, 0.42),
+    0 3px 8px rgba(37, 99, 235, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-launch-hero-btn::after {
+    animation: none;
+    display: none;
+  }
 }
 
 

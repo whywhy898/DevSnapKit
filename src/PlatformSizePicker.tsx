@@ -170,7 +170,7 @@ export function PlatformSizePicker({
       {isTemplateActive && (
         <span
           data-template-adaptive-badge
-          className={`hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-semibold border ${
+          className={`hidden min-[1400px]:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-semibold border ${
             light
               ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
               : 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30'

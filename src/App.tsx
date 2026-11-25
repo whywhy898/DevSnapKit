@@ -71,6 +71,7 @@ import { TextControls } from './text/TextControls';
 import { getCanonicalDimensions } from './canvasDimensions';
 import { useTextLayoutValidation, type CanvasSizingAction } from './text/useTextLayoutValidation';
 import { FromUrlModal } from './urlToKit/FromUrlModal';
+import { AiLaunchIcon } from './urlToKit/AiLaunchIcon';
 import { fetchUrlKitConfig } from './urlToKit/client';
 import { buildUrlKitSnapshot, URL_KIT_STYLE_OPTIONS } from './urlToKit/applyDraft';
 import type { UrlKitConfig, UrlKitDraft, UrlKitStylePreset } from './urlToKit/types';
@@ -2574,39 +2575,25 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
 
           
-          {/* Top Stage Bar: Destination-first Platform Size Picker + Canvas Toolbar */}
-          <div className="w-full max-w-[1180px] shrink-0 mb-1.5 flex flex-wrap items-center justify-between gap-2 z-20">
-            <PlatformSizePicker
-              activeAspectId={aspectRatio.id}
-              canvasSize={canvasLogicalSize}
-              autoSize={{ width: canonicalAutoW, height: canonicalAutoH }}
-              customSize={customCanvasSize}
-              isTemplateActive={Boolean(compositionDocument?.templateId && isCuratedTemplateAvailable(compositionDocument.templateId))}
-              light={themeMode === 'light'}
-              onSelectPreset={id => {
-                handleSelectCanvasSize(id);
-              }}
-              onApplyCustomSize={size => applyCustomCanvasSize(size)}
-            />
+          {/* Top Stage Bar: Left Size Picker · Center Utility Toolbar · Right Standalone AI Launch CTA */}
+          <div className="w-full max-w-[1180px] shrink-0 mb-1.5 flex flex-wrap xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-between gap-2 z-20">
+            <div className="xl:justify-self-start flex items-center">
+              <PlatformSizePicker
+                activeAspectId={aspectRatio.id}
+                canvasSize={canvasLogicalSize}
+                autoSize={{ width: canonicalAutoW, height: canonicalAutoH }}
+                customSize={customCanvasSize}
+                isTemplateActive={Boolean(compositionDocument?.templateId && isCuratedTemplateAvailable(compositionDocument.templateId))}
+                light={themeMode === 'light'}
+                onSelectPreset={id => {
+                  handleSelectCanvasSize(id);
+                }}
+                onApplyCustomSize={size => applyCustomCanvasSize(size)}
+              />
+            </div>
 
-          {/* Top Canvas Action Bar: History & Shortcuts (F1/F2) */}
-          <div data-canvas-toolbar className="relative shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
-            {urlKitConfig?.enabled && (
-              <>
-                <button
-                  type="button"
-                  data-from-url-trigger
-                  disabled={isExporting || preparingTemplate}
-                  onClick={() => setShowFromUrlModal(true)}
-                  className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-blue-500 text-white font-bold shadow-sm shadow-indigo-500/30 transition-all cursor-pointer flex items-center gap-1.5 text-xs disabled:opacity-40"
-                  title="AI Launch from URL — capture your website & craft a launch visual with AI"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span className="text-[11px] font-bold">AI Launch from URL</span>
-                </button>
-                <div className="h-3.5 w-px bg-white/10 mx-0.5" />
-              </>
-            )}
+          {/* Center Canvas Utility Bar: Text, History, Shortcuts, Export (F1/F2) */}
+          <div data-canvas-toolbar className="xl:justify-self-center relative shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
             <button type="button" aria-label="Add text" disabled={isExporting || textDocument.layers.length >= 20}
               onClick={() => { finishCompositionEdit(); setSelectedObject(null); setElementSection('text'); setSidebarTab('text'); textEditor.add(); }}
               className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-xs disabled:opacity-40"
@@ -2628,7 +2615,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               title="Undo (Ctrl+Z / ⌘Z)"
             >
               <Undo2 className="w-4 h-4" />
-              <span className="hidden sm:inline text-[11px] font-medium pr-0.5">Undo</span>
+              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">Undo</span>
             </button>
 
             {/* Redo Button (F1) */}
@@ -2647,7 +2634,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               title="Redo (Ctrl+Shift+Z / ⇧⌘Z)"
             >
               <Redo2 className="w-4 h-4" />
-              <span className="hidden sm:inline text-[11px] font-medium pr-0.5">Redo</span>
+              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">Redo</span>
             </button>
 
             <div className="h-3.5 w-[1px] bg-white/10 mx-0.5" />
@@ -2660,7 +2647,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               title="Keyboard Shortcuts (?)"
             >
               <Keyboard className="w-4 h-4" />
-              <span className="hidden sm:inline text-[11px] font-medium pr-0.5">Shortcuts</span>
+              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">Shortcuts</span>
               <kbd className="hidden sm:inline text-[11px] text-white/80 font-mono bg-white/10 border border-white/20 px-1 rounded">?</kbd>
             </button>
 
@@ -2824,6 +2811,25 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 </>
               )}
             </div>
+          </div>
+
+          <div className="xl:justify-self-end flex items-center shrink-0">
+            {urlKitConfig?.enabled && (
+              <button
+                type="button"
+                data-from-url-trigger
+                disabled={isExporting || preparingTemplate}
+                onClick={() => setShowFromUrlModal(true)}
+                className="ai-launch-hero-btn group"
+                title="AI Launch from URL — capture your website & craft a launch visual with AI"
+              >
+                <span className="ai-launch-hero-btn__icon" aria-hidden="true">
+                  <AiLaunchIcon className="w-3.5 h-3.5" />
+                </span>
+                <span className="ai-launch-hero-btn__label">AI Launch from URL</span>
+                <span className="ai-launch-hero-btn__arrow" aria-hidden="true">↗</span>
+              </button>
+            )}
           </div>
           </div>
 

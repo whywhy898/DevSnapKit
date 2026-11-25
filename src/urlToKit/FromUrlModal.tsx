@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, KeyRound, Loader2, RefreshCw, ShieldAlert, Sparkles, Upload, X } from 'lucide-react';
 import { Modal } from '../Modal';
 import { trackEvent } from '../telemetry';
+import { AiLaunchIcon } from './AiLaunchIcon';
 import { resolveUrlKitPalette, URL_KIT_STYLE_OPTIONS } from './applyDraft';
 import { latencyBucket, normalizeClientUrl, requestUrlKitDraft } from './client';
 import type { UrlKitConfig, UrlKitDraft, UrlKitQuotaInfo, UrlKitStylePreset } from './types';
@@ -436,7 +437,7 @@ export function FromUrlModal({
 
         <div className="space-y-1.5 pr-8">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-bold">
-            <Sparkles className="w-3.5 h-3.5" />
+            <AiLaunchIcon className="w-3.5 h-3.5" />
             <span>AI Launch from URL</span>
           </div>
           <h3 className="text-lg font-extrabold text-white">Turn your website into a launch visual with AI</h3>
