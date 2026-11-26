@@ -1284,7 +1284,10 @@ export function FromUrlModal({
               </div>
               )
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/70 p-4 text-center space-y-1">
+              <div
+                data-url-kit-no-shot
+                className="rounded-xl border border-dashed border-slate-700 bg-slate-950/70 p-4 text-center space-y-1"
+              >
                 <span className="text-xs font-semibold text-slate-200 block">
                   No hero screenshot captured
                 </span>

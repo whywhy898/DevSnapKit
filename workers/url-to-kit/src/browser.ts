@@ -221,9 +221,9 @@ export async function captureWithBrowserRun(options: CaptureOptions): Promise<Br
 
   const startedAt = Date.now();
 
-  const timeoutMs = Math.min(16_000, Math.max(3_000, Number(env.URL_KIT_CAPTURE_TIMEOUT_MS || 14_000)));
+  const timeoutMs = Math.min(20_000, Math.max(3_000, Number(env.URL_KIT_CAPTURE_TIMEOUT_MS || 18_000)));
   const maxRequests = Math.max(10, Number(env.URL_KIT_MAX_REQUESTS || 60));
-  const maxBytes = Math.max(512_000, Number(env.URL_KIT_MAX_BYTES || 8_388_608));
+  const maxBytes = Math.max(512_000, Number(env.URL_KIT_MAX_BYTES || 16_777_216));
   const publicWebMode = Boolean(options.publicWebMode);
   const staticSet = new Set(allowedStaticAssetDomains.map(d => d.trim().toLowerCase()).filter(Boolean));
   const browserLaunchOptions = publicWebMode ? undefined : { guardrails: buildGuardrailsPolicy(matchedApex, allowedStaticAssetDomains) };
@@ -232,6 +232,7 @@ export async function captureWithBrowserRun(options: CaptureOptions): Promise<Br
   let timedOut = false;
   let hardViolation: string | null = null;
   let resourceLimitError: string | null = null;
+  let byteBudgetExceeded = false;
   let navigationHttpStatus = preflightSignals.httpStatus;
 
   const timer = setTimeout(() => {
@@ -292,6 +293,10 @@ export async function captureWithBrowserRun(options: CaptureOptions): Promise<Br
     page.on('request', (req: HTTPRequest) => {
       totalIntercepted += 1;
       if (totalIntercepted > maxRequests * 3) {
+        if (publicWebMode) {
+          req.abort('blockedbyclient').catch(() => {});
+          return;
+        }
         resourceLimitError = 'Page exceeded maximum subresource request limit.';
         req.abort('failed').catch(() => {});
         sessionController.abort(new Error('resource_limit'));
@@ -300,6 +305,10 @@ export async function captureWithBrowserRun(options: CaptureOptions): Promise<Br
 
       const decision = classifyOutboundRequest(req.url(), req.resourceType(), matchedApex, staticSet, { publicWebMode });
       if (decision === 'allow') {
+        if (publicWebMode && byteBudgetExceeded && req.resourceType() !== 'document') {
+          req.abort('blockedbyclient').catch(() => {});
+          return;
+        }
         allowedRequestCount += 1;
         if (allowedRequestCount > maxRequests) {
           if (publicWebMode) {
@@ -339,12 +348,24 @@ export async function captureWithBrowserRun(options: CaptureOptions): Promise<Br
         }
         const cl = Number(res.headers()['content-length'] || 0);
         let bytes = Number.isFinite(cl) && cl > 0 ? cl : 0;
-        if (!bytes && res.status() >= 200 && res.status() < 300) {
+        if (!bytes) {
+          const cr = res.headers()['content-range'];
+          const rangeMatch = cr ? cr.match(/bytes\s+(\d+)-(\d+)\//i) : null;
+          if (rangeMatch) {
+            const span = Number(rangeMatch[2]) - Number(rangeMatch[1]) + 1;
+            if (Number.isFinite(span) && span > 0) bytes = span;
+          }
+        }
+        if (!bytes && !publicWebMode && res.status() >= 200 && res.status() < 300) {
           const buf = await res.buffer().catch(() => null);
           bytes = buf ? buf.byteLength : 0;
         }
         totalBytes += bytes;
         if (totalBytes > maxBytes) {
+          if (publicWebMode) {
+            byteBudgetExceeded = true;
+            return;
+          }
           resourceLimitError = 'Page exceeded maximum downloaded byte limit.';
           sessionController.abort(new Error('resource_limit'));
         }

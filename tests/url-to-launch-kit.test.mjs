@@ -1195,6 +1195,9 @@ test('Public wildcard mode (*) allows any valid public site while enforcing SSRF
   assert.equal(classifyOutboundRequest('https://us.i.posthog.com/e/', 'fetch', 'honeywerank.com', emptyStatic, { publicWebMode: true }), 'silent_block');
   assert.equal(classifyOutboundRequest('https://thirdparty-embed.example.net/frame', 'document', 'honeywerank.com', emptyStatic, { publicWebMode: true }), 'silent_block');
   assert.equal(classifyOutboundRequest('wss://widget.intercom.io/ws', 'websocket', 'honeywerank.com', emptyStatic, { publicWebMode: true }), 'silent_block');
+  assert.equal(classifyOutboundRequest('https://www.shotgenio.com/motion/default-tunnel.mp4', 'media', 'shotgenio.com', emptyStatic, { publicWebMode: true }), 'silent_block');
+  assert.equal(classifyOutboundRequest('https://cdn.example.net/hero.mp4', 'media', 'shotgenio.com', emptyStatic, { publicWebMode: true }), 'silent_block');
+  assert.equal(classifyOutboundRequest('https://www.shotgenio.com/hero.webp', 'image', 'shotgenio.com', emptyStatic, { publicWebMode: true }), 'allow');
 
   for (const [badUrl, type] of [
     ['http://169.254.169.254/latest', 'fetch'],

@@ -355,6 +355,10 @@ export function classifyOutboundRequest(
   const host = normalizeHost(parsed.hostname);
   if (!host || isIpOrLocalHost(host)) return 'hard_violation';
 
+  if (publicWebMode && resourceType === 'media') {
+    return 'silent_block';
+  }
+
   if (host === matchedApex || host.endsWith(`.${matchedApex}`)) {
     return 'allow';
   }

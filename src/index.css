@@ -1141,6 +1141,16 @@ html.theme-light .ai-launch-hero-btn {
 .theme-light [data-url-kit-modal] [data-url-kit-shots] .text-slate-200 {
   color: #0f172a !important;
 }
+.theme-light [data-url-kit-modal] [data-url-kit-no-shot] {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-no-shot] .text-slate-200 {
+  color: #0f172a !important;
+}
+.theme-light [data-url-kit-modal] [data-url-kit-no-shot] .text-slate-400 {
+  color: #475569 !important;
+}
 .theme-light [data-url-kit-modal] [data-url-kit-visual-reason] {
   color: #475569 !important;
 }
