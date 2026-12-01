@@ -160,7 +160,7 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   sync();
 })();
 
-// Progressive landing-page URL-to-Poster entry: reveals only when /api/url-to-kit/config is enabled.
+// Progressive landing-page URL-to-Poster entry: visible by default (zero CLS) and hides only when /api/url-to-kit/config explicitly disables it.
 (() => {
   const form = document.querySelector('#landing-url-kit-form');
   if (!form || root.classList.contains('dsk-app') || typeof fetch !== 'function') return;
@@ -172,7 +172,10 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     .then(cfg => {
       if (cfg && cfg.enabled === true) {
         form.hidden = false;
-        root.classList.add('has-url-kit');
+        root.classList.remove('no-url-kit');
+      } else {
+        form.hidden = true;
+        root.classList.add('no-url-kit');
       }
     })
     .catch(() => {});

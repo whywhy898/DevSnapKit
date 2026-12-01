@@ -54,8 +54,7 @@
         "sha256": "a4a747a10921634857ac9f47f713e2887a6f6f8a5a19f5fece7b7e362f40f874"
       },
       "pages": [
-        "product-hunt-gallery-image-size",
-        "url-to-launch-image"
+        "product-hunt-gallery-image-size"
       ]
     },
     {
@@ -91,8 +90,7 @@
       },
       "pages": [
         "cleanshot-alternative",
-        "twitter-x-post-image-size",
-        "website-to-promo-image"
+        "twitter-x-post-image-size"
       ]
     },
     {
@@ -164,6 +162,28 @@
       },
       "pages": [
         "before-after-screenshot"
+      ]
+    },
+    {
+      "file": "lp-url-launch.webp",
+      "width": 1600,
+      "height": 1200,
+      "sha256": "82fbf986a627350a609865d3ec97338321e4803fbed5576550049c7c84c482d1",
+      "source": "https://habitquests.org/ (live URL capture via AI Launch from URL)",
+      "description": "Editorial archetype from a single URL capture: tilted browser frame, auto-extracted headline, highlight pill, CTA, and brand halo. Exported at 3200x2400 PNG and downscaled to 1600x1200 WebP.",
+      "pages": [
+        "url-to-launch-image"
+      ]
+    },
+    {
+      "file": "lp-website-promo.webp",
+      "width": 1600,
+      "height": 900,
+      "sha256": "ad9d8fb1b1c91f32d95555bb8f0f937e34901207a4032e9101e7a76b3375dd8c",
+      "source": "https://habitquests.org/ (live URL capture via AI Launch from URL)",
+      "description": "Dark Stage archetype from a single URL capture on X/16:9 1600x900 canvas: high-contrast dark studio backdrop, auto-extracted headline with italic brand accent, browser frame, and CTA.",
+      "pages": [
+        "website-to-promo-image"
       ]
     }
   ]

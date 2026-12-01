@@ -257,6 +257,8 @@ test('homepage headline and FAQ accurately describe URL-to-launch-visual capture
   assert.ok(existsSync(new URL('welcome/url-to-kit-hero.mp4', publicRoot)));
   assert.ok(existsSync(new URL('welcome/url-to-kit-hero-poster.webp', publicRoot)));
   for (const rel of ['../index.html', 'url-to-launch-image/index.html', 'website-to-promo-image/index.html']) {
-    assert.match(read(rel), /data-studio-cta-disabled="true"/, `${rel}: floating popup disabled`);
+    const pageHtml = read(rel);
+    assert.match(pageHtml, /data-studio-cta-disabled="true"/, `${rel}: floating popup disabled`);
+    assert.match(pageHtml, /<form id="landing-url-kit-form" class="hero-url-kit" data-landing-url-kit novalidate>/, `${rel}: URL form visible by default for zero CLS`);
   }
 });

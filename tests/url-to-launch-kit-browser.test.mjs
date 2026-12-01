@@ -9,6 +9,15 @@ import { launchBrowser, clickButton, revealInspectorControl } from './helpers/br
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+async function continueOrStubExternalFont(req) {
+  const url = new URL(req.url());
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    await req.respond({ status: 200, contentType: 'text/css', body: '' });
+    return;
+  }
+  await req.continue();
+}
+
 const SAMPLE_PNG_1X1 = `data:image/png;base64,${(
   await sharp({
     create: { width: 120, height: 80, channels: 4, background: { r: 79, g: 70, b: 229, alpha: 1 } },
@@ -41,7 +50,26 @@ async function serveBuild(t) {
         '.woff2': 'font/woff2',
         '.ttf': 'font/ttf',
       };
-      res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+      const contentType = types[path.extname(file)] || 'application/octet-stream';
+      const range = req.headers.range;
+      if (range && range.startsWith('bytes=')) {
+        const [startRaw, endRaw] = range.slice(6).split('-');
+        const start = Number(startRaw) || 0;
+        const end = endRaw ? Math.min(Number(endRaw), bytes.length - 1) : bytes.length - 1;
+        res.writeHead(206, {
+          'Content-Type': contentType,
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${bytes.length}`,
+          'Content-Length': String(end - start + 1),
+        });
+        res.end(bytes.subarray(start, end + 1));
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': contentType,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': String(bytes.length),
+      });
       res.end(bytes);
     } catch {
       res.writeHead(404).end();
@@ -188,7 +216,7 @@ test('From URL flow: Draft-before-Commit, Website hero badge, 1-step Undo, CJK/D
       await req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
       return;
     }
-    await req.continue();
+    await continueOrStubExternalFont(req);
   });
 
   await page.goto(base, { waitUntil: 'networkidle0' });
@@ -492,7 +520,7 @@ test('From URL flow: Draft-before-Commit, Website hero badge, 1-step Undo, CJK/D
       await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
       return;
     }
-    await req.continue();
+    await continueOrStubExternalFont(req);
   });
 
   await freePage.goto(base, { waitUntil: 'networkidle0' });
@@ -526,7 +554,7 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
       await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
       return;
     }
-    await req.continue();
+    await continueOrStubExternalFont(req);
   });
   await disabledPage.goto(baseWithRoot, { waitUntil: 'networkidle0' });
   await new Promise(r => setTimeout(r, 150));
@@ -611,7 +639,7 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
       await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
       return;
     }
-    await req.continue();
+    await continueOrStubExternalFont(req);
   });
 
   await page.goto(baseWithRoot, { waitUntil: 'networkidle0' });
@@ -624,7 +652,7 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
 
   await page.type('#landing-url-kit-input', 'spotfight.live');
   await Promise.all([
-    page.waitForNavigation({ waitUntil: 'networkidle0' }),
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
     page.click('#landing-url-kit-form button[type="submit"]'),
   ]);
 
@@ -822,7 +850,7 @@ test('QA P1 & P2 regressions: Editorial OG 1200x630 exports cleanly without over
       await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
       return;
     }
-    await req.continue();
+    await continueOrStubExternalFont(req);
   });
 
   await page.goto(base, { waitUntil: 'networkidle0' });
@@ -1035,7 +1063,7 @@ test('Landing Page cold-traffic anonymous URL submission auto-captures after sil
       await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
       return;
     }
-    await req.continue();
+    await continueOrStubExternalFont(req);
   });
 
   await anonPage.goto(baseWithRoot, { waitUntil: 'networkidle0' });
@@ -1107,7 +1135,7 @@ test('Landing Page cold-traffic anonymous URL submission auto-captures after sil
       await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
       return;
     }
-    await req.continue();
+    await continueOrStubExternalFont(req);
   });
 
   await cancelPage.goto(baseWithRoot, { waitUntil: 'networkidle0' });
@@ -1204,7 +1232,7 @@ test('Blue-ocean SEO landing page /url-to-launch-image/ reveals URL form and aut
       await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
       return;
     }
-    await req.continue();
+    await continueOrStubExternalFont(req);
   });
 
   await page.goto(`${origin}/url-to-launch-image/`, { waitUntil: 'networkidle0' });
@@ -1215,7 +1243,7 @@ test('Blue-ocean SEO landing page /url-to-launch-image/ reveals URL form and aut
 
   await page.type('#landing-url-kit-input', 'spotfight.live');
   await Promise.all([
-    page.waitForNavigation({ waitUntil: 'networkidle0' }),
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
     page.click('#landing-url-kit-form button[type="submit"]'),
   ]);
 
