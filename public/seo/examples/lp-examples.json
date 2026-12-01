@@ -54,7 +54,8 @@
         "sha256": "a4a747a10921634857ac9f47f713e2887a6f6f8a5a19f5fece7b7e362f40f874"
       },
       "pages": [
-        "product-hunt-gallery-image-size"
+        "product-hunt-gallery-image-size",
+        "url-to-launch-image"
       ]
     },
     {
@@ -90,7 +91,8 @@
       },
       "pages": [
         "cleanshot-alternative",
-        "twitter-x-post-image-size"
+        "twitter-x-post-image-size",
+        "website-to-promo-image"
       ]
     },
     {

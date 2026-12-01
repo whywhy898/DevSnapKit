@@ -88,5 +88,17 @@
     "kind": "use",
     "title": "Before and After Screenshot Maker | DevSnapKit",
     "cta": "/?editor=1&mode=duo"
+  },
+  {
+    "slug": "url-to-launch-image",
+    "kind": "use",
+    "title": "URL to Launch Image Generator: AI Website Visuals | DevSnapKit",
+    "cta": "/?editor=1"
+  },
+  {
+    "slug": "website-to-promo-image",
+    "kind": "use",
+    "title": "Website to Promo Image Generator from Any URL | DevSnapKit",
+    "cta": "/?editor=1"
   }
 ]

@@ -25,9 +25,9 @@ const supported = {
   scene: ['producthunt', 'og', 'appstore'],
 };
 
-test('guide fixture lists fifteen distinct slugs, nine use cases and six comparisons', () => {
-  assert.equal(guides.length, 15);
-  assert.equal(new Set(guides.map(g => g.slug)).size, 15);
+test('guide fixture lists seventeen distinct slugs, eleven use cases and six comparisons', () => {
+  assert.equal(guides.length, 17);
+  assert.equal(new Set(guides.map(g => g.slug)).size, 17);
   assert.equal(guides.filter(g => g.kind === 'cmp').length, 6);
   assert.ok(guides.filter(g => g.kind === 'cmp').every(g => g.slug.endsWith('-alternative')));
   for (const g of guides) assert.ok(!tools.includes(g.slug), `${g.slug} must not replace a tool page`);

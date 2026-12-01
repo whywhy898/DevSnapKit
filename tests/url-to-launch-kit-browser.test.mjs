@@ -21,7 +21,10 @@ async function serveBuild(t) {
   const server = http.createServer(async (req, res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      const file = path.resolve(root, 'dist', pathname === '/' ? 'index.html' : '.' + pathname);
+      let file = path.resolve(root, 'dist', pathname === '/' ? 'index.html' : '.' + pathname);
+      if (pathname !== '/' && pathname.endsWith('/')) {
+        file = path.join(file, 'index.html');
+      }
       if (!file.startsWith(path.resolve(root, 'dist') + path.sep)) {
         res.writeHead(403).end();
         return;
@@ -552,6 +555,7 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
   });
 
   await page.setRequestInterception(true);
+  const landingPostedPayloads = [];
   page.on('request', async req => {
     const u = new URL(req.url());
     if (u.pathname === '/api/url-to-kit/config') {
@@ -570,6 +574,9 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
       return;
     }
     if (u.pathname === '/api/url-to-kit') {
+      if (req.method() === 'POST') {
+        landingPostedPayloads.push(JSON.parse(req.postData() || '{}'));
+      }
       await req.respond({
         status: 200,
         contentType: 'application/json',
@@ -619,13 +626,13 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
   ]);
 
   await page.waitForSelector('[data-url-kit-modal]');
-  await page.waitForSelector('[data-url-kit-input]');
-  assert.equal(await page.$eval('[data-url-kit-input]', el => el.value), 'https://spotfight.live/');
   assert.equal(page.url().includes('from_url'), false);
 
-  await new Promise(r => setTimeout(r, 60));
-  await page.click('[data-url-kit-submit]');
+  // Auto-starts capture without requiring a second click on Capture draft
   await page.waitForSelector('[data-url-kit-preview]');
+  assert.equal(landingPostedPayloads.length, 1);
+  assert.equal(landingPostedPayloads[0].url, 'https://spotfight.live/');
+  assert.equal(landingPostedPayloads[0].licenseKey, 'DSK-AAAA-BBBB-CCCC');
 
   // Verify two-column desktop split keeps preview left of headline and Apply button visible with zero scrolling at 1440x900
   const modalLayout = await page.evaluate(() => {
@@ -949,6 +956,272 @@ test('QA P1 & P2 regressions: Editorial OG 1200x630 exports cleanly without over
     { timeout: 15000 }
   );
 
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Landing Page cold-traffic anonymous URL submission auto-captures after silent Turnstile and cancel does not loop', async t => {
+  const baseWithRoot = (await serveBuild(t)).replace('/?editor=1', '/');
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+
+  // 1. Anonymous visitor (no Pro license) submits URL on homepage -> Turnstile completes silently -> auto-captures to preview with zero extra click
+  const anonCtx = await browser.createBrowserContext();
+  const anonPage = await anonCtx.newPage();
+  const anonErrors = [];
+  anonPage.on('pageerror', err => anonErrors.push(err.message));
+  await anonPage.evaluateOnNewDocument(() => {
+    localStorage.setItem('devsnapkit_welcome_dismissed', 'true');
+    localStorage.setItem('devsnapkit_welcome_seen', '1');
+    window.turnstile = {
+      render(_el, opts) {
+        setTimeout(() => opts.callback?.('XXXX.ANON.TOKEN.XXXX'), 25);
+        return 'mock-anon-widget';
+      },
+      reset() {},
+      remove() {},
+    };
+  });
+  const anonPayloads = [];
+  await anonPage.setRequestInterception(true);
+  anonPage.on('request', async req => {
+    const u = new URL(req.url());
+    if (u.pathname === '/api/url-to-kit/config') {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          enabled: true,
+          turnstileSiteKey: '1x00000000000000000000AA',
+          allowAnyPublicDomain: true,
+          allowedDomains: [],
+          defaultPerUserLimit: 3,
+          freeTrialLimit: 3,
+          proDailyLimit: 20,
+          inviteRequired: false,
+        }),
+      });
+      return;
+    }
+    if (u.pathname === '/api/url-to-kit' && req.method() === 'POST') {
+      const body = JSON.parse(req.postData() || '{}');
+      anonPayloads.push(body);
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          status: 'ready',
+          hostname: 'spotfight.live',
+          screenshotDataUrl: SAMPLE_PNG_1X1,
+          secondaryScreenshotDataUrl: null,
+          screenshotLabel: 'Website hero',
+          headline: 'Pay more. Stand higher.',
+          highlightPhrase: 'Stand higher.',
+          headlineSource: 'From <h1>',
+          description: 'Your rank is exactly what you paid.',
+          descriptionSource: 'From hero subtitle',
+          brandTheme: { accentColor: '#0e6b4a', backgroundColor: '#ffffff', surfaceMode: 'light' },
+          brandName: 'spotfight',
+          extractor: 'gemini-4-hydrogen',
+        }),
+      });
+      return;
+    }
+    if (u.pathname.startsWith('/api/')) {
+      await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return;
+    }
+    await req.continue();
+  });
+
+  await anonPage.goto(baseWithRoot, { waitUntil: 'networkidle0' });
+  await anonPage.waitForFunction(() => {
+    const f = document.getElementById('landing-url-kit-form');
+    return Boolean(f && !f.hidden);
+  });
+  await anonPage.type('#landing-url-kit-input', 'spotfight.live');
+  await Promise.all([
+    anonPage.waitForNavigation({ waitUntil: 'networkidle0' }),
+    anonPage.click('#landing-url-kit-form button[type="submit"]'),
+  ]);
+
+  await anonPage.waitForSelector('[data-url-kit-modal]');
+  assert.equal(anonPage.url().includes('from_url'), false);
+  await anonPage.waitForSelector('[data-url-kit-preview]');
+  assert.equal(anonPayloads.length, 1);
+  assert.equal(anonPayloads[0].url, 'https://spotfight.live/');
+  assert.equal(anonPayloads[0].turnstileToken, 'XXXX.ANON.TOKEN.XXXX');
+  assert.deepEqual(anonErrors, []);
+  await anonCtx.close();
+
+  // 2. Canceling an auto-started capture returns to input phase without re-triggering auto-capture
+  const cancelCtx = await browser.createBrowserContext();
+  const cancelPage = await cancelCtx.newPage();
+  const cancelErrors = [];
+  cancelPage.on('pageerror', err => cancelErrors.push(err.message));
+  await cancelPage.evaluateOnNewDocument(() => {
+    localStorage.setItem('devsnapkit_welcome_dismissed', 'true');
+    localStorage.setItem('devsnapkit_welcome_seen', '1');
+    window.turnstile = {
+      render(_el, opts) {
+        setTimeout(() => opts.callback?.('XXXX.CANCEL.TOKEN.XXXX'), 10);
+        return 'mock-cancel-widget';
+      },
+      reset() {},
+      remove() {},
+    };
+  });
+  let cancelCaptureRequests = 0;
+  let releasePendingCapture = null;
+  await cancelPage.setRequestInterception(true);
+  cancelPage.on('request', async req => {
+    const u = new URL(req.url());
+    if (u.pathname === '/api/url-to-kit/config') {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          enabled: true,
+          turnstileSiteKey: '1x00000000000000000000AA',
+          allowAnyPublicDomain: true,
+          allowedDomains: [],
+          defaultPerUserLimit: 3,
+          inviteRequired: false,
+        }),
+      });
+      return;
+    }
+    if (u.pathname === '/api/url-to-kit' && req.method() === 'POST') {
+      cancelCaptureRequests += 1;
+      await new Promise(resolve => {
+        releasePendingCapture = resolve;
+      });
+      await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":false,"code":"aborted","error":"aborted"}' }).catch(() => {});
+      return;
+    }
+    if (u.pathname.startsWith('/api/')) {
+      await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return;
+    }
+    await req.continue();
+  });
+
+  await cancelPage.goto(baseWithRoot, { waitUntil: 'networkidle0' });
+  await cancelPage.waitForFunction(() => {
+    const f = document.getElementById('landing-url-kit-form');
+    return Boolean(f && !f.hidden);
+  });
+  await cancelPage.type('#landing-url-kit-input', 'spotfight.live');
+  await Promise.all([
+    cancelPage.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    cancelPage.click('#landing-url-kit-form button[type="submit"]'),
+  ]);
+
+  await cancelPage.waitForSelector('[data-url-kit-cancel]');
+  await cancelPage.click('[data-url-kit-cancel]');
+  await cancelPage.waitForSelector('[data-url-kit-input]');
+  assert.equal(await cancelPage.$eval('[data-url-kit-input]', el => el.value), 'https://spotfight.live/');
+  releasePendingCapture?.();
+  await new Promise(r => setTimeout(r, 150));
+  assert.equal(cancelCaptureRequests, 1);
+  assert.deepEqual(cancelErrors, []);
+  await cancelCtx.close();
+});
+
+test('Blue-ocean SEO landing page /url-to-launch-image/ reveals URL form and auto-captures directly to preview', async t => {
+  const origin = (await serveBuild(t)).replace('/?editor=1', '');
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+
+  await page.evaluateOnNewDocument(() => {
+    localStorage.setItem('devsnapkit_welcome_dismissed', 'true');
+    localStorage.setItem('devsnapkit_welcome_seen', '1');
+    window.turnstile = {
+      render(_el, opts) {
+        setTimeout(() => opts.callback?.('XXXX.SEO.TOKEN.XXXX'), 20);
+        return 'mock-seo-widget';
+      },
+      reset() {},
+      remove() {},
+    };
+  });
+
+  const postedPayloads = [];
+  await page.setRequestInterception(true);
+  page.on('request', async req => {
+    const u = new URL(req.url());
+    if (u.pathname === '/api/url-to-kit/config') {
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          enabled: true,
+          turnstileSiteKey: '1x00000000000000000000AA',
+          allowAnyPublicDomain: true,
+          allowedDomains: [],
+          defaultPerUserLimit: 3,
+          freeTrialLimit: 3,
+          proDailyLimit: 20,
+          inviteRequired: false,
+        }),
+      });
+      return;
+    }
+    if (u.pathname === '/api/url-to-kit' && req.method() === 'POST') {
+      postedPayloads.push(JSON.parse(req.postData() || '{}'));
+      await req.respond({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          status: 'ready',
+          hostname: 'spotfight.live',
+          screenshotDataUrl: SAMPLE_PNG_1X1,
+          secondaryScreenshotDataUrl: null,
+          screenshotLabel: 'Website hero',
+          headline: 'Pay more. Stand higher.',
+          highlightPhrase: 'Stand higher.',
+          headlineSource: 'From <h1>',
+          description: 'Your rank is exactly what you paid.',
+          descriptionSource: 'From hero subtitle',
+          brandTheme: { accentColor: '#0e6b4a', backgroundColor: '#ffffff', surfaceMode: 'light' },
+          brandName: 'spotfight',
+          extractor: 'gemini-4-hydrogen',
+        }),
+      });
+      return;
+    }
+    if (u.pathname.startsWith('/api/')) {
+      await req.respond({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return;
+    }
+    await req.continue();
+  });
+
+  await page.goto(`${origin}/url-to-launch-image/`, { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => {
+    const f = document.getElementById('landing-url-kit-form');
+    return Boolean(f && !f.hidden);
+  });
+
+  await page.type('#landing-url-kit-input', 'spotfight.live');
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle0' }),
+    page.click('#landing-url-kit-form button[type="submit"]'),
+  ]);
+
+  await page.waitForSelector('[data-url-kit-modal]');
+  assert.equal(page.url().includes('from_url'), false);
+  await page.waitForSelector('[data-url-kit-preview]');
+  assert.equal(postedPayloads.length, 1);
+  assert.equal(postedPayloads[0].url, 'https://spotfight.live/');
+  assert.equal(postedPayloads[0].turnstileToken, 'XXXX.SEO.TOKEN.XXXX');
   assert.deepEqual(errors, []);
   await context.close();
 });

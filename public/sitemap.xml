@@ -2,7 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://devsnapkit.com/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
+    <loc>https://devsnapkit.com/url-to-launch-image/</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
+    <loc>https://devsnapkit.com/website-to-promo-image/</loc>
+    <lastmod>2026-12-01</lastmod>
   </url>
   <url>
     <loc>https://devsnapkit.com/screenshot-beautifier/</loc>

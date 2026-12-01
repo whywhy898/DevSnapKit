@@ -705,6 +705,14 @@ export default function App() {
   const [urlKitConfig, setUrlKitConfig] = useState<UrlKitConfig | null>(null);
   const [showFromUrlModal, setShowFromUrlModal] = useState<boolean>(false);
   const [prefilledUrlKitUrl, setPrefilledUrlKitUrl] = useState<string>('');
+  const [autoStartUrlKit, setAutoStartUrlKit] = useState<boolean>(false);
+  const [isCheckingSavedLicense, setIsCheckingSavedLicense] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem('devsnapkit_license_key'));
+    } catch {
+      return false;
+    }
+  });
   const pendingFromUrlRef = useRef<string>('');
   const urlKitRequestSerial = useRef(0);
   const urlKitBaselineRef = useRef<EditorSnapshot | null>(null);
@@ -742,6 +750,7 @@ export default function App() {
         const queuedUrl = pendingFromUrlRef.current;
         pendingFromUrlRef.current = '';
         setPrefilledUrlKitUrl(queuedUrl);
+        setAutoStartUrlKit(true);
         setShowFromUrlModal(true);
       }
     });
@@ -1224,23 +1233,33 @@ export default function App() {
 
   // Check saved license status on mount and handle payment return
   useEffect(() => {
-    const savedKey = localStorage.getItem('devsnapkit_license_key');
+    let active = true;
+    let savedKey: string | null = null;
+    try {
+      savedKey = localStorage.getItem('devsnapkit_license_key');
+    } catch {}
     if (savedKey) {
       verifyLicenseWithServer(savedKey).then(result => {
+        if (!active) return;
         if (result.valid) {
           setIsProUnlocked(true);
-          setPurchasedLicenseKey(savedKey);
+          setPurchasedLicenseKey(savedKey!);
           localStorage.setItem('devsnapkit_pro_unlocked', 'true');
         } else {
           localStorage.removeItem('devsnapkit_pro_unlocked');
           localStorage.removeItem('devsnapkit_license_key');
           setIsProUnlocked(false);
         }
+        setIsCheckingSavedLicense(false);
       }).catch(() => {
+        if (!active) return;
         // Cached UI flags are not proof of entitlement, including when offline.
         localStorage.removeItem('devsnapkit_pro_unlocked');
         setIsProUnlocked(false);
+        setIsCheckingSavedLicense(false);
       });
+    } else {
+      setIsCheckingSavedLicense(false);
     }
 
     // Check URL parameters for direct deep-linking & Creem return
@@ -1292,6 +1311,9 @@ export default function App() {
 
     // Track page view event anonymously
     trackEvent('page_view');
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Track Pro Modal impressions
@@ -2827,7 +2849,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 type="button"
                 data-from-url-trigger
                 disabled={isExporting || preparingTemplate}
-                onClick={() => setShowFromUrlModal(true)}
+                onClick={() => {
+                  setAutoStartUrlKit(false);
+                  setPrefilledUrlKitUrl('');
+                  setShowFromUrlModal(true);
+                }}
                 className="ai-launch-hero-btn group"
                 title="AI Launch from URL — capture your website & craft a launch visual with AI"
               >
@@ -5190,14 +5216,19 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
         <FromUrlModal
           config={urlKitConfig}
           initialUrl={prefilledUrlKitUrl}
+          autoStart={autoStartUrlKit}
+          isCheckingLicense={isCheckingSavedLicense}
           isProUnlocked={isProUnlocked}
           storedLicenseKey={purchasedLicenseKey || (() => { try { return localStorage.getItem('devsnapkit_license_key') || ''; } catch { return ''; } })()}
           onClose={() => {
             setShowFromUrlModal(false);
+            setAutoStartUrlKit(false);
             setPrefilledUrlKitUrl('');
           }}
           onRequestPro={() => {
             setShowFromUrlModal(false);
+            setAutoStartUrlKit(false);
+            setPrefilledUrlKitUrl('');
             setShowProModal(true);
           }}
           onUploadLocalScreenshot={() => fileInputRef.current?.click()}

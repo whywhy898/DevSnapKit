@@ -243,3 +243,12 @@ test('studio dismissal lasts seven days and prevents scroll or resize from remou
   expired.loadCss();
   assert.equal(expired.visible, true);
 });
+
+test('homepage headline and FAQ accurately describe URL-to-launch-visual capture without self-contradiction', () => {
+  const html = read('../index.html');
+  assert.match(html, /<title>[^<]*URL to Launch Visual[^<]*<\/title>/);
+  assert.match(html, /Turn Any URL or Screenshot into <span>Launch-Ready Visuals<\/span>/);
+  assert.match(html, /Can DevSnapKit capture screenshots from a website URL\?/);
+  assert.doesNotMatch(html, /does not capture a website from its URL/i);
+  assert.doesNotMatch(html, /Does DevSnapKit capture screenshots for me\?/);
+});

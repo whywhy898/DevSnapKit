@@ -20,6 +20,8 @@ declare global {
 interface FromUrlModalProps {
   config: UrlKitConfig;
   initialUrl?: string;
+  autoStart?: boolean;
+  isCheckingLicense?: boolean;
   isProUnlocked: boolean;
   storedLicenseKey: string;
   onClose: () => void;
@@ -88,6 +90,8 @@ function makeIdempotencyKey(): string {
 export function FromUrlModal({
   config,
   initialUrl,
+  autoStart = false,
+  isCheckingLicense = false,
   isProUnlocked,
   storedLicenseKey,
   onClose,
@@ -115,7 +119,7 @@ export function FromUrlModal({
   const [useInviteInsteadOfPro, setUseInviteInsteadOfPro] = useState(false);
   const [showInviteField, setShowInviteField] = useState(false);
   const usingPro = hasProCredential && !useInviteInsteadOfPro;
-  const needsTurnstile = Boolean(config.turnstileSiteKey) && !usingPro;
+  const needsTurnstile = Boolean(config.turnstileSiteKey) && !usingPro && !isCheckingLicense;
 
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileError, setTurnstileError] = useState('');
@@ -174,12 +178,16 @@ export function FromUrlModal({
   const [isApplying, setIsApplying] = useState(false);
 
   const activeSerialRef = useRef<number>(0);
+  const captureAttemptRef = useRef<number>(0);
+  const autoStartTriggeredRef = useRef<boolean>(false);
+  const [autoStartConsumed, setAutoStartConsumed] = useState<boolean>(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
       activeSerialRef.current += 1;
+      captureAttemptRef.current += 1;
     };
   }, []);
 
@@ -272,23 +280,30 @@ export function FromUrlModal({
     abortRef.current?.abort();
     abortRef.current = null;
     activeSerialRef.current += 1;
+    captureAttemptRef.current += 1;
+    setIsWaitingForTurnstile(false);
+    setAutoStartConsumed(true);
     setPhase('input');
     setErrorMessage('');
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeCapture = async (rawUrl: string) => {
+    const attemptId = ++captureAttemptRef.current;
+    const isAttemptStale = () => captureAttemptRef.current !== attemptId;
+
     setErrorMessage('');
     setLastErrorCode('');
 
-    const normalized = normalizeClientUrl(urlInput);
+    const normalized = normalizeClientUrl(rawUrl);
     if (!normalized.ok) {
+      setAutoStartConsumed(true);
       setErrorMessage(normalized.error);
       return;
     }
 
     const cleanInvite = inviteInput.trim();
     if (!usingPro && config.inviteRequired && !cleanInvite) {
+      setAutoStartConsumed(true);
       setErrorMessage('Enter a preview invite code to continue.');
       return;
     }
@@ -301,15 +316,19 @@ export function FromUrlModal({
       if (!resolvedTurnstileToken) {
         setIsWaitingForTurnstile(true);
         resolvedTurnstileToken = await awaitSilentTurnstileToken(15000);
+        if (isAttemptStale()) return;
         setIsWaitingForTurnstile(false);
       }
       if (!resolvedTurnstileToken) {
+        setAutoStartConsumed(true);
         setTurnstileStatus(prev => (prev === 'error' ? 'error' : 'timed_out'));
         turnstileAppearanceRef.current = 'always';
         setErrorMessage('Security check is taking longer than usual. Click Retry verification or upload a local screenshot.');
         return;
       }
     }
+
+    if (isAttemptStale()) return;
 
     if (cleanInvite) {
       try {
@@ -391,6 +410,33 @@ export function FromUrlModal({
         latencyBucket: latencyBucket(Math.round(performance.now() - startedAt)),
       });
     }
+  };
+
+  useEffect(() => {
+    if (!autoStart || !initialUrl?.trim() || autoStartTriggeredRef.current || isCheckingLicense || phase !== 'input') {
+      return;
+    }
+    if (!usingPro && config.inviteRequired && !inviteInput.trim()) {
+      autoStartTriggeredRef.current = true;
+      setAutoStartConsumed(true);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled || autoStartTriggeredRef.current) return;
+      autoStartTriggeredRef.current = true;
+      setAutoStartConsumed(true);
+      void executeCapture(initialUrl);
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [autoStart, initialUrl, isCheckingLicense, phase, usingPro, config.inviteRequired, inviteInput]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeCapture(urlInput);
   };
 
   const commitDraft = async (allowOverwrite: boolean) => {
@@ -670,14 +716,23 @@ export function FromUrlModal({
               >
                 Upload local screenshot instead
               </button>
-              <button
-                type="submit"
-                data-url-kit-submit
-                disabled={Boolean(isWaitingForTurnstile)}
-                className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
-              >
-                {isWaitingForTurnstile ? 'Verifying security check…' : 'Capture draft'}
-              </button>
+              {(() => {
+                const isAutoStartPending =
+                  Boolean(autoStart && initialUrl?.trim()) &&
+                  !autoStartConsumed &&
+                  phase === 'input' &&
+                  (isCheckingLicense || usingPro || !config.inviteRequired || Boolean(inviteInput.trim()));
+                return (
+                  <button
+                    type="submit"
+                    data-url-kit-submit
+                    disabled={Boolean(isWaitingForTurnstile || isAutoStartPending)}
+                    className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+                  >
+                    {isWaitingForTurnstile ? 'Verifying security check…' : isAutoStartPending ? 'Starting capture…' : 'Capture draft'}
+                  </button>
+                );
+              })()}
             </div>
           </form>
         )}
