@@ -37,6 +37,7 @@ async function serveBuild(t) {
         '.svg': 'image/svg+xml',
         '.png': 'image/png',
         '.webp': 'image/webp',
+        '.mp4': 'video/mp4',
         '.woff2': 'font/woff2',
         '.ttf': 'font/ttf',
       };
@@ -618,6 +619,8 @@ test('Landing Page direct URL entry reveals when enabled, strips from_url after 
     const f = document.getElementById('landing-url-kit-form');
     return Boolean(f && !f.hidden);
   });
+  assert.ok(await page.$('#landing-hero-video'), 'Homepage hero renders demo video');
+  assert.equal(await page.$('.studio-cta'), null, 'Homepage must not render bottom-right studio popup');
 
   await page.type('#landing-url-kit-input', 'spotfight.live');
   await Promise.all([

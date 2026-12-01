@@ -52,17 +52,22 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
 // Floating "open the studio" card (replaces the header pill). Static pages only: the editor never
 // loads this file (index.html skips landing.js in app mode). Per-page target/label come from
 // <body data-studio-cta data-studio-cta-label>. Dismissal is remembered for 7 days.
+// Pages with data-studio-cta-disabled="true" or an inline URL hero form skip this popup entirely.
 (() => {
   const KEY = 'dsk_studio_cta_dismissed_until';
   const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
-  if (root.classList.contains('dsk-app') || document.querySelector('.studio-cta')) return;
+  if (
+    root.classList.contains('dsk-app') ||
+    document.querySelector('.studio-cta') ||
+    document.body.dataset.studioCtaDisabled === 'true' ||
+    document.querySelector('#landing-url-kit-form')
+  ) return;
   try { if (Number(localStorage.getItem(KEY)) > Date.now()) return; } catch {}
   const body = document.body;
   const href = body.dataset.studioCta || '/?editor=1';
   const label = body.dataset.studioCtaLabel || 'Open the Studio';
   const compact = matchMedia('(max-width: 640px)');
   let started = false;
-  let timer = 0;
   let card;
   let dismissed = false;
   const nearEnd = () => {
@@ -72,7 +77,7 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   };
   function syncVisibility() {
     if (!card || dismissed) return;
-    const visible = !compact.matches || nearEnd();
+    const visible = compact.matches ? nearEnd() : scrollY > innerHeight * 0.25;
     card.hidden = !visible;
     body.classList.toggle('has-studio-cta', visible);
     if (!visible) card.classList.remove('is-shown');
@@ -88,7 +93,6 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   function start() {
     if (started || dismissed) return;
     started = true;
-    clearTimeout(timer);
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = '/seo/studio-cta.css';
@@ -121,16 +125,39 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     body.appendChild(card);
     syncVisibility();
   }
-  // Desktop: after 2.5 s or a little scroll. Mobile: only while in the last quarter of the page.
-  if (!compact.matches) timer = setTimeout(start, 2500);
-  compact.addEventListener('change', () => {
-    clearTimeout(timer);
-    if (!compact.matches && !started && !dismissed) timer = setTimeout(start, 2500);
-    onScroll();
-  });
+  // Desktop: only after scrolling past the hero (>25% viewport). Mobile: only in the last quarter of the page.
+  compact.addEventListener('change', onScroll);
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
-  if (compact.matches) onScroll();
+  onScroll();
+})();
+
+// Hero demo video controls and reduced-motion respect.
+(() => {
+  const video = document.querySelector('#landing-hero-video');
+  const toggle = document.querySelector('[data-hero-video-toggle]');
+  if (!video || !toggle) return;
+  const sync = () => {
+    const paused = video.paused;
+    toggle.textContent = paused ? 'Play' : 'Pause';
+    toggle.setAttribute('aria-label', paused ? 'Play demo video' : 'Pause demo video');
+    toggle.setAttribute('aria-pressed', String(paused));
+  };
+  if (reducedMotion.matches) {
+    video.removeAttribute('autoplay');
+    video.pause();
+  }
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) video.pause();
+    sync();
+  });
+  toggle.addEventListener('click', () => {
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+  });
+  video.addEventListener('play', sync);
+  video.addEventListener('pause', sync);
+  sync();
 })();
 
 // Progressive landing-page URL-to-Poster entry: reveals only when /api/url-to-kit/config is enabled.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const publicRoot = new URL('../public/', import.meta.url);
@@ -115,7 +115,7 @@ test('shared presentation keeps new image ratios intrinsic and reduced-motion co
 });
 
 // Execute the shipped script with a small DOM fixture; no browser or wall-clock waits required.
-function studioFixture({ width = 640, scrollY = 0, height = 800, pageHeight = 4000, dismissedUntil = 0 } = {}) {
+function studioFixture({ width = 640, scrollY = 0, height = 800, pageHeight = 4000, dismissedUntil = 0, disabled = false } = {}) {
   const events = new Map();
   const timers = new Map();
   const storage = new Map([['dsk_studio_cta_dismissed_until', String(dismissedUntil)]]);
@@ -124,7 +124,7 @@ function studioFixture({ width = 640, scrollY = 0, height = 800, pageHeight = 40
     return { contains: value => values.has(value), add: value => values.add(value), remove: value => values.delete(value),
       toggle(value, enabled) { if (enabled) values.add(value); else values.delete(value); } };
   };
-  const body = { dataset: {}, classList: classes(), appendChild(node) { card = node; } };
+  const body = { dataset: disabled ? { studioCtaDisabled: 'true' } : {}, classList: classes(), appendChild(node) { card = node; } };
   const root = { dataset: {}, classList: classes(), get scrollHeight() {
     return pageHeight + (compact.matches && body.classList.contains('has-studio-cta') ? 76 : 0);
   } };
@@ -203,26 +203,26 @@ test('mobile bar checks restored scroll position, viewport changes and late styl
   assert.equal(delayed.visible, false, 'scrolling up before CSS arrives must cancel visibility');
 });
 
-test('desktop studio card retains its 2.5 second or quarter-viewport scroll triggers', () => {
-  const timed = studioFixture({ width: 641 });
-  assert.deepEqual([...timed.timers.values()].map(timer => timer.delay), [2500]);
-  timed.runTimers(); timed.loadCss();
-  assert.equal(timed.visible, true);
-  timed.scroll(0);
-  assert.equal(timed.visible, true);
+test('desktop studio card has no auto-popup timer and only shows after scrolling past the hero', () => {
   const scrolled = studioFixture({ width: 641 });
+  assert.equal(scrolled.timers.size, 0, 'no timed popup at top of page');
+  scrolled.loadCss();
+  assert.equal(scrolled.visible, false);
   scrolled.scroll(200); scrolled.loadCss();
   assert.equal(scrolled.visible, false);
   scrolled.scroll(201); scrolled.loadCss();
   assert.equal(scrolled.visible, true);
-  assert.equal(scrolled.timers.size, 0);
+  scrolled.scroll(0);
+  assert.equal(scrolled.visible, false, 'hides again when scrolled back to top');
+  scrolled.scroll(201);
+  assert.equal(scrolled.visible, true);
   scrolled.resize(640);
   assert.equal(scrolled.visible, false);
   scrolled.resize(641);
   assert.equal(scrolled.visible, true);
-  const resized = studioFixture({ width: 641 });
-  resized.resize(640); resized.runTimers(); resized.loadCss();
-  assert.equal(resized.visible, false, 'desktop timer must not leak into mobile');
+  const disabled = studioFixture({ width: 1200, disabled: true, scrollY: 1000 });
+  disabled.loadCss();
+  assert.equal(disabled.card, undefined, 'disabled pages never mount the floating studio card');
 });
 
 test('studio dismissal lasts seven days and prevents scroll or resize from remounting it', () => {
@@ -251,4 +251,12 @@ test('homepage headline and FAQ accurately describe URL-to-launch-visual capture
   assert.match(html, /Can DevSnapKit capture screenshots from a website URL\?/);
   assert.doesNotMatch(html, /does not capture a website from its URL/i);
   assert.doesNotMatch(html, /Does DevSnapKit capture screenshots for me\?/);
+  assert.match(html, /id="landing-hero-video"/);
+  assert.match(html, /\/welcome\/url-to-kit-hero\.mp4/);
+  assert.match(html, /\/welcome\/url-to-kit-hero-poster\.webp/);
+  assert.ok(existsSync(new URL('welcome/url-to-kit-hero.mp4', publicRoot)));
+  assert.ok(existsSync(new URL('welcome/url-to-kit-hero-poster.webp', publicRoot)));
+  for (const rel of ['../index.html', 'url-to-launch-image/index.html', 'website-to-promo-image/index.html']) {
+    assert.match(read(rel), /data-studio-cta-disabled="true"/, `${rel}: floating popup disabled`);
+  }
 });
