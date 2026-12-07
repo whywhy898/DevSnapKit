@@ -53,6 +53,7 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
 // loads this file (index.html skips landing.js in app mode). Per-page target/label come from
 // <body data-studio-cta data-studio-cta-label>. Dismissal is remembered for 7 days.
 // Pages with data-studio-cta-disabled="true" or an inline URL hero form skip this popup entirely.
+// Otherwise the card stays hidden while the left hero button is on screen, and returns when that button scrolls back in.
 (() => {
   const KEY = 'dsk_studio_cta_dismissed_until';
   const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -66,28 +67,30 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   const body = document.body;
   const href = body.dataset.studioCta || '/?editor=1';
   const label = body.dataset.studioCtaLabel || 'Open the Studio';
-  const compact = matchMedia('(max-width: 640px)');
+  const primary = document.querySelector('.hero-copy a.button');
+  if (!primary) return;
   let started = false;
   let card;
   let dismissed = false;
-  const nearEnd = () => {
-    // Exclude the bar's reserved space so showing it cannot move its own scroll threshold.
-    const padding = body.classList.contains('has-studio-cta') ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0;
-    return scrollY + innerHeight >= (root.scrollHeight - padding) * 0.75;
+  let observer;
+  // The hero button has left through the top of the screen. A button still below the fold does not count.
+  const primaryScrolledAway = () => {
+    const box = primary.getBoundingClientRect();
+    return box.bottom <= 0;
   };
   function syncVisibility() {
     if (!card || dismissed) return;
-    const visible = compact.matches ? nearEnd() : scrollY > innerHeight * 0.25;
+    const visible = primaryScrolledAway();
     card.hidden = !visible;
     body.classList.toggle('has-studio-cta', visible);
     if (!visible) card.classList.remove('is-shown');
     else requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!card.hidden && !dismissed) card.classList.add('is-shown');
+      if (!card.hidden && !dismissed && primaryScrolledAway()) card.classList.add('is-shown');
     }));
   }
   const onScroll = () => {
     if (dismissed) return;
-    if (compact.matches ? nearEnd() : scrollY > innerHeight * 0.25) start();
+    if (primaryScrolledAway()) start();
     syncVisibility();
   };
   function start() {
@@ -117,6 +120,7 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     card.querySelector('.studio-cta__close').addEventListener('click', () => {
       dismissed = true;
       try { localStorage.setItem(KEY, String(Date.now() + DISMISS_MS)); } catch {}
+      observer?.disconnect();
       card.remove();
       body.classList.remove('has-studio-cta');
       removeEventListener('scroll', onScroll);
@@ -125,10 +129,12 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     body.appendChild(card);
     syncVisibility();
   }
-  // Desktop: only after scrolling past the hero (>25% viewport). Mobile: only in the last quarter of the page.
-  compact.addEventListener('change', onScroll);
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver(onScroll);
+    observer.observe(primary);
+  }
   onScroll();
 })();
 
