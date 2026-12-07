@@ -118,10 +118,10 @@ test('OG and Product Hunt scenes use placeholder copy, and the gallery entry ope
   assert.equal(seoFunnelFromParams(new URLSearchParams('editor=1'), 'https://example.com/add-text-to-image/', 'https://devsnapkit.com'), null);
 });
 
-test('homepage title stays a screenshot studio title', () => {
+test('homepage keeps the production URL-to-Launch title and loads pending-image', () => {
   const html = readFileSync(new URL('index.html', root), 'utf8');
   const title = html.match(/<title>([^<]+)<\/title>/)[1];
+  assert.match(title, /URL to Launch Visual/);
   assert.match(title, /Screenshot Mockup/);
-  assert.doesNotMatch(title, /URL to Launch/);
   assert.ok(html.includes('src="/seo/pending-image.js"'));
 });
