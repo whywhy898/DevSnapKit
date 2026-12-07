@@ -97,3 +97,79 @@
   .size-stat-value{font-size:42px;letter-spacing:-1.6px}
   .size-pick-card strong{font-size:20px}
 }
+
+
+/* Size-guide full-wrap rhythm: only pages with body.size-guide.
+   Keeps shared .guide-body { max-width:820px } intact for other guides. */
+.size-guide .guide-body{
+  max-width:none;
+  width:100%;
+  padding-block:4px 72px;
+  font-size:15px;
+  line-height:1.75;
+}
+.size-guide .guide-body h2{
+  font-size:clamp(26px,2.5vw,34px);
+  letter-spacing:-1px;
+  margin:0 0 18px;
+}
+.size-guide .guide-section.tight+.guide-section.tight{margin-top:40px}
+.size-guide .guide-body .lede{max-width:72ch}
+
+/* Recommended-size banner across the wrap */
+.size-guide .size-stat{
+  grid-template-columns:minmax(260px,.85fr) minmax(280px,1.15fr);
+  align-items:center;
+  gap:22px 48px;
+  padding:28px 36px;
+  margin:0 0 36px;
+}
+.size-guide .size-stat-primary{display:grid;gap:10px}
+.size-guide .size-stat-copy{display:grid;gap:14px;align-content:center}
+.size-guide .size-stat-value{font-size:clamp(48px,6.5vw,72px);letter-spacing:-3px}
+.size-guide .size-stat-note{max-width:none;font-size:15px;line-height:1.7}
+
+/* Stretch module grids with the wrap */
+.size-guide .size-facts,
+.size-guide .compare-strip,
+.size-guide .size-pick{gap:16px;margin:0 0 16px}
+.size-guide .size-fact,
+.size-guide .compare-card,
+.size-guide .size-pick-card{padding:18px 20px;min-height:100%}
+
+/* Export steps: use wrap width as a 4-up on desktop */
+.size-guide .steps-compact{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+  margin:0 0 16px;
+}
+.size-guide .steps-compact li{
+  grid-template-columns:1fr;
+  gap:10px;
+  padding:16px 18px;
+  min-height:100%;
+}
+.size-guide .steps-compact .step-n{margin-bottom:2px}
+
+/* Keep FAQ / closing / related on the same wrap (they already use .wrap);
+   slightly tighten FAQ top spacing so the page reads continuous. */
+.size-guide .faq-section{padding-top:56px}
+.size-guide .related{padding-block:12px 64px}
+
+@media(max-width:1100px){
+  .size-guide .steps-compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+  .size-guide .size-stat{grid-template-columns:1fr;padding:22px 24px;gap:16px}
+  .size-guide .size-pick,
+  .size-guide .size-facts,
+  .size-guide .compare-strip{grid-template-columns:1fr}
+}
+@media(max-width:767px){
+  .size-guide .guide-body{padding-block:0 48px;font-size:14px}
+  .size-guide .guide-body h2{font-size:24px}
+  .size-guide .size-stat{padding:18px}
+  .size-guide .size-stat-value{font-size:42px;letter-spacing:-1.6px}
+  .size-guide .steps-compact{grid-template-columns:1fr}
+  .size-guide .steps-compact li{grid-template-columns:28px 1fr}
+}
