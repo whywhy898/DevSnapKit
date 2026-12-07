@@ -39,8 +39,15 @@ export function CompositionRenderer(props: Props) {
       const text = textDocument.layers.find(node => node.id === id);
       if ((id === 'main' || id === 'secondary') && doc.mediaLayout === 'independent' && doc.mediaPresentation?.[id]) {
         const src = id === 'main' ? props.imageSrc : props.secondarySrc;
-        if (!src && id === 'main' && preview) {
-          return <EmptyMainSlot key={id} props={props} zIndex={index + 1} />;
+        if (!src && preview && (id === 'main' || doc.detailVisible)) {
+          if (id === 'main') {
+            return <EmptyMainSlot key={id} props={props} zIndex={index + 1} />;
+          }
+          return <button key={id} type="button" data-composition-object={id} data-empty-media-slot={id} data-export-ignore="true" aria-label="Upload screenshot 2"
+            onClick={() => props.onReplaceSecondary?.()}
+            style={{ ...frameStyle(compositionFrame(doc, id)), zIndex: index + 1, border: '2px dashed #64748b', borderRadius: 12, background: 'rgba(255,255,255,0.78)', color: '#0f172a', font: '700 15px/1.35 Manrope, sans-serif', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 16 }}>
+            Upload screenshot 2
+          </button>;
         }
         return src ? <PresentedMedia key={id} props={props} slot={id} src={src} zIndex={index + 1} /> : null;
       }
