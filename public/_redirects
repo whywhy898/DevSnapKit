@@ -6,3 +6,6 @@
 # Pages _redirects does not support domain-level redirects, so that host rule cannot live here.
 /admin      /   200
 /admin/*    /   200
+# Legacy / dead landing → closest live tool page
+/screenshot-annotation-tool   /add-text-to-image/  301
+/screenshot-annotation-tool/  /add-text-to-image/  301

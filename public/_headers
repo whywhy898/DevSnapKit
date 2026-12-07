@@ -16,3 +16,10 @@
 /robots.txt
   Cache-Control: public, max-age=0, must-revalidate
   Content-Type: text/plain
+
+# Soft app-shell routes should not compete for indexing.
+/admin
+  X-Robots-Tag: noindex, nofollow
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow
