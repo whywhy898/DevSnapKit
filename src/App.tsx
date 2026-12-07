@@ -5,7 +5,8 @@ import { restoreTemplateLayout, releaseTemplateMediaRegion } from './templates/a
 import { getTemplate } from './templates/catalog';
 import { equalValues } from './editorHistory';
 import { TemplateMenu } from './templates/TemplateMenu';
-import { getSceneTemplate, sceneExportDefaults, sceneTemplateId } from './templates/collection/scenes';
+import { getSceneTemplate, isProductHuntGalleryEntry, openProductHuntGallerySlots, sceneExportDefaults, sceneTemplateId } from './templates/collection/scenes';
+import { seoFunnelFromParams } from './seoEntry';
 import { createHoneyComposition } from './composition/designedCatalog';
 import { buildCuratedSnapshot, restoreCuratedLayout, resetCuratedStyles } from './templates/collection/apply';
 import { adaptCuratedLayoutToCanvas } from './templates/collection/responsive';
@@ -503,7 +504,11 @@ const CuratedThumbnail: React.FC<{
 export default function App() {
   // Entry presets are read once; subsequent user edits and history own the state.
   const [entryParams] = useState(() => new URLSearchParams(window.location.search));
+  const [seoFunnel] = useState(() => seoFunnelFromParams(entryParams, document.referrer, window.location.origin));
   const entrySceneApplied = useRef(false);
+  const [entrySceneSettled, setEntrySceneSettled] = useState(() => !sceneTemplateId(entryParams));
+  const [holdSeoPrompt, setHoldSeoPrompt] = useState(true);
+  const pendingImageOnce = useRef<Promise<void> | null>(null);
   // A clean, borderless product screenshot demonstrates the editor on first load.
   const initialPreset = MOCKUP_PRESETS.find(p => p.id === 'workspace') || MOCKUP_PRESETS[0];
   const [selectedPreset, setSelectedPreset] = useState<string>(initialPreset.id);
@@ -668,7 +673,7 @@ export default function App() {
   const [showDemoTemplatesMenu, setShowDemoTemplatesMenu] = useState<boolean>(false);
 
   // Interactive UI States
-  const [sidebarTab, setSidebarTab] = useState<'style' | 'background' | 'text' | 'brand' | 'export'>(() => entryParams.get('tool') === 'text' ? 'text' : 'style');
+  const [sidebarTab, setSidebarTab] = useState<'style' | 'background' | 'text' | 'brand' | 'export'>(() => entryParams.get('tool') === 'text' && seoFunnel !== 'text' ? 'text' : 'style');
   const [anglesOpen, setAnglesOpen] = useState(true);
   const [elementSection, setElementSection] = useState<'text' | 'buttons' | 'decor' | 'annotations'>('text');
   const [copied, setCopied] = useState<boolean>(false);
@@ -2068,7 +2073,7 @@ export default function App() {
     trackEvent('preset_change', { preset: preset.id, name: preset.name });
   };
 
-  const handleApplyDesignedTemplate = async (id: CuratedTemplateId, resetDemo = false) => {
+  const handleApplyDesignedTemplate = async (id: CuratedTemplateId, resetDemo = false, options?: { galleryDuo?: boolean }) => {
     if (!isCuratedTemplateAvailable(id)) return;
     if (!canApplyCuratedTemplate(id, templateAccess.current)) { setShowProModal(true); return; }
     if (applyingTemplate.current || exportLock.current || artworkTasks.current!.pending || sizingAction.current?.active) return;
@@ -2091,7 +2096,8 @@ export default function App() {
       if (next.imageSrc !== prepared.imageSrc || next.secondarySrc !== prepared.secondarySrc) return;
       if (request !== templateRequest.current || !canApplyCuratedTemplate(id, templateAccess.current)) return;
       // Preserve an explicitly selected platform size (e.g. X / Product Hunt / App Store) by reflowing into it.
-      if (!resetDemo && initial.aspectRatioId !== 'auto' && initial.aspectRatioId !== 'custom') {
+      // The Product Hunt gallery entry must keep 1270×760 instead of the old aspect=og reflow.
+      if (!resetDemo && !options?.galleryDuo && initial.aspectRatioId !== 'auto' && initial.aspectRatioId !== 'custom') {
         const chosenSize = getCanonicalDimensions(
           initial.aspectRatioId,
           1,
@@ -2118,6 +2124,7 @@ export default function App() {
           };
         }
       }
+      if (options?.galleryDuo) next = openProductHuntGallerySlots(next);
       if (editorHistory.applyCommand(next)) { textEditor.select(null); setSelectedObject(null); setSidebarTab('style'); setShowDemoTemplatesMenu(false); }
     } catch (error) { if (request === templateRequest.current) setTextError(error instanceof Error ? error.message : 'Could not prepare designed template.'); }
     finally { if (request === templateRequest.current) { applyingTemplate.current = false; setPreparingTemplate(false); } }
@@ -2127,8 +2134,34 @@ export default function App() {
     const scene = sceneTemplateId(entryParams);
     if (!scene || entrySceneApplied.current || assetBusy) return;
     entrySceneApplied.current = true;
-    void handleApplyDesignedTemplate(scene);
+    void handleApplyDesignedTemplate(scene, false, { galleryDuo: isProductHuntGalleryEntry(entryParams) }).finally(() => setEntrySceneSettled(true));
   }, [entryParams, assetBusy]);
+
+  useEffect(() => {
+    if (sceneTemplateId(entryParams) && !entrySceneSettled) return;
+    if (pendingImageOnce.current) return;
+    pendingImageOnce.current = (async () => {
+      const api = (window as Window & { DevSnapKitPendingImage?: { take: () => Promise<{ main: File | null; secondary: File | null } | null> } }).DevSnapKitPendingImage;
+      let pending: { main: File | null; secondary: File | null } | null = null;
+      try { pending = (await api?.take()) ?? null; } catch { pending = null; }
+      const main = pending?.main;
+      if (!main || main.size > 15 * 1024 * 1024 || !main.type.startsWith('image/')) {
+        setHoldSeoPrompt(false);
+        return;
+      }
+      trackEvent('upload_image', { name: main.name, size: main.size, type: main.type, method: 'seo_landing' });
+      loadMainImage(main);
+      const secondary = pending?.secondary;
+      if (secondary && secondary.type.startsWith('image/') && secondary.size <= 15 * 1024 * 1024) loadSecondaryImage(secondary);
+      setHoldSeoPrompt(false);
+    })();
+  }, [entryParams, entrySceneSettled]);
+
+  useEffect(() => {
+    if (seoFunnel !== 'text' || primaryMediaOrigin.kind !== 'user') return;
+    setElementSection('text');
+    setSidebarTab('text');
+  }, [seoFunnel, primaryMediaOrigin.kind]);
 
   const handleRestoreTemplateLayout = () => {
     if (applyingTemplate.current || exportLock.current || artworkTasks.current!.pending || sizingAction.current?.active) return;
@@ -2192,6 +2225,9 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
       <div className="text-[11px] text-white/50">Images &amp; Screenshots</div>
     </div>
   );
+
+  const blockTextUntilUpload = seoFunnel === 'text' && primaryMediaOrigin.kind !== 'user';
+  const showSeoReplacePrompt = Boolean(seoFunnel) && primaryMediaOrigin.kind !== 'user' && !holdSeoPrompt;
 
   latestExportInputs.current = { artwork: artworkProps(), snapshot: currentSnapshot,
     auto: { width: canonicalAutoW, height: canonicalAutoH }, custom: customCanvasSize };
@@ -2354,10 +2390,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
           {/* Top Canvas Action Bar: History & Shortcuts (F1/F2) */}
           <div data-canvas-toolbar className="relative shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
-            <button type="button" aria-label="Add text" disabled={isExporting || textDocument.layers.length >= 20}
-              onClick={() => { finishCompositionEdit(); setSelectedObject(null); setElementSection('text'); setSidebarTab('text'); textEditor.add(); }}
+            <button type="button" aria-label={blockTextUntilUpload ? 'Upload your screenshot before adding text' : 'Add text'} disabled={isExporting || textDocument.layers.length >= 20}
+              onClick={() => {
+                if (blockTextUntilUpload) { fileInputRef.current?.click(); return; }
+                finishCompositionEdit(); setSelectedObject(null); setElementSection('text'); setSidebarTab('text'); textEditor.add();
+              }}
               className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-xs disabled:opacity-40"
-              title="Add text to the canvas"><Type className="w-4 h-4" /><span className="text-[11px] font-medium">Add text</span></button>
+              title={blockTextUntilUpload ? 'Upload your screenshot before adding text' : 'Add text to the canvas'}><Type className="w-4 h-4" /><span className="text-[11px] font-medium">{blockTextUntilUpload ? 'Upload screenshot' : 'Add text'}</span></button>
             <div className="h-3.5 w-px bg-white/10 mx-0.5" />
             {/* Undo Button (F1) */}
             <button
@@ -2585,6 +2624,15 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             {Object.entries(textLayout.issues).map(([id, issue]) => <button type="button" key={id} className="block underline py-1" onClick={() => textEditor.select(id)}>Locate text {textDocument.layers.findIndex(layer => layer.id === id) + 1}: {issue}</button>)}
             {textLayout.recovery && <button type="button" data-text-size-recovery className="rounded bg-indigo-600 text-white px-3 py-2" onClick={textLayout.recovery.restore}>{textLayout.recovery.label}</button>}
           </div>}
+          {showSeoReplacePrompt && <div data-seo-replace-prompt role="status" className="seo-replace-prompt">
+            <span className="seo-replace-badge">Demo</span>
+            <p>{blockTextUntilUpload
+              ? 'This sample is not your screenshot. Upload your image before adding text.'
+              : seoFunnel === 'producthunt'
+                ? 'Slot 1 is a sample. Upload your screenshots. Slot 2 is ready for the second one.'
+                : 'This is a sample screenshot, not your finished preview. Upload your image to start.'}</p>
+            <button type="button" onClick={() => fileInputRef.current?.click()}>Upload your screenshot</button>
+          </div>}
           <CanvasStage width={canvasLogicalSize.width} height={canvasLogicalSize.height} freezePreviewWhileEditing={!!textEditor.editingId || textEditor.gesturing} onDeselect={() => textEditor.select(null)}>
           <MockupArtwork {...artworkProps()} editingTextId={textEditor.editingId} onObjectPointerDown={(id, event) => { if (isAnnotation(compositionDocument?.objects.find(node => node.id === id))) startCompositionGesture(id, event); else selectObject(id); }} onObjectPointerMove={moveCompositionGesture} onObjectPointerEnd={finishCompositionGesture} />
           {compositionDocument && <CompositionOverlay document={compositionDocument} selected={selectedObject} size={canvasLogicalSize} onStart={startCompositionGesture} onMove={moveCompositionGesture} onEnd={finishCompositionGesture} />}
@@ -2647,12 +2695,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             <div className="dock-replace relative flex items-center shrink-0 h-9">
               <button 
                 type="button"
+                data-seo-replace={showSeoReplacePrompt ? 'primary' : undefined}
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold border border-white/15 backdrop-blur-md transition-all shadow-lg hover:shadow-indigo-500/10 cursor-pointer active:scale-[0.98] h-full"
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border backdrop-blur-md transition-all shadow-lg cursor-pointer active:scale-[0.98] h-full ${showSeoReplacePrompt ? 'seo-replace-primary bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-700' : 'bg-white/[0.08] hover:bg-white/[0.14] text-white border-white/15 hover:shadow-indigo-500/10'}`}
                 title="Upload screenshot from computer"
               >
-                <Upload className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Replace Image</span>
+                <Upload className={`w-3.5 h-3.5 ${showSeoReplacePrompt ? 'text-white' : 'text-indigo-400'}`} />
+                <span>{showSeoReplacePrompt ? 'Upload your screenshot' : 'Replace Image'}</span>
               </button>
             </div>
               <button
@@ -2932,7 +2981,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             })()}
           </section>}
           <div hidden={sidebarTab !== 'text' || elementSection !== 'text'} className="elements-text-panel">
-            <TextControls document={textDocument} editor={textEditor} disabled={isExporting} onDuplicateText={id => {
+            {blockTextUntilUpload ? <div data-seo-text-gate className="rounded-xl border border-indigo-400/40 bg-indigo-500/10 p-4 text-sm text-white space-y-3">
+              <p className="font-semibold">Upload your screenshot before adding text</p>
+              <p className="text-white/70 leading-relaxed">The image on the canvas is a sample. Replace it, then write your headline.</p>
+              <button type="button" className="rounded-full bg-indigo-500 px-4 py-2 text-xs font-bold text-white" onClick={() => fileInputRef.current?.click()}>Upload your screenshot</button>
+            </div> : <TextControls document={textDocument} editor={textEditor} disabled={isExporting} onDuplicateText={id => {
               if (!textEditor.finish() || textDocument.layers.length >= 20) return;
               const before = editorHistory.getLatestSnapshot(), layer = before.textDocument.layers.find(item => item.id === id); if (!layer) return;
               const node = [...(canvasRef.current?.querySelectorAll<HTMLElement>('[data-canvas-text]') || [])].find(item => item.dataset.canvasText === id);
@@ -2943,7 +2996,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               const composition = before.compositionDocument;
               flushSync(() => { editorHistory.applyCommand({ ...before, textDocument: { ...before.textDocument, layers: [...before.textDocument.layers, copy] }, compositionDocument: composition ? { ...composition, knownTextIds: [...new Set([...(composition.knownTextIds || []), copy.id])], order: [...composition.order, copy.id] } : composition }); });
               setSelectedObject(null); textEditor.select(copy.id); setElementSection('text'); setSidebarTab('text');
-            }} />
+            }} />}
             {(customBrandWatermark !== '' || editingLegacyBrandText) && <section data-legacy-brand-text className="brand-controls" aria-label="Saved brand text">
               <h3 className="text-xs font-semibold mb-2">Saved brand text</h3>
               <input aria-label="Saved brand text" type="text" className="w-full rounded border bg-transparent p-2 text-xs"

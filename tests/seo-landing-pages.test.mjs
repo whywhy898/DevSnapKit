@@ -7,10 +7,10 @@ const publicRoot = new URL('../public/', import.meta.url);
 const slugs = ['screenshot-beautifier', 'og-image-generator', 'product-hunt-image-maker', 'add-text-to-image'];
 const read = path => readFileSync(new URL(path, publicRoot), 'utf8');
 const editorEntries = {
-  'screenshot-beautifier': '/?editor=1',
-  'og-image-generator': '/?editor=1&amp;aspect=og&amp;scene=og',
-  'product-hunt-image-maker': '/?editor=1&amp;mode=duo&amp;aspect=og&amp;scene=producthunt',
-  'add-text-to-image': '/?editor=1&amp;tool=text',
+  'screenshot-beautifier': '/?editor=1&amp;from=screenshot-beautifier',
+  'og-image-generator': '/?editor=1&amp;aspect=og&amp;scene=og&amp;from=og-image-generator',
+  'product-hunt-image-maker': '/?editor=1&amp;mode=duo&amp;scene=producthunt&amp;slots=2&amp;from=product-hunt-image-maker',
+  'add-text-to-image': '/?editor=1&amp;tool=text&amp;from=add-text-to-image',
 };
 
 test('all landing pages expose a distinct, crawlable canonical document', () => {

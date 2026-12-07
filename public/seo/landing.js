@@ -132,3 +132,37 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   addEventListener('resize', onScroll);
   if (compact.matches) onScroll();
 })();
+
+// SEO landings can hand the chosen screenshot to the studio. The file never leaves the browser.
+(() => {
+  const inputs = document.querySelectorAll('[data-seo-upload]');
+  if (!inputs.length) return;
+  const href = document.body?.dataset?.studioCta || '/?editor=1';
+  const go = async (files, zone) => {
+    const images = [...files].filter(file => file.type.startsWith('image/'));
+    const main = images[0];
+    if (!main) return;
+    if (main.size > 15 * 1024 * 1024 || images[1]?.size > 15 * 1024 * 1024) {
+      const error = zone?.querySelector('[data-seo-upload-error]');
+      if (error) error.textContent = 'That image is over 15MB. Choose a smaller screenshot.';
+      return;
+    }
+    const api = window.DevSnapKitPendingImage;
+    if (!api?.save) return;
+    await api.save({ main, secondary: images[1] || null });
+    window.DevSnapKitAnalytics?.track('seo_editor_open', { method: 'landing_file' });
+    location.assign(href);
+  };
+  inputs.forEach(input => {
+    const zone = input.closest('[data-seo-drop]') || input.parentElement;
+    input.addEventListener('change', () => { void go(input.files || [], zone); });
+    if (!zone) return;
+    zone.addEventListener('dragover', event => { event.preventDefault(); zone.classList.add('is-dragging'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('is-dragging'));
+    zone.addEventListener('drop', event => {
+      event.preventDefault();
+      zone.classList.remove('is-dragging');
+      void go(event.dataTransfer?.files || [], zone);
+    });
+  });
+})();

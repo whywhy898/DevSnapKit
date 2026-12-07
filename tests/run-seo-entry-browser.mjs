@@ -64,28 +64,29 @@ try {
   results.cases.push({ case: 'tool=text opens panel without adding content', passed: true });
 
   const entries = [
-    ['og-image-generator', '?editor=1&aspect=og'],
-    ['product-hunt-image-maker', '?editor=1&mode=duo&aspect=og'],
-    ['add-text-to-image', '?editor=1&tool=text'],
+    ['og-image-generator', '?editor=1&aspect=og&scene=og&from=og-image-generator', { width: 1200, height: 630 }],
+    ['product-hunt-image-maker', '?editor=1&mode=duo&scene=producthunt&slots=2&from=product-hunt-image-maker', { width: 1270, height: 760 }],
+    ['add-text-to-image', '?editor=1&tool=text&from=add-text-to-image', null],
   ];
   for (const width of [1440, 390]) {
     await page.setViewport({ width, height: 1100, deviceScaleFactor: 1 });
-    for (const [slug, expected] of entries) {
+    for (const [slug, expected, canvas] of entries) {
       await page.goto(`${origin}/${slug}/`, { waitUntil: 'networkidle0' });
       const targets = await page.$$eval('a[href^="/?"]', nodes => nodes.map(node => new URL(node.href).search));
       assert.ok(targets.length >= 3 && targets.every(target => target === expected), `${slug}: all CTAs`);
+      assert.ok(await page.$('[data-seo-upload]'), `${slug}: hero file input`);
       await page.click('.hero-copy a.button');
       await page.waitForSelector('#studio-canvas');
       assert.equal(new URL(page.url()).search, expected);
+      await page.waitForSelector('[data-seo-replace-prompt]');
       if (slug === 'add-text-to-image') {
-        await page.waitForSelector('[data-canvas-text-controls]', { visible: true });
+        assert.equal(await page.$('[data-canvas-text-controls]'), null, 'text controls wait for the visitor screenshot');
         assert.equal((await page.$$('[data-canvas-text]')).length, 0);
       } else {
-        await waitSize(1200, 630);
+        await waitSize(canvas.width, canvas.height);
+        await page.waitForFunction(() => [...document.querySelectorAll('[data-canvas-text]')].some(node => node.textContent.includes('Your headline here')));
         if (slug === 'product-hunt-image-maker') {
-          assert.equal(await selected('Dual shots (2 images)'), true);
-          await clickButton(page, 'Frame');
-          await page.waitForSelector('button[aria-label="Replace Image 2"]', { visible: true });
+          await page.waitForSelector('[data-empty-media-slot="secondary"]', { visible: true });
         }
       }
       await page.screenshot({ path: path.join(output, `${slug}-${width}-entry.png`), fullPage: true });

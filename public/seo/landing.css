@@ -47,3 +47,12 @@
 .guides-nav{border-top:0;padding-top:0;font-weight:600}
 /* Keep caption boxes on a solid theme surface in dark mode. */
 .hero-stage{background:var(--surface) var(--studio-backdrop) center/cover}
+.hero-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:440px}
+.hero-drop{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;width:100%;min-height:96px;padding:16px 18px;border:1.5px dashed var(--accent);border-radius:16px;background:var(--tint);cursor:pointer}
+.hero-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.hero-drop-title{font-size:14px;font-weight:800;letter-spacing:-.2px}
+.hero-drop-hint,.hero-drop-error{font-size:12px;line-height:1.5;color:var(--muted)}
+.hero-drop-error:empty{display:none}
+.hero-drop.is-dragging{outline:3px solid var(--accent);outline-offset:2px}
+.hero-actions .button{white-space:normal;text-align:center;max-width:100%}
+@media(max-width:767px){.hero-actions{max-width:none}.hero-drop{min-height:84px;padding:14px 16px}}

@@ -39,6 +39,15 @@ export function CompositionRenderer(props: Props) {
       const text = textDocument.layers.find(node => node.id === id);
       if ((id === 'main' || id === 'secondary') && doc.mediaLayout === 'independent' && doc.mediaPresentation?.[id]) {
         const src = id === 'main' ? props.imageSrc : props.secondarySrc;
+        if (!src && props.preview && (id === 'main' || doc.detailVisible)) {
+          const replace = id === 'main' ? props.onReplace : props.onReplaceSecondary;
+          const label = id === 'main' ? 'Upload screenshot' : 'Upload screenshot 2';
+          return <button key={id} type="button" data-composition-object={id} data-empty-media-slot={id} data-export-ignore="true" aria-label={label}
+            onClick={() => replace?.()}
+            style={{ ...frameStyle(compositionFrame(doc, id)), zIndex: index + 1, border: '2px dashed #64748b', borderRadius: 12, background: 'rgba(255,255,255,0.78)', color: '#0f172a', font: '700 15px/1.35 Manrope, sans-serif', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 16 }}>
+            {label}
+          </button>;
+        }
         return src ? <PresentedMedia key={id} props={props} slot={id} src={src} zIndex={index + 1} /> : null;
       }
       if (text) return <div key={id} data-composition-text={id} style={{ position: 'absolute', inset: 0, zIndex: index + 1, pointerEvents: 'none' }}><CanvasTextLayerRenderer document={{ version: 1, layers: [text] }} size={size} editingId={preview ? editingTextId : null} /></div>;
