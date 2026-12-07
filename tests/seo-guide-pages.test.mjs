@@ -81,7 +81,7 @@ for (const guide of guides) {
     const main = html.match(/<main id="main">([\s\S]*)<\/main>/)[1].replace(/<section class="related[\s\S]*?<\/section>/, '');
     const words = strip(main).match(/[A-Za-z0-9][A-Za-z0-9’'×.\-/]*/g).length;
     assert.ok(words >= 300 && words <= 600, `${guide.slug}: ${words} words`);
-    const img = html.match(/<figure class="guide-figure"><img ([^>]+)>/)[1];
+    const img = html.match(/<figure class="guide-figure[^"]*"[\s\S]*?<img ([^>]+)>/)[1];
     const src = img.match(/src="([^"]+)"/)[1];
     assert.match(src, /^\/seo\/examples\/lp-[a-z-]+\.webp$/);
     assert.ok(existsSync(new URL(src.slice(1), publicRoot)), src);
@@ -166,7 +166,7 @@ test('guide example provenance lists every new example image with hashes', () =>
   const manifest = JSON.parse(read('seo/examples/lp-examples.json'));
   const files = new Set(manifest.examples.map(e => e.file));
   for (const g of guides) {
-    const src = read(`${g.slug}/index.html`).match(/<figure class="guide-figure"><img src="\/seo\/examples\/([^"]+)"/)[1];
+    const src = read(`${g.slug}/index.html`).match(/<figure class="guide-figure[^"]*"[\s\S]*?<img src="\/seo\/examples\/([^"]+)"/)[1];
     assert.ok(files.has(src), `${g.slug}: ${src}`);
   }
   for (const e of manifest.examples) assert.match(e.sha256, /^[0-9a-f]{64}$/);

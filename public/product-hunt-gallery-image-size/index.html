@@ -35,10 +35,55 @@
   </header>
   <main id="main">
     <section class="hero guide-hero wrap" aria-labelledby="hero-title">
-      <div class="hero-copy"><p class="eyebrow">PRODUCT HUNT GALLERY SIZE</p><h1 id="hero-title">Product Hunt gallery image size, and how to hit it</h1><p class="hero-description">Product Hunt’s launch guide recommends 1270×760 pixels for gallery images. Here are the official numbers and a quick way to export at exactly that size.</p><a class="button" href="/?editor=1&amp;scene=producthunt">Make a 1270×760 image <span aria-hidden="true">↗</span></a><p class="guide-facts">Free · No watermark · Nothing uploaded</p></div>
-      <figure class="guide-figure"><img src="/seo/examples/lp-ph-gallery.webp" width="1270" height="760" alt="A 1270 by 760 pixel gallery image: a landing page in a Safari frame on a violet gradient" loading="lazy" decoding="async"><figcaption>Real export at exactly 1270×760: Safari Browser frame, Aurora gradient, Custom size at 1x.</figcaption></figure>
+      <div class="hero-copy"><p class="eyebrow">PRODUCT HUNT GALLERY SIZE</p><h1 id="hero-title">Product Hunt gallery image size, and how to hit it</h1><p class="hero-description">Product Hunt’s launch guide recommends <strong>1270×760</strong> for gallery images. Here is that size up front, then a short path to export it in DevSnapKit.</p><a class="button" href="/?editor=1&amp;scene=producthunt">Make a 1270×760 image <span aria-hidden="true">↗</span></a><p class="guide-facts">Free · No watermark · Nothing uploaded</p></div>
+      <figure class="guide-figure size-frame" aria-label="Example gallery image framed at 1270 by 760 pixels">
+        <div class="size-frame-stage">
+          <span class="size-frame-label size-frame-w" aria-hidden="true">1270 px</span>
+          <span class="size-frame-label size-frame-h" aria-hidden="true">760 px</span>
+          <img src="/seo/examples/lp-ph-gallery.webp" width="1270" height="760" alt="A 1270 by 760 pixel gallery image: a landing page in a Safari frame on a violet gradient" loading="lazy" decoding="async">
+        </div>
+        <figcaption>Canvas callout: <strong>1270 × 760</strong>. Real export with Safari Browser frame, Aurora gradient, custom size at 1x.</figcaption>
+      </figure>
     </section>
-    <article class="guide-body wrap reveal" id="guide"><section class="guide-section"><h2>The official specs</h2><table class="spec-table"><thead><tr><th scope="col">Asset</th><th scope="col">Recommended</th></tr></thead><tbody><tr><td>Gallery images</td><td>1270×760 px; at least 2 needed for the gallery to appear</td></tr><tr><td>Thumbnail</td><td>Square, 240×240 px; GIFs allowed</td></tr><tr><td>File size</td><td>Under 3MB per image</td></tr></tbody></table><p class="table-note">Source: <a class="text-link" href="https://www.producthunt.com/launch/preparing-for-launch" rel="nofollow noopener">Product Hunt — Preparing for launch</a>. Last checked December 2026.</p></section><section class="guide-section"><h2>Why not reuse an OG or X image?</h2><p>Open Graph cards are usually 1200×630 (~1.91:1). Product Hunt’s gallery is 1270×760 (~1.67:1). Dropping a social card into the gallery often letterboxes the sides or crops the headline. Export a dedicated 1270×760 canvas, then reuse the same screenshots for <a class="text-link" href="/og-image-generator/">OG</a> or <a class="text-link" href="/twitter-x-post-image-size/">X</a> at their own sizes.</p></section><section class="guide-section"><h2>Exporting at 1270×760</h2><ol><li>Open the studio and import your screenshot.</li><li>Go to <strong>Export → Canvas Aspect Ratio</strong>, type 1270 for width and 760 for height, and press <strong>Set</strong>.</li><li>Style it: a frame, a background and a short headline with the text tool.</li><li>Download at <strong>1x</strong> for exactly 1270×760. WebP or JPEG usually keeps the file well under 3MB.</li></ol><p>Need a full gallery walkthrough? The <a class="text-link" href="/product-hunt-image-maker/">Product Hunt image maker</a> covers duo layouts and headlines.</p></section><section class="guide-section"><h2>What to put in the gallery</h2><p>Lead with the clearest product view and a short benefit headline. Follow with one feature per image, a before-and-after if the product changes a workflow, and a final slide that says how to start. Keep every slide at 1270×760 with the same background family so the carousel feels planned. Keep UI text large enough to read when the card shrinks in the feed.</p></section><section class="guide-section"><h2>Launch-day size checklist</h2><ul><li>At least two gallery images at 1270×760, each under 3MB.</li><li>A simple 240×240 thumbnail — not a shrunk gallery slide full of fine detail.</li><li>No mixed canvas sizes across the set.</li><li>Headlines edited on-canvas so you can fix typos without recapturing.</li></ul></section></article>
+    <article class="guide-body wrap reveal" id="guide">
+      <section class="guide-section tight" aria-labelledby="size-stat-title">
+        <div class="size-stat">
+          <p class="size-stat-label" id="size-stat-title">Recommended gallery size</p>
+          <p class="size-stat-value"><span>1270</span><span aria-hidden="true">×</span><span>760</span></p>
+          <p class="size-stat-note">Product Hunt’s published gallery size. Ship at least two slides, keep each file under 3MB, and pair them with a simple 240×240 thumbnail.</p>
+          <div class="size-stat-secondary" aria-label="Also required">
+            <span class="size-chip">Thumbnail <small>240×240</small></span>
+            <span class="size-chip">File cap <small>&lt; 3MB</small></span>
+            <span class="size-chip">Minimum <small>2 gallery images</small></span>
+          </div>
+        </div>
+      </section>
+      <section class="guide-section tight"><h2>Official specs at a glance</h2>
+        <dl class="size-facts">
+          <div class="size-fact"><dt>Gallery</dt><dd>1270×760<span>~1.67:1 · at least 2 images</span></dd></div>
+          <div class="size-fact"><dt>Thumbnail</dt><dd>240×240<span>Square · GIFs allowed</span></dd></div>
+          <div class="size-fact"><dt>File size</dt><dd>Under 3MB<span>Per gallery image</span></dd></div>
+        </dl>
+        <p class="table-note">Source: <a class="text-link" href="https://www.producthunt.com/launch/preparing-for-launch" rel="nofollow noopener">Product Hunt — Preparing for launch</a>. Last checked December 2026.</p>
+      </section>
+      <section class="guide-section tight"><h2>Don’t reuse an OG or X image</h2>
+        <div class="compare-strip">
+          <article class="compare-card" data-tone="warn"><strong>Product Hunt gallery</strong><span>1270×760</span><p>Dedicated canvas for the launch carousel.</p></article>
+          <article class="compare-card"><strong>Open Graph</strong><span>1200×630</span><p>~1.91:1 — usually letterboxes or crops in the gallery. Use the <a class="text-link" href="/og-image-generator/">OG image generator</a> separately.</p></article>
+          <article class="compare-card"><strong>X / Twitter</strong><span>Varies</span><p>Different feed crops. See the <a class="text-link" href="/twitter-x-post-image-size/">X image size guide</a>.</p></article>
+        </div>
+        <p class="lede">A social card is the wrong ratio for Product Hunt. Export 1270×760 once, then reuse the same screenshots at other sizes if you need them.</p>
+      </section>
+      <section class="guide-section tight"><h2>Export at 1270×760</h2>
+        <ol class="steps-compact">
+          <li><span class="step-n" aria-hidden="true">1</span><p>Open the studio and import your screenshot.</p></li>
+          <li><span class="step-n" aria-hidden="true">2</span><p>Go to <strong>Export → Canvas Aspect Ratio</strong>, set width <strong>1270</strong> and height <strong>760</strong>, then press <strong>Set</strong>.</p></li>
+          <li><span class="step-n" aria-hidden="true">3</span><p>Add a frame, background, and a short headline. Keep UI text large enough for the feed.</p></li>
+          <li><span class="step-n" aria-hidden="true">4</span><p>Download at <strong>1x</strong> for exactly 1270×760. WebP or JPEG usually stays under 3MB.</p></li>
+        </ol>
+        <p>Need a full gallery walkthrough with duo layouts? Use the <a class="text-link" href="/product-hunt-image-maker/">Product Hunt image maker</a>. Lead with the clearest product view, one feature per slide, and the same background family so the carousel feels planned.</p>
+      </section>
+    </article>
     <section class="faq-section wrap reveal" id="questions" aria-labelledby="faq-title"><h2 id="faq-title">Questions</h2><div class="faq-list"><details><summary>Is 1270×760 required?</summary><p>It is Product Hunt’s recommendation. Images at the same 127:76 ratio scale cleanly; other ratios may be cropped or letterboxed.</p></details><details><summary>Can I reuse my Open Graph image?</summary><p>Not as-is. OG images are usually 1200×630. Export a dedicated 1270×760 canvas for the Product Hunt gallery.</p></details><details><summary>Can I export the thumbnail too?</summary><p>Yes. Set a custom 240×240 canvas. Keep it simple — it is shown very small.</p></details><details><summary>Should I export at 2x?</summary><p>Only if the file stays under 3MB. 2x gives 2540×1520, which looks sharper on high-density screens.</p></details></div></section>
     <section class="closing wrap reveal"><div class="closing-panel"><div><p class="eyebrow">FREE · IN YOUR BROWSER</p><h2>Open the studio and try it with your own screenshot.</h2></div><a class="button" href="/?editor=1&amp;scene=producthunt">Make a 1270×760 image <span aria-hidden="true">↗</span></a></div></section>
     <section class="related wrap" aria-labelledby="related-title"><h2 id="related-title">Related guides</h2><div class="related-grid"><a class="related-card" href="/product-hunt-image-maker/"><strong>Product Hunt image maker</strong><span>Plan and design a full launch gallery.</span></a><a class="related-card" href="/twitter-x-post-image-size/"><strong>X (Twitter) image size</strong><span>Sizes for posts and link cards.</span></a><a class="related-card" href="/browser-mockup-generator/"><strong>Browser mockup generator</strong><span>Safari and macOS window frames.</span></a><a class="related-card" href="/linkedin-post-image-size/"><strong>LinkedIn image size</strong><span>LinkedIn’s published specs and presets.</span></a></div></section>
