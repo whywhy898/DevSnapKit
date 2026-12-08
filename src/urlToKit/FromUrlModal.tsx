@@ -516,11 +516,11 @@ export function FromUrlModal({
       }}
       data-url-kit-modal
       aria-label="AI Launch from URL"
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
       <div
-        className={`bg-slate-900 border border-slate-700/80 rounded-2xl w-full shadow-2xl relative text-slate-100 max-h-[92vh] overflow-y-auto ${
-          phase === 'preview' ? 'max-w-5xl p-5 space-y-3.5' : 'max-w-xl p-6 space-y-5'
+        className={`bg-slate-900 border border-slate-700/80 rounded-t-2xl rounded-b-none sm:rounded-2xl w-full shadow-2xl relative text-slate-100 max-h-[90dvh] sm:max-h-[92vh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))] ${
+          phase === 'preview' ? 'max-w-5xl p-4 sm:p-5 space-y-3.5' : 'max-w-xl p-5 sm:p-6 space-y-4 sm:space-y-5'
         }`}
       >
         <button
@@ -1605,6 +1605,7 @@ export function FromUrlModal({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
+                data-url-kit-retry
                 onClick={() => {
                   setPhase('input');
                   setErrorMessage('');

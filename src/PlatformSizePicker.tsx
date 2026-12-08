@@ -149,22 +149,22 @@ export function PlatformSizePicker({
     : 'bg-[#12151f] border-white/15 text-slate-100 shadow-2xl shadow-black/60';
 
   return (
-    <div ref={containerRef} data-platform-size-picker data-canvas-sizing className="relative inline-flex items-center gap-2 z-30">
+    <div ref={containerRef} data-platform-size-picker data-canvas-sizing className="relative inline-flex items-center gap-2 z-30 max-w-full min-w-0">
       <button
         type="button"
         data-platform-size-trigger
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen(prev => !prev)}
-        className={`h-8 px-2.5 rounded-xl border backdrop-blur-md inline-flex items-center gap-2 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98] ${triggerClasses}`}
+        className={`h-8 max-w-full min-w-0 px-2 sm:px-2.5 rounded-xl border backdrop-blur-md inline-flex items-center gap-1.5 sm:gap-2 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98] ${triggerClasses}`}
         title="Choose platform canvas size"
       >
-        <PlatformIcon kind={activeIcon} className="w-4 h-4" />
-        <span className="truncate max-w-[130px]">{activeLabel}</span>
-        <span className={`font-mono text-[11px] tabular-nums ${light ? 'text-slate-500' : 'text-slate-400'}`}>
+        <PlatformIcon kind={activeIcon} className="w-4 h-4 shrink-0" />
+        <span className="truncate max-w-[68px] min-[390px]:max-w-[100px] sm:max-w-[130px]">{activeLabel}</span>
+        <span className={`font-mono text-[10.5px] sm:text-[11px] tabular-nums shrink-0 whitespace-nowrap ${light ? 'text-slate-500' : 'text-slate-400'}`}>
           · {canvasSize.width} × {canvasSize.height}
         </span>
-        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${light ? 'text-slate-500' : 'text-slate-400'} ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${light ? 'text-slate-500' : 'text-slate-400'} ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {isTemplateActive && (
