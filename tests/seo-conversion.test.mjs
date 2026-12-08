@@ -19,21 +19,21 @@ const pages = {
     cta: 'Upload a screenshot to beautify',
   },
   'og-image-generator': {
-    title: 'OG Image Generator from Your Screenshot (1200×630) | DevSnapKit',
-    description: 'Start with your own screenshot, add a headline and background, then export the built-in 1200×630 Open Graph preset in your browser.',
-    h1: 'Make a 1200×630 Open Graph image from your screenshot',
+    title: 'Free OG Image Generator — Open Graph 1200×630 from Screenshots | DevSnapKit',
+    description: 'Free OG / Open Graph image generator. Upload a screenshot, add a headline and background, export 1200×630 for link previews — in your browser, nothing uploaded to a server.',
+    h1: 'Free OG image generator Open Graph 1200×630 from your screenshot',
     cta: 'Upload a screenshot for OG 1200×630',
   },
   'product-hunt-image-maker': {
-    title: 'Product Hunt Image Maker — From Your Screenshots | DevSnapKit',
-    description: 'Import your product screenshots, add a clear headline and frames, then export gallery visuals. Pro batch export can render several sizes of one composition.',
-    h1: 'Build Product Hunt gallery images from your screenshots',
+    title: 'Create Product Hunt Launch Graphics from Screenshots | DevSnapKit',
+    description: 'Create Product Hunt launch graphics in your browser: upload screenshots, add a headline, export 1270×760 gallery images. Free to start; Pro adds batch size export.',
+    h1: 'Create Product Hunt launch graphics from your screenshots',
     cta: 'Upload screenshots for Product Hunt',
   },
   'add-text-to-image': {
-    title: 'Add Text to a Screenshot Online | DevSnapKit',
-    description: 'Import a screenshot, add an editable headline on the canvas, and download PNG/WebP/JPEG. Free to start—your image stays in your browser.',
-    h1: 'Add text to your screenshot',
+    title: 'Type on a Screenshot Online — Add Text Free | DevSnapKit',
+    description: 'Type on a screenshot online: upload your image, add an editable headline or caption, download PNG, WebP, or JPEG. Free to start; your file stays in the browser.',
+    h1: 'Type on a screenshot add text online, free',
     cta: 'Upload a screenshot to add text',
   },
 };
@@ -43,7 +43,10 @@ test('four funnel pages use the upload title, description, H1, CTA and file inpu
     const html = read(`${slug}/index.html`);
     assert.equal(html.match(/<title>([^<]+)<\/title>/)[1], copy.title, slug);
     assert.equal(html.match(/<meta name="description" content="([^"]+)">/)[1], copy.description, slug);
+    assert.equal(html.match(/<meta property="og:title" content="([^"]+)">/)[1], copy.title, slug);
     assert.equal(html.match(/<meta property="og:description" content="([^"]+)">/)[1], copy.description, slug);
+    assert.equal(html.match(/<meta name="twitter:title" content="([^"]+)">/)[1], copy.title, slug);
+    assert.equal(html.match(/<meta name="twitter:description" content="([^"]+)">/)[1], copy.description, slug);
     const h1 = visible(html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/)[0]).replace(/\s+/g, ' ').trim();
     assert.equal(h1, copy.h1, slug);
     assert.ok(html.includes(`data-studio-cta-label="${copy.cta}"`), slug);
