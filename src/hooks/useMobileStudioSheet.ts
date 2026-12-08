@@ -86,6 +86,11 @@ export function useMobileStudioSheet({ isTextEditing }: { isTextEditing: boolean
     setSheetState(prev => (mode === 'tall' ? 'tall' : prev === 'tall' ? 'tall' : 'half'));
   }, []);
 
+  const openExportSheet = useCallback(() => {
+    setMoreMenuOpen(false);
+    setSheetState(readViewportHeight() <= 540 ? 'tall' : 'half');
+  }, []);
+
   const shrinkToHalf = useCallback(() => {
     setMoreMenuOpen(false);
     setSheetState('half');
@@ -125,7 +130,7 @@ export function useMobileStudioSheet({ isTextEditing }: { isTextEditing: boolean
         return;
       }
       onSwitchTab(tab);
-      setSheetState(prev => (prev === 'tall' ? 'tall' : 'half'));
+      setSheetState(prev => (prev === 'tall' || (tab === 'export' && readViewportHeight() <= 540) ? 'tall' : 'half'));
     },
     [isMobile, sheetState]
   );
@@ -138,6 +143,7 @@ export function useMobileStudioSheet({ isTextEditing }: { isTextEditing: boolean
     moreMenuOpen,
     setMoreMenuOpen,
     openSheet,
+    openExportSheet,
     shrinkToHalf,
     collapseSheet,
     toggleTall,

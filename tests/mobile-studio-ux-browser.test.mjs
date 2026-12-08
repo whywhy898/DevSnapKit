@@ -194,7 +194,7 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
       assert.ok(tplInfo.height >= 44, `${width}x${height} ${theme}: Templates height >= 44px (${tplInfo.height})`);
       assert.ok(addTextInfo.height >= 44, `${width}x${height} ${theme}: Add text height >= 44px (${addTextInfo.height})`);
       assert.ok(exportBtnInfo.height >= 44, `${width}x${height} ${theme}: Export height >= 44px (${exportBtnInfo.height})`);
-      assert.ok(singleInfo.height >= 36 && duoInfo.height >= 36, `${width}x${height} ${theme}: Single/Duo switches usable height`);
+      assert.ok(singleInfo.height >= 44 && duoInfo.height >= 44, `${width}x${height} ${theme}: Single/Duo switches >= 44px (${singleInfo.height}/${duoInfo.height})`);
 
       // 3. Real click on Frame tab opens half sheet, keeps canvas above sheet, prioritizes Device Frame + Rounding + Padding
       const frameTab = await findVisibleButton(page, 'Frame');
@@ -311,6 +311,47 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
       await page.click('[data-mobile-sheet-close]');
       await paint(page);
       assert.equal(await page.$eval('aside.studio-inspector', el => el.dataset.mobileSheet), 'collapsed');
+
+      // 850x360 landscape Export: opens directly in tall with sticky hit-testable Download action
+      if (width === 360 && theme === 'light') {
+        await page.setViewport({ width: 850, height: 360, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+        await paint(page);
+        await page.click('.export-trigger-btn');
+        await paint(page);
+        const measureLandscapeExport = async () => page.evaluate(() => {
+          const sheet = document.querySelector('aside.studio-inspector');
+          const body = document.querySelector('.studio-inspector-body');
+          const tabs = document.querySelector('[data-inspector-tabs]');
+          const dl = [...document.querySelectorAll('button')].find(b => b.offsetParent !== null && /^Download /.test(b.innerText.trim()));
+          const dlRect = dl ? dl.getBoundingClientRect().toJSON() : null;
+          let dlHit = false;
+          if (dl && dlRect) {
+            const stack = document.elementsFromPoint(dlRect.left + dlRect.width / 2, dlRect.top + dlRect.height / 2);
+            dlHit = stack.some(n => n === dl || dl.contains(n));
+          }
+          return {
+            state: sheet?.dataset.mobileSheet,
+            bodyHeight: body ? body.getBoundingClientRect().height : 0,
+            tabsTop: tabs ? tabs.getBoundingClientRect().top : 0,
+            dlHeight: dlRect?.height ?? 0,
+            dlBottom: dlRect?.bottom ?? 99999,
+            dlHit,
+          };
+        });
+        const initialExp = await measureLandscapeExport();
+        assert.equal(initialExp.state, 'tall', `850x360 Export opens directly in tall: ${JSON.stringify(initialExp)}`);
+        assert.ok(initialExp.bodyHeight >= 150, `850x360 Export body >= 150px (${initialExp.bodyHeight})`);
+        assert.ok(initialExp.dlHeight >= 44 && initialExp.dlBottom <= initialExp.tabsTop + 1 && initialExp.dlHit, `850x360 Export Download >= 44px & unoccluded before scroll: ${JSON.stringify(initialExp)}`);
+
+        await page.$eval('.studio-inspector-body', el => { el.scrollTop = 200; });
+        await paint(page);
+        const scrolledExp = await measureLandscapeExport();
+        assert.ok(scrolledExp.dlBottom <= scrolledExp.tabsTop + 1 && scrolledExp.dlHit, `850x360 Export Download stays sticky & unoccluded after scroll: ${JSON.stringify(scrolledExp)}`);
+
+        await page.click('[data-mobile-sheet-close]');
+        await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+        await paint(page);
+      }
 
       // 5. Duo mode clarity + secondary file chooser trigger, then back to Single before export
       const duoBtn = await page.$('button[title="Dual shots (2 images)"]');

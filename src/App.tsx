@@ -1035,6 +1035,33 @@ export default function App() {
     });
   const selectedCompositionObject = selectedObject || textEditor.activeId;
   const mobileSheet = useMobileStudioSheet({ isTextEditing: Boolean(textEditor.editingId) });
+  const isMobileExportOpen = mobileSheet.isMobile && sidebarTab === 'export' && mobileSheet.sheetState !== 'collapsed' && !mobileSheet.isKeyboardOpen;
+  const mobileBodyRef = useRef<HTMLDivElement>(null);
+  const prevSheetOpenRef = useRef(false);
+  useEffect(() => {
+    const isOpen = mobileSheet.isMobile && mobileSheet.sheetState !== 'collapsed' && !mobileSheet.isKeyboardOpen;
+    if (isOpen && !prevSheetOpenRef.current && mobileBodyRef.current) {
+      mobileBodyRef.current.scrollTop = 0;
+    }
+    prevSheetOpenRef.current = isOpen;
+  }, [mobileSheet.isMobile, mobileSheet.sheetState, mobileSheet.isKeyboardOpen]);
+  useEffect(() => {
+    if (mobileSheet.isMobile && mobileBodyRef.current) {
+      mobileBodyRef.current.scrollTop = 0;
+    }
+  }, [mobileSheet.isMobile, sidebarTab]);
+  useEffect(() => {
+    if (!isMobileExportOpen) return;
+    const promoteIfShort = () => {
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      if (vh <= 540 && mobileSheet.sheetState === 'half') {
+        mobileSheet.setSheetState('tall');
+      }
+    };
+    promoteIfShort();
+    window.addEventListener('resize', promoteIfShort);
+    return () => window.removeEventListener('resize', promoteIfShort);
+  }, [isMobileExportOpen, mobileSheet.sheetState, mobileSheet.setSheetState]);
   const switchInspectorTab = (tab: typeof sidebarTab) => {
     leaveBrandEdit();
     finishCompositionEdit();
@@ -2493,11 +2520,6 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
     compositionDocument.detailVisible &&
     !compositionDocument.hiddenIds.includes('secondary')
   );
-  const isMobileExportOpen =
-    mobileSheet.isMobile &&
-    sidebarTab === 'export' &&
-    mobileSheet.sheetState !== 'collapsed' &&
-    !mobileSheet.isKeyboardOpen;
   const mobileTabLabel: Record<typeof sidebarTab, string> = {
     style: 'Frame',
     background: 'Canvas',
@@ -2688,7 +2710,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     mobileSheet.collapseSheet();
                   } else {
                     switchInspectorTab('export');
-                    mobileSheet.openSheet('half');
+                    mobileSheet.openExportSheet();
                   }
                 }}
                 disabled={isExporting}
@@ -3480,7 +3502,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             </button>
           </div>
 
-          <div className="studio-inspector-body lg:contents">
+          <div ref={mobileBodyRef} className="studio-inspector-body lg:contents">
 
           {sidebarTab === 'text' && <div className="elements-panel" data-elements-sections>
             <div className="elements-panel-heading"><div><h3>Elements</h3><p>Customize the details of your visual.</p></div><Layers size={19} aria-hidden="true" /></div>

@@ -178,8 +178,8 @@
   }
   [data-canvas-dock] .dock-replace { order:1; height:44px; min-height:44px; }
   [data-canvas-dock] .dock-replace > button { min-height:44px; padding-left:8px; padding-right:8px; }
-  [data-canvas-dock] .dock-mode-switch { order:2; height:44px; min-height:44px; padding:2px; }
-  [data-canvas-dock] .dock-mode-switch > button { height:100%; min-width:28px; padding:0 6px; }
+  [data-canvas-dock] .dock-mode-switch { order:2; height:auto!important; min-height:44px; padding:0!important; overflow:hidden; }
+  [data-canvas-dock] .dock-mode-switch > button { height:44px; min-height:44px; min-width:30px; padding:0 7px; border-radius:10px; }
   [data-canvas-dock] [data-template-trigger] { order:3; height:44px!important; min-height:44px!important; gap:4px!important; padding:0 6px 0 4px!important; font-size:11px; }
   [data-canvas-dock] .dock-add-text-btn { order:4; height:44px; min-height:44px; padding:0 7px; font-size:11px; }
   [data-canvas-dock] .template-trigger-previews { width:26px; height:22px; }
