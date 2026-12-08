@@ -86,6 +86,11 @@ export function useMobileStudioSheet({ isTextEditing }: { isTextEditing: boolean
     setSheetState(prev => (mode === 'tall' ? 'tall' : prev === 'tall' ? 'tall' : 'half'));
   }, []);
 
+  const shrinkToHalf = useCallback(() => {
+    setMoreMenuOpen(false);
+    setSheetState('half');
+  }, []);
+
   const collapseSheet = useCallback(() => {
     setMoreMenuOpen(false);
     setSheetState('collapsed');
@@ -133,6 +138,7 @@ export function useMobileStudioSheet({ isTextEditing }: { isTextEditing: boolean
     moreMenuOpen,
     setMoreMenuOpen,
     openSheet,
+    shrinkToHalf,
     collapseSheet,
     toggleTall,
     handleTabPress,

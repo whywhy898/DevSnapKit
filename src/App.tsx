@@ -115,6 +115,23 @@ const ASPECT_RATIOS: AspectOption[] = PLATFORM_PRESETS.map(preset => ({
   styleClass: '',
 }));
 
+const DEVICE_FRAME_OPTIONS: ReadonlyArray<{
+  id: WindowTheme;
+  label: string;
+  icon: typeof Square;
+  badge: string;
+}> = [
+  { id: 'none', label: 'Borderless', icon: Square, badge: 'Default' },
+  { id: 'macbook', label: 'MacBook Pro', icon: Laptop, badge: 'Hot' },
+  { id: 'studio-display', label: 'Studio Display', icon: Monitor, badge: 'New' },
+  { id: 'iphone-17', label: 'iPhone 17 Pro', icon: Smartphone, badge: 'Popular' },
+  { id: 'browser', label: 'Safari Browser', icon: Globe, badge: '' },
+  { id: 'mac-dark', label: 'macOS Dark', icon: AppWindow, badge: '' },
+  { id: 'mac-light', label: 'macOS Light', icon: AppWindow, badge: '' },
+  { id: 'phone-clay', label: 'Clay Phone', icon: Smartphone, badge: '' },
+  { id: 'glass', label: 'Glass Window', icon: AppWindow, badge: '' },
+];
+
 function customAspect(size: SceneSize): AspectOption {
   return { id: 'custom', label: 'Custom', shortLabel: 'Custom', desc: `${size.width} × ${size.height}`, styleClass: '' };
 }
@@ -675,11 +692,7 @@ export default function App() {
   // Interactive UI States
   const [sidebarTab, setSidebarTab] = useState<'style' | 'background' | 'text' | 'brand' | 'export'>(() => entryParams.get('tool') === 'text' ? 'text' : 'style');
   const [anglesOpen, setAnglesOpen] = useState(true);
-  const [deviceStylesOpen, setDeviceStylesOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 1023px)').matches
-      : false
-  );
+  const [deviceStylesOpen, setDeviceStylesOpen] = useState<boolean>(false);
   const [elementSection, setElementSection] = useState<'text' | 'buttons' | 'decor' | 'annotations'>('text');
   const [copied, setCopied] = useState<boolean>(false);
   const [isExporting, setIsExporting] = useState<boolean>(false);
@@ -1022,13 +1035,6 @@ export default function App() {
     });
   const selectedCompositionObject = selectedObject || textEditor.activeId;
   const mobileSheet = useMobileStudioSheet({ isTextEditing: Boolean(textEditor.editingId) });
-  const prevMobileRef = useRef(mobileSheet.isMobile);
-  useEffect(() => {
-    if (prevMobileRef.current !== mobileSheet.isMobile) {
-      prevMobileRef.current = mobileSheet.isMobile;
-      setDeviceStylesOpen(mobileSheet.isMobile);
-    }
-  }, [mobileSheet.isMobile]);
   const switchInspectorTab = (tab: typeof sidebarTab) => {
     leaveBrandEdit();
     finishCompositionEdit();
@@ -2511,7 +2517,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
       
       {/* Top Navbar (Edge-to-Edge Desktop Studio Header / Compact Mobile Studio Header) */}
       <header className="editor-header border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md sticky top-0 z-40">
-        <div className="w-full px-2.5 sm:px-4 lg:px-6 h-12 lg:h-16 flex items-center justify-between gap-1.5 sm:gap-4 relative">
+        <div className="w-full px-2.5 sm:px-4 lg:px-6 h-14 lg:h-16 flex items-center justify-between gap-1.5 sm:gap-4 relative">
           
           {/* Left: Brand */}
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 z-10 min-w-0">
@@ -2527,7 +2533,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               </svg>
             </div>
             <div className="flex items-center gap-2 min-w-0">
-              <span className={`${mobileSheet.isMobile && textEditor.editingId ? 'hidden min-[360px]:inline ' : ''}font-extrabold text-sm lg:text-base tracking-tight text-white whitespace-nowrap`}>
+              <span className={`${mobileSheet.isMobile ? (textEditor.editingId ? 'hidden min-[390px]:inline ' : 'hidden min-[360px]:inline ') : ''}font-extrabold text-sm lg:text-base tracking-tight text-white whitespace-nowrap`}>
                 DevSnap<span className="text-cyan-400">Kit</span>
               </span>
               <span className="hidden lg:inline-flex text-[11px] font-semibold tracking-wider px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-400 border border-slate-700/60 whitespace-nowrap">
@@ -2614,7 +2620,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   data-text-editor-ui
                   aria-label="Done editing text"
                   onClick={() => textEditor.finish()}
-                  className="mobile-header-done-btn h-8 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] shadow-xs"
+                  className="mobile-header-done-btn h-11 min-h-[44px] px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] shadow-xs"
                   title="Finish editing text"
                 >
                   <Check className="w-3.5 h-3.5" />
@@ -2631,7 +2637,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     }}
                     disabled={!canUndo}
                     title="Undo (Ctrl+Z / ⌘Z)"
-                    className={`mobile-header-icon-btn h-8 w-8 rounded-lg border border-white/10 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                    className={`mobile-header-icon-btn h-11 min-h-[44px] w-[34px] min-[390px]:w-10 rounded-lg border border-white/10 inline-flex items-center justify-center transition-colors cursor-pointer ${
                       canUndo ? 'text-slate-300 hover:text-white hover:bg-white/10' : 'text-slate-600 opacity-40 cursor-not-allowed'
                     }`}
                   >
@@ -2646,7 +2652,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     }}
                     disabled={!canRedo}
                     title="Redo (Ctrl+Shift+Z / ⇧⌘Z)"
-                    className={`mobile-header-icon-btn h-8 w-8 rounded-lg border border-white/10 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                    className={`mobile-header-icon-btn h-11 min-h-[44px] w-[34px] min-[390px]:w-10 rounded-lg border border-white/10 inline-flex items-center justify-center transition-colors cursor-pointer ${
                       canRedo ? 'text-slate-300 hover:text-white hover:bg-white/10' : 'text-slate-600 opacity-40 cursor-not-allowed'
                     }`}
                   >
@@ -2662,7 +2668,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   setThemeMode(nextTheme);
                   trackEvent('theme_mode_toggle', { mode: nextTheme });
                 }}
-                className="mobile-header-icon-btn h-8 w-8 rounded-lg border border-slate-200/80 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+                className="mobile-header-icon-btn h-11 min-h-[44px] w-[34px] min-[390px]:w-10 rounded-lg border border-slate-200/80 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-xs active:scale-[0.98]"
                 title={themeMode === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
                 aria-label={themeMode === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
               >
@@ -2687,7 +2693,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 }}
                 disabled={isExporting}
                 aria-expanded={isMobileExportOpen}
-                className={`export-trigger-btn mobile-header-export-btn h-8 px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`export-trigger-btn mobile-header-export-btn h-11 min-h-[44px] px-2.5 min-[390px]:px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed ${
                   isMobileExportOpen ? 'is-open' : ''
                 }`}
                 title="Download image with export options"
@@ -2702,7 +2708,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 aria-label="More options"
                 aria-expanded={mobileSheet.moreMenuOpen}
                 onClick={() => mobileSheet.setMoreMenuOpen(prev => !prev)}
-                className="mobile-header-icon-btn h-8 w-8 rounded-lg border border-white/10 inline-flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
+                className="mobile-header-icon-btn h-11 min-h-[44px] w-[34px] min-[390px]:w-10 rounded-lg border border-white/10 inline-flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
                 title="More options"
               >
                 <MoreHorizontal className="w-4 h-4" />
@@ -2750,6 +2756,20 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     >
                       <KeyRound className="w-4 h-4 shrink-0 text-indigo-400" />
                       <span>{isProUnlocked ? 'Manage License Key' : 'Activate License Key'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-mobile-shuffle
+                      onClick={() => {
+                        mobileSheet.setMoreMenuOpen(false);
+                        handleShuffleTheme();
+                      }}
+                      title="Randomize gradient & frame style"
+                      className="mobile-more-item w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition-colors"
+                    >
+                      <Shuffle className="w-4 h-4 shrink-0 text-amber-400" />
+                      <span>Shuffle Style</span>
                     </button>
 
                     <button
@@ -3150,12 +3170,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
           {/* Floating Bottom Studio Dock */}
           </CanvasStage>
-          <div data-canvas-dock className="mt-1.5 lg:mt-2 flex flex-nowrap items-center justify-center gap-2 z-20 shrink-0 max-w-full">
+          <div data-canvas-dock className="mt-1 lg:mt-2 flex flex-wrap lg:flex-nowrap items-center justify-center gap-2 z-20 shrink-0 max-w-full">
             {/* Independent slots are not the legacy paired-device layouts. */}
-            {compositionDocument?.mediaLayout === 'independent' ? <div data-independent-media-status className="dock-mode-switch flex items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-2 h-9 text-xs text-white shrink-0">
+            {compositionDocument?.mediaLayout === 'independent' ? <div data-independent-media-status className="dock-mode-switch flex items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-2 h-11 lg:h-9 text-xs text-white shrink-0">
               <span>{compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary') ? 'Main + detail' : 'Main only'}</span>
               <button type="button" className="rounded bg-white/10 px-2 py-1 cursor-pointer hover:bg-white/20" onClick={() => changeComposition({ ...compositionDocument, detailVisible: !(compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary')), hiddenIds: compositionDocument.hiddenIds.filter(id => id !== 'secondary') })}>{compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary') ? 'Hide detail image' : 'Show detail image'}</button>
-            </div> : <div className="dock-mode-switch flex items-center bg-black/40 border border-white/10 p-0.5 rounded-xl backdrop-blur-md shrink-0 h-9">
+            </div> : <div className="dock-mode-switch flex items-center bg-black/40 border border-white/10 p-0.5 rounded-xl backdrop-blur-md shrink-0 h-11 lg:h-9">
               <button
                 type="button"
                 onClick={() => {
@@ -3163,7 +3183,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   setCompositionDocument(doc => doc ? { ...doc, mediaLayout: 'legacy', detailVisible: false } : null);
                   trackEvent('layout_mode_change', { mode: 'single' });
                 }}
-                className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                className={`h-full px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 ${
                   layoutMode === 'single'
                     ? 'bg-white/15 text-white border border-white/20 shadow-sm'
                     : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
@@ -3175,15 +3195,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               </button>
               <button
                 type="button"
-                onClick={(event) => {
+                onClick={() => {
                   setLayoutMode('duo');
                   setCompositionDocument(doc => doc ? { ...doc, mediaLayout: 'legacy', detailVisible: true } : null);
                   trackEvent('layout_mode_change', { mode: 'duo' });
-                  if (mobileSheet.isMobile) {
-                    event.currentTarget.closest('[data-canvas-dock]')?.scrollTo({ left: 0, behavior: 'auto' });
-                  }
                 }}
-                className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                className={`h-full px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 ${
                   layoutMode === 'duo'
                     ? 'bg-white/15 text-white border border-white/20 shadow-sm'
                     : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
@@ -3199,7 +3216,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             </div>}
 
             {/* Replace Image and the template gallery are separate actions. */}
-            <div className="dock-replace relative flex items-center gap-1.5 shrink-0 h-9">
+            <div className="dock-replace relative flex items-center gap-1.5 shrink-0 h-11 lg:h-9">
               {mobileSheet.isMobile ? (
                 isDuoActive ? (
                   <>
@@ -3210,7 +3227,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         setSelectedObject('main');
                         fileInputRef.current?.click();
                       }}
-                      className={`mobile-dock-upload-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-[0.98] h-full ${
+                      className={`mobile-dock-upload-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-[0.98] h-full whitespace-nowrap ${
                         selectedObject !== 'secondary' ? 'is-active-slot' : ''
                       }`}
                       title="Upload screenshot from computer"
@@ -3226,7 +3243,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         setSelectedObject('secondary');
                         secondaryFileInputRef.current?.click();
                       }}
-                      className={`mobile-dock-upload-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-[0.98] h-full ${
+                      className={`mobile-dock-upload-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-[0.98] h-full whitespace-nowrap ${
                         selectedObject === 'secondary' ? 'is-active-slot' : ''
                       }`}
                       title="Upload or replace second screenshot"
@@ -3241,11 +3258,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     type="button"
                     data-mobile-replace-slot="main"
                     onClick={() => fileInputRef.current?.click()}
-                    className="mobile-dock-upload-btn mobile-dock-upload-primary flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all shadow-sm cursor-pointer active:scale-[0.98] h-full"
+                    className="mobile-dock-upload-btn mobile-dock-upload-primary flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all shadow-sm cursor-pointer active:scale-[0.98] h-full whitespace-nowrap"
                     title="Upload screenshot from computer"
+                    aria-label={isBuiltinMainImage ? 'Upload Image' : 'Replace Image'}
                   >
                     <Upload className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isBuiltinMainImage ? 'Upload Image' : 'Replace'}</span>
+                    <span>{isBuiltinMainImage ? 'Upload' : 'Replace'}</span>
                   </button>
                 )
               ) : (
@@ -3294,7 +3312,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   mobileSheet.openSheet('half');
                   textEditor.add();
                 }}
-                className="dock-add-text-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold border border-white/15 backdrop-blur-md transition-all cursor-pointer active:scale-[0.98] shrink-0 h-9 disabled:opacity-40"
+                className="dock-add-text-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold border border-white/15 backdrop-blur-md transition-all cursor-pointer active:scale-[0.98] shrink-0 h-11 lg:h-9 disabled:opacity-40"
                 title="Add text to the canvas"
               >
                 <Type className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
@@ -3302,15 +3320,17 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               </button>
             )}
 
-            <button 
-              type="button"
-              onClick={handleShuffleTheme}
-              className="dock-shuffle-btn flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white text-xs font-semibold border border-white/10 backdrop-blur-md transition-all cursor-pointer active:scale-[0.98] shrink-0 h-9"
-              title="Randomize gradient & frame style"
-            >
-              <Shuffle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span className={mobileSheet.isMobile ? 'hidden min-[430px]:inline' : undefined}>Shuffle</span>
-            </button>
+            {!mobileSheet.isMobile && (
+              <button 
+                type="button"
+                onClick={handleShuffleTheme}
+                className="dock-shuffle-btn flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white text-xs font-semibold border border-white/10 backdrop-blur-md transition-all cursor-pointer active:scale-[0.98] shrink-0 h-9"
+                title="Randomize gradient & frame style"
+              >
+                <Shuffle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Shuffle</span>
+              </button>
+            )}
           </div>  
             <input 
               ref={fileInputRef}
@@ -3334,14 +3354,15 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
         {mobileSheet.isMobile && mobileSheet.sheetState === 'tall' && !mobileSheet.isKeyboardOpen && (
           <div
             data-mobile-sheet-backdrop
-            className="fixed inset-0 top-12 z-[25] bg-black/45 lg:hidden"
-            onClick={() => mobileSheet.openSheet('half')}
+            className="fixed inset-0 top-14 z-[25] bg-black/45 lg:hidden"
+            onClick={() => mobileSheet.shrinkToHalf()}
           />
         )}
 
         {/* Right: Customization Controls Panel with Segmented Inspector (Mobile Bottom Sheet on < 1024px) */}
         <aside
           data-mobile-sheet={mobileSheet.isMobile ? (mobileSheet.isKeyboardOpen ? 'keyboard' : mobileSheet.sheetState) : undefined}
+          data-hide-mobile-picker={mobileSheet.isMobile && (sidebarTab === 'export' || (!compositionDocument && textDocument.layers.length === 0 && sidebarTab !== 'text')) ? 'true' : undefined}
           className={`studio-inspector w-full lg:w-[360px] xl:w-[380px] 2xl:w-[420px] shrink-0 lg:my-3 lg:mr-3 lg:rounded-2xl border-l lg:border border-white/[0.08] bg-[#0c0d14]/90 backdrop-blur-2xl flex flex-col lg:h-[calc(100vh-64px-24px)] p-4 sm:p-5 overflow-y-auto overflow-x-hidden space-y-5 shadow-[0_8px_32px_rgba(0,0,0,0.5)]${isMobileExportOpen ? ' export-popover' : ''}`}
         >
           {/* Mobile Sheet Header (Visible when sheet is open on < 1024px) */}
@@ -3559,6 +3580,70 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           {/* TAB 1: FRAME & 3D LAYOUT */}
           {sidebarTab === 'style' && (!compositionDocument || !selectedCompositionObject || selectedCompositionObject === 'main') && (
             <div className="mobile-frame-panel space-y-5">
+              {/* Mobile Quick Horizontal Device Frame Selector (Above Rounding & Padding) */}
+              {mobileSheet.isMobile && (
+                <div data-mobile-quick-frames className="mobile-quick-frames space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 min-h-[22px]">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-white/50 flex items-center gap-1.5 shrink-0">
+                      {(windowTheme === 'iphone-17' || windowTheme === 'phone-clay') ? (
+                        <Smartphone className="w-3.5 h-3.5 text-indigo-400" />
+                      ) : windowTheme === 'studio-display' ? (
+                        <Monitor className="w-3.5 h-3.5 text-indigo-400" />
+                      ) : (
+                        <Laptop className="w-3.5 h-3.5 text-indigo-400" />
+                      )}
+                      <span>Device Frame</span>
+                    </label>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHideMockup(!hideMockup);
+                          trackEvent('hide_mockup_toggle', { hide: !hideMockup });
+                        }}
+                        className={`mobile-quick-hide-btn flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all cursor-pointer shrink-0 ${
+                          hideMockup
+                            ? 'is-active bg-indigo-500/20 text-indigo-300 border-indigo-500/40 shadow-sm'
+                            : 'bg-white/[0.04] text-white/50 border-white/10 hover:text-white hover:bg-white/[0.08]'
+                        }`}
+                        title="Hide mockup frame and render pure image card"
+                      >
+                        <EyeOff className="w-3 h-3" />
+                        <span>Hide Mockup</span>
+                      </button>
+                      <span className="hidden min-[360px]:inline text-[11px] text-white/50 font-semibold uppercase tracking-wider truncate max-w-[100px]">
+                        {DEVICE_FRAME_OPTIONS.find(f => f.id === windowTheme)?.label || windowTheme}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-nowrap overflow-x-auto gap-1.5 pb-0.5 mobile-no-scrollbar">
+                    {DEVICE_FRAME_OPTIONS.map((style) => {
+                      const IconComp = style.icon;
+                      const isActive = windowTheme === style.id;
+                      return (
+                        <button
+                          key={style.id}
+                          type="button"
+                          onClick={() => {
+                            setWindowTheme(style.id);
+                            trackEvent('preset_change', { frame: style.id, type: 'device_frame' });
+                          }}
+                          className={`mobile-frame-pill shrink-0 whitespace-nowrap min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer active:scale-[0.98] inline-flex items-center gap-1.5 ${
+                            isActive
+                              ? 'is-active bg-white/[0.12] border-white/30 text-white shadow-sm ring-1 ring-white/20'
+                              : 'bg-white/[0.03] border-white/[0.08] text-white/70 hover:text-white hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <IconComp className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                          <span>{style.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Dual-Image Layout Selector (Only visible in Duo mode) */}
               {layoutMode === 'duo' && compositionDocument?.mediaLayout !== 'independent' && (
                 <div className="mobile-frame-duo space-y-2 p-3 rounded-2xl bg-white/[0.03] border border-white/10 shadow-sm">
@@ -3850,7 +3935,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 </div>
               )}
 
-              <details data-device-styles open={deviceStylesOpen} onToggle={event => setDeviceStylesOpen(event.currentTarget.open)} className="mobile-frame-device-styles inspector-device-styles inspector-frame-card"><summary className="inspector-frame-summary"><Box size={16} aria-hidden="true" /><span>Device styles</span><ChevronDown size={15} className="inspector-frame-chevron" aria-hidden="true" /></summary><div className="inspector-device-content">
+              <details data-device-styles open={deviceStylesOpen} onToggle={event => setDeviceStylesOpen(event.currentTarget.open)} className="mobile-frame-device-styles inspector-device-styles inspector-frame-card"><summary className="inspector-frame-summary"><Box size={16} aria-hidden="true" /><span>{mobileSheet.isMobile ? 'More styles' : 'Device styles'}</span><ChevronDown size={15} className="inspector-frame-chevron" aria-hidden="true" /></summary><div className="inspector-device-content">
               {/* Curated Layout Presets (1-Click Aesthetic Compositions) */}
               {compositionDocument?.mediaLayout !== 'independent' && <div className="mobile-device-curated space-y-2">
                 <div className="flex items-center justify-between">
@@ -4015,24 +4100,14 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5 w-full min-w-0">
-                  {[
-                    { id: 'none', label: 'Borderless', icon: Square, badge: 'Default' },
-                    { id: 'macbook', label: 'MacBook Pro', icon: Laptop, badge: 'Hot' },
-                    { id: 'studio-display', label: 'Studio Display', icon: Monitor, badge: 'New' },
-                    { id: 'iphone-17', label: 'iPhone 17 Pro', icon: Smartphone, badge: 'Popular' },
-                    { id: 'browser', label: 'Safari Browser', icon: Globe, badge: '' },
-                    { id: 'mac-dark', label: 'macOS Dark', icon: AppWindow, badge: '' },
-                    { id: 'mac-light', label: 'macOS Light', icon: AppWindow, badge: '' },
-                    { id: 'phone-clay', label: 'Clay Phone', icon: Smartphone, badge: '' },
-                    { id: 'glass', label: 'Glass Window', icon: AppWindow, badge: '' },
-                  ].map((style) => {
+                  {DEVICE_FRAME_OPTIONS.map((style) => {
                     const IconComp = style.icon;
                     const isActive = windowTheme === style.id;
                     return (
                       <button
                         key={style.id}
                         onClick={() => {
-                          setWindowTheme(style.id as any);
+                          setWindowTheme(style.id);
                           trackEvent('preset_change', { frame: style.id, type: 'device_frame' });
                         }}
                         className={`px-2.5 py-2 rounded-xl border text-xs font-medium text-left transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between min-w-0 w-full ${

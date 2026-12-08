@@ -2034,6 +2034,27 @@ html.theme-light .ai-launch-hero-btn {
   color: #f8fafc !important;
 }
 
+.theme-light .mobile-quick-frames .mobile-frame-pill {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+.theme-light .mobile-quick-frames .mobile-frame-pill.is-active {
+  background-color: #eef2ff !important;
+  border-color: #6366f1 !important;
+  color: #3730a3 !important;
+}
+.theme-dark .mobile-quick-frames .mobile-frame-pill {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #e2e8f0 !important;
+}
+.theme-dark .mobile-quick-frames .mobile-frame-pill.is-active {
+  background-color: rgba(99, 102, 241, 0.24) !important;
+  border-color: rgba(129, 140, 248, 0.72) !important;
+  color: #ffffff !important;
+}
+
 @media (max-width: 1023px) {
   html.dsk-app #studio-tools-nav {
     display: none;
@@ -2047,8 +2068,8 @@ html.theme-light .ai-launch-hero-btn {
   }
 
   .studio-workspace {
-    height: calc(100dvh - 48px);
-    max-height: calc(100dvh - 48px);
+    height: calc(100dvh - 56px);
+    max-height: calc(100dvh - 56px);
     min-height: 0;
     overflow: hidden;
     display: flex;
@@ -2060,11 +2081,13 @@ html.theme-light .ai-launch-hero-btn {
     flex: 1 1 0% !important;
     min-height: 0 !important;
     height: auto !important;
-    padding: 6px 8px !important;
+    padding: 6px 6px 8px !important;
+    justify-content: space-between !important;
     overflow: hidden !important;
   }
 
   .studio-canvas-viewport[data-keyboard-editing="true"] {
+    justify-content: flex-start !important;
     overflow-y: auto !important;
     scrollbar-width: none;
   }
@@ -2116,10 +2139,11 @@ html.theme-light .ai-launch-hero-btn {
   }
 
   aside.studio-inspector[data-mobile-sheet="half"] {
-    height: clamp(210px, 44dvh, calc(100% - 140px)) !important;
+    height: clamp(240px, 48dvh, calc(100% - 140px)) !important;
     border-radius: 16px 16px 0 0 !important;
   }
 
+  aside.studio-inspector[data-hide-mobile-picker="true"] .element-picker,
   aside.studio-inspector.export-popover .element-picker {
     display: none !important;
   }
@@ -2133,8 +2157,8 @@ html.theme-light .ai-launch-hero-btn {
     right: 0;
     bottom: 0;
     z-index: 35 !important;
-    height: calc(100% - 24px) !important;
-    max-height: calc(100% - 24px) !important;
+    height: calc(100% - 48px) !important;
+    max-height: calc(100% - 48px) !important;
     border-radius: 18px 18px 0 0 !important;
     box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.38) !important;
   }
@@ -2144,7 +2168,7 @@ html.theme-light .ai-launch-hero-btn {
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    padding: 6px 12px 4px;
+    padding: 4px 12px 2px;
     border-bottom: 1px solid var(--editor-border);
   }
   .mobile-sheet-grabber {
@@ -2152,7 +2176,7 @@ html.theme-light .ai-launch-hero-btn {
     height: 4px;
     border-radius: 9999px;
     background: var(--editor-border);
-    margin: 0 auto 4px;
+    margin: 0 auto 2px;
   }
   .mobile-sheet-header-row {
     display: flex;
@@ -2202,10 +2226,10 @@ html.theme-light .ai-launch-hero-btn {
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    padding: 8px 14px 16px;
+    padding: 6px 14px 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   aside.studio-inspector [data-inspector-tabs] {
@@ -2256,12 +2280,12 @@ html.theme-light .ai-launch-hero-btn {
     color: #ffffff !important;
   }
 
-  /* Frame Tab Mobile Priority Ordering: Device Frame -> Corner Rounding -> Padding -> Shadow -> Camera */
+  /* Frame Tab Mobile Priority Ordering: Device Frame -> Corner Rounding -> Padding -> Window Title -> More styles -> Shadow -> Camera */
   .studio-inspector-body > .mobile-frame-panel {
     order: 1;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
     margin: 0 !important;
   }
   .studio-inspector-body > .mobile-frame-panel > :not([hidden]) ~ :not([hidden]) {
@@ -2271,13 +2295,19 @@ html.theme-light .ai-launch-hero-btn {
     order: 2;
   }
   .mobile-frame-duo { order: 1; }
-  .mobile-frame-device-styles { order: 2; margin: 0 !important; }
-  .mobile-frame-window-title { order: 3; }
+  .mobile-quick-frames { order: 2; }
+  .mobile-no-scrollbar {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
   .mobile-frame-spacing-corners {
-    order: 4;
+    order: 3;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     padding-top: 0 !important;
     border-top: 0 !important;
   }
@@ -2286,14 +2316,21 @@ html.theme-light .ai-launch-hero-btn {
   }
   .mobile-frame-rounding { order: 1; }
   .mobile-frame-padding { order: 2; }
-  .mobile-frame-shadow { order: 5; }
-  .mobile-frame-camera { order: 6; }
+  .mobile-frame-window-title { order: 4; }
+  .mobile-frame-device-styles { order: 5; margin: 0 !important; }
+  .mobile-frame-device-styles > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .mobile-frame-shadow { order: 6; }
+  .mobile-frame-camera { order: 7; }
 
   .inspector-device-content {
     display: flex;
     flex-direction: column;
   }
-  .mobile-device-frames { order: 1; margin-top: 0 !important; }
+  .mobile-device-frames { display: none !important; }
   .mobile-device-corners { order: 2; margin-top: 12px !important; }
   .mobile-device-curated { order: 3; margin-top: 12px !important; }
 
@@ -2321,6 +2358,7 @@ html.theme-light .ai-launch-hero-btn {
   .mobile-export-actions button,
   .mobile-export-res button,
   .mobile-frame-rounding button,
+  .mobile-quick-frames .mobile-frame-pill,
   .mobile-device-frames button,
   aside.studio-inspector .elements-tabs button,
   aside.studio-inspector .elements-add {
@@ -2328,7 +2366,7 @@ html.theme-light .ai-launch-hero-btn {
   }
 
   aside.studio-inspector input[type="range"] {
-    height: 30px;
+    height: 26px;
     touch-action: pan-y;
     background: transparent !important;
   }
@@ -2350,6 +2388,10 @@ html.theme-light .ai-launch-hero-btn {
   aside.studio-inspector[data-mobile-sheet="half"],
   aside.studio-inspector.export-popover[data-mobile-sheet="half"] {
     height: clamp(160px, 48%, calc(100% - 104px)) !important;
+  }
+  aside.studio-inspector[data-mobile-sheet="tall"] {
+    height: calc(100% - 24px) !important;
+    max-height: calc(100% - 24px) !important;
   }
 }
 

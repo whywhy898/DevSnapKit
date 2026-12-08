@@ -145,10 +145,13 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
       }
       await paint(page);
 
-      // 1. Default collapsed sheet, no horizontal/vertical page overflow, >= 55% canvas ratio
+      // 1. Default collapsed sheet, no horizontal/vertical page overflow, >= 55% canvas ratio, thumb-zone dock
       const initial = await page.evaluate(() => {
         const ws = document.querySelector('.studio-workspace').getBoundingClientRect();
         const cv = document.querySelector('.studio-canvas-viewport').getBoundingClientRect();
+        const dock = document.querySelector('[data-canvas-dock]');
+        const dockRect = dock.getBoundingClientRect();
+        const inspectorRect = document.querySelector('aside.studio-inspector').getBoundingClientRect();
         const tabs = [...document.querySelectorAll('[data-inspector-tabs] > button')].map(b => ({
           label: b.innerText.trim(),
           height: b.getBoundingClientRect().height,
@@ -161,6 +164,9 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
           innerW: window.innerWidth,
           innerH: window.innerHeight,
           canvasShare: cv.height / ws.height,
+          dockWidthOk: dock.scrollWidth <= dock.clientWidth + 1,
+          dockHeight: dockRect.height,
+          dockGapBelow: inspectorRect.top - dockRect.bottom,
           tabs,
         };
       });
@@ -168,18 +174,29 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
       assert.ok(initial.scrollW <= width && initial.bodyScrollW <= width, `${width}x${height} ${theme}: zero horizontal overflow`);
       assert.ok(initial.scrollH <= height + 1, `${width}x${height} ${theme}: zero full-page vertical scroll (${initial.scrollH} > ${height})`);
       assert.ok(initial.canvasShare >= 0.55, `${width}x${height} ${theme}: canvas viewport >= 55% (${initial.canvasShare.toFixed(2)})`);
+      assert.ok(initial.dockWidthOk, `${width}x${height} ${theme}: dock fits without internal horizontal scroll`);
+      assert.ok(initial.dockHeight <= 48, `${width}x${height} ${theme}: Single dock fits on 1 row (${initial.dockHeight}px)`);
+      assert.ok(initial.dockGapBelow >= 0 && initial.dockGapBelow <= 24, `${width}x${height} ${theme}: dock sits in thumb zone above inspector (${initial.dockGapBelow}px gap)`);
       assert.equal(initial.tabs.length, 5);
       for (const tab of initial.tabs) {
         assert.ok(tab.height >= 44, `${width}x${height} ${theme}: tab "${tab.label}" touch height >= 44px (got ${tab.height})`);
       }
 
-      // 2. Core entries visible & hit-testable on first screen via elementsFromPoint
-      await assertHitTestable(page, '[data-mobile-replace-slot="main"]', `${width}x${height} ${theme} Upload Image`);
-      await assertHitTestable(page, '[data-template-trigger]', `${width}x${height} ${theme} Templates`);
+      // 2. Core entries visible, >= 44px touch target & pre-scroll hit-testable on first screen via elementsFromPoint
+      const uploadInfo = await assertHitTestable(page, '[data-mobile-replace-slot="main"]', `${width}x${height} ${theme} Upload`);
+      const singleInfo = await assertHitTestable(page, 'button[title="Single shot (1 image)"]', `${width}x${height} ${theme} Single switch`);
+      const duoInfo = await assertHitTestable(page, 'button[title="Dual shots (2 images)"]', `${width}x${height} ${theme} Duo switch`);
+      const tplInfo = await assertHitTestable(page, '[data-template-trigger]', `${width}x${height} ${theme} Templates`);
+      const addTextInfo = await assertHitTestable(page, '[data-canvas-dock] button[aria-label="Add text"]', `${width}x${height} ${theme} Add text`);
       await assertHitTestable(page, '[data-from-url-trigger]', `${width}x${height} ${theme} AI URL`);
-      await assertHitTestable(page, '.export-trigger-btn', `${width}x${height} ${theme} Export`);
+      const exportBtnInfo = await assertHitTestable(page, '.export-trigger-btn', `${width}x${height} ${theme} Export`);
+      assert.ok(uploadInfo.height >= 44, `${width}x${height} ${theme}: Upload height >= 44px (${uploadInfo.height})`);
+      assert.ok(tplInfo.height >= 44, `${width}x${height} ${theme}: Templates height >= 44px (${tplInfo.height})`);
+      assert.ok(addTextInfo.height >= 44, `${width}x${height} ${theme}: Add text height >= 44px (${addTextInfo.height})`);
+      assert.ok(exportBtnInfo.height >= 44, `${width}x${height} ${theme}: Export height >= 44px (${exportBtnInfo.height})`);
+      assert.ok(singleInfo.height >= 36 && duoInfo.height >= 36, `${width}x${height} ${theme}: Single/Duo switches usable height`);
 
-      // 3. Real click on Frame tab opens half sheet, keeps canvas above sheet, prioritizes Device Frame + Rounding
+      // 3. Real click on Frame tab opens half sheet, keeps canvas above sheet, prioritizes Device Frame + Rounding + Padding
       const frameTab = await findVisibleButton(page, 'Frame');
       await frameTab.click();
       await frameTab.dispose();
@@ -189,29 +206,91 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
         const sheet = document.querySelector('aside.studio-inspector');
         const sheetRect = sheet.getBoundingClientRect();
         const canvasRect = document.querySelector('#studio-canvas').getBoundingClientRect();
-        const frameGroup = document.querySelector('.mobile-device-frames')?.getBoundingClientRect();
+        const tabsRect = document.querySelector('[data-inspector-tabs]').getBoundingClientRect();
+        const quickFrames = document.querySelector('[data-mobile-quick-frames]')?.getBoundingClientRect();
         const rounding = document.querySelector('.mobile-frame-rounding')?.getBoundingClientRect();
+        const paddingSlider = document.querySelector('[aria-label="Canvas padding slider"]')?.getBoundingClientRect();
         const camera = document.querySelector('[data-mockup-camera]')?.getBoundingClientRect();
+        const detailsEl = document.querySelector('[data-device-styles]');
+        const pill = document.querySelector('[data-mobile-quick-frames] .mobile-frame-pill');
+        const pillRect = pill?.getBoundingClientRect();
+        const pillHit = pill && pillRect
+          ? document.elementsFromPoint(pillRect.left + pillRect.width / 2, pillRect.top + pillRect.height / 2).some(n => n === pill || pill.contains(n))
+          : false;
+        const padHit = paddingSlider
+          ? document.elementsFromPoint(paddingSlider.left + paddingSlider.width / 2, paddingSlider.top + paddingSlider.height / 2).some(n => n.matches?.('[aria-label="Canvas padding slider"]'))
+          : false;
         return {
           state: sheet.dataset.mobileSheet,
           sheetTop: sheetRect.top,
           sheetBottom: sheetRect.bottom,
+          tabsTop: tabsRect.top,
           canvasTop: canvasRect.top,
           canvasBottom: canvasRect.bottom,
-          frameTop: frameGroup?.top ?? 99999,
-          roundingTop: rounding?.top ?? 99999,
+          quickFramesTop: quickFrames?.top ?? 99999,
+          quickFramesBottom: quickFrames?.bottom ?? 99999,
+          roundingBottom: rounding?.bottom ?? 99999,
+          paddingSliderBottom: paddingSlider?.bottom ?? 99999,
           cameraTop: camera?.top ?? -1,
+          detailsOpen: detailsEl?.open ?? true,
+          pillHeight: pillRect?.height ?? 0,
+          pillHit,
+          padHit,
           scrollH: document.documentElement.scrollHeight,
           innerH: window.innerHeight,
         };
       });
       assert.equal(halfMetrics.state, 'half');
       assert.ok(halfMetrics.canvasTop >= 47 && halfMetrics.canvasBottom <= halfMetrics.sheetTop + 2, `Canvas stays visible above half sheet: ${JSON.stringify(halfMetrics)}`);
-      assert.ok(halfMetrics.frameTop < halfMetrics.cameraTop && halfMetrics.roundingTop < halfMetrics.cameraTop, `Frame & Rounding precede Camera on mobile: ${JSON.stringify(halfMetrics)}`);
+      assert.ok(halfMetrics.quickFramesBottom <= halfMetrics.tabsTop + 1 && halfMetrics.roundingBottom <= halfMetrics.tabsTop + 1 && halfMetrics.paddingSliderBottom <= halfMetrics.tabsTop + 1, `${width}x${height} ${theme}: Device Frame, Corner Rounding & Canvas Padding fit above tabs without scrolling (${JSON.stringify(halfMetrics)})`);
+      assert.ok(halfMetrics.quickFramesTop < halfMetrics.cameraTop && halfMetrics.roundingBottom < halfMetrics.cameraTop, 'Frame & Rounding precede Camera on mobile');
+      assert.equal(halfMetrics.detailsOpen, false, 'More styles starts collapsed on mobile Frame half-sheet');
+      assert.ok(halfMetrics.pillHeight >= 44 && halfMetrics.pillHit && halfMetrics.padHit, `Quick frame pill (>=44px) and padding slider are hit-testable: ${JSON.stringify(halfMetrics)}`);
       assert.ok(halfMetrics.scrollH <= height + 1, 'No full-page vertical scroll in half state');
 
-      // 4. Expand to tall overlay sheet -> close button & bottom tabs remain unoccluded even at 360x800
+      if (width === 390 && theme === 'light') {
+        await page.click('[data-device-styles] > summary');
+        await paint(page);
+        const expandedStyles = await page.evaluate(() => ({
+          open: document.querySelector('[data-device-styles]')?.open,
+          hasCurated: (document.querySelector('.mobile-device-curated')?.getClientRects().length ?? 0) > 0,
+          hasCorners: (document.querySelector('.mobile-device-corners')?.getClientRects().length ?? 0) > 0,
+          duplicateGridRects: document.querySelector('.mobile-device-frames')?.getClientRects().length ?? 0,
+        }));
+        assert.equal(expandedStyles.open, true);
+        assert.ok(expandedStyles.hasCurated && expandedStyles.hasCorners, 'More styles reveals Curated Compositions & Corner Styles');
+        assert.equal(expandedStyles.duplicateGridRects, 0, 'Duplicate 2-col device grid hidden on mobile');
+        await page.click('[data-device-styles] > summary');
+        await paint(page);
+      }
+
+      // 4. Expand to tall overlay sheet -> backdrop click shrinks tall->half, close button & bottom tabs remain unoccluded even at 360x800
       await assertHitTestable(page, '[data-mobile-sheet-expand]', `${width}x${height} ${theme} expand`);
+      await page.click('[data-mobile-sheet-expand]');
+      await paint(page);
+      assert.equal(await page.$eval('aside.studio-inspector', el => el.dataset.mobileSheet), 'tall');
+
+      const backdropStrip = await page.evaluate(() => {
+        const bd = document.querySelector('[data-mobile-sheet-backdrop]');
+        const sheet = document.querySelector('aside.studio-inspector');
+        if (!bd || !sheet) return null;
+        const br = bd.getBoundingClientRect();
+        const sr = sheet.getBoundingClientRect();
+        const x = br.left + br.width / 2;
+        const y = br.top + Math.max(8, (sr.top - br.top) / 2);
+        const topEl = document.elementFromPoint(x, y);
+        return {
+          stripHeight: sr.top - br.top,
+          x,
+          y,
+          hitsBackdrop: topEl === bd || bd.contains(topEl),
+        };
+      });
+      assert.ok(backdropStrip && backdropStrip.stripHeight >= 40 && backdropStrip.hitsBackdrop, `Backdrop strip exposed & hit-testable above tall sheet: ${JSON.stringify(backdropStrip)}`);
+      await page.mouse.click(backdropStrip.x, backdropStrip.y);
+      await paint(page);
+      assert.equal(await page.$eval('aside.studio-inspector', el => el.dataset.mobileSheet), 'half', 'Clicking tall backdrop shrinks sheet back to half');
+
       await page.click('[data-mobile-sheet-expand]');
       await paint(page);
       assert.equal(await page.$eval('aside.studio-inspector', el => el.dataset.mobileSheet), 'tall');
@@ -239,6 +318,8 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
       await paint(page);
       await assertHitTestable(page, '[data-mobile-replace-slot="main"]', `${width}x${height} ${theme} Duo Img 1`);
       await assertHitTestable(page, '[data-mobile-replace-slot="secondary"]', `${width}x${height} ${theme} Duo Img 2`);
+      await assertHitTestable(page, '[data-template-trigger]', `${width}x${height} ${theme} Duo Templates`);
+      await assertHitTestable(page, '[data-canvas-dock] button[aria-label="Add text"]', `${width}x${height} ${theme} Duo Add text`);
       const secText = await page.$eval('[data-mobile-replace-slot="secondary"]', el => el.innerText.trim());
       assert.match(secText, /Img 2/i);
       if (width === 390 && theme === 'light') {
@@ -308,9 +389,8 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
       await paint(page);
 
       // 7. Add text -> preserve selection across collapse/reopen -> keyboard freeze + header Done
-      const addTextBtn = await page.$('[data-canvas-dock] button[aria-label="Add text"]');
-      await addTextBtn.evaluate(n => n.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-      await addTextBtn.click();
+      await assertHitTestable(page, '[data-canvas-dock] button[aria-label="Add text"]', `${width}x${height} ${theme} Add text pre-scroll`);
+      await page.click('[data-canvas-dock] button[aria-label="Add text"]');
       await page.waitForSelector('[aria-label="Text content"]');
       await page.type('[aria-label="Text content"]', 'Hello Mobile');
       await paint(page);
@@ -330,7 +410,8 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
       assert.equal(await page.$('[data-text-edit-dock]'), null, 'No floating text edit dock');
       assert.equal(await page.$eval('aside.studio-inspector', el => el.dataset.mobileSheet), 'keyboard');
 
-      await assertHitTestable(page, '[data-mobile-text-done]', `${width}x${height} ${theme} header Done button`);
+      const doneInfo = await assertHitTestable(page, '[data-mobile-text-done]', `${width}x${height} ${theme} header Done button`);
+      assert.ok(doneInfo.height >= 44, `${width}x${height} ${theme}: header Done button height >= 44px (${doneInfo.height})`);
       await page.click('[data-mobile-text-done]');
       await paint(page);
       assert.equal(await page.$('[aria-label="Text content"]'), null, 'Header Done commits text');
@@ -349,7 +430,7 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
       await page.click('[data-mobile-sheet-close]');
       await paint(page);
 
-      // More menu (⋯) & Escape dismissal
+      // More menu (⋯): Shuffle Style, Pro/Key/Reset/Legal & Escape dismissal
       if (width === 360 && theme === 'light') {
         await assertHitTestable(page, '[data-mobile-more-trigger]', '360x800 More trigger');
         await page.click('[data-mobile-more-trigger]');
@@ -364,6 +445,7 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
             innerW: window.innerWidth,
             hasPro: /Pro/i.test(text),
             hasKey: /License Key/i.test(text),
+            hasShuffle: /Shuffle Style/i.test(text),
             hasReset: /Reset Styling/i.test(text),
             hasPrivacy: /Privacy/i.test(text),
             hasTerms: /Terms/i.test(text),
@@ -371,7 +453,11 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
           };
         });
         assert.ok(menuCheck.left >= 0 && menuCheck.right <= width, `More menu fits viewport: ${JSON.stringify(menuCheck)}`);
-        assert.ok(menuCheck.hasPro && menuCheck.hasKey && menuCheck.hasReset && menuCheck.hasPrivacy && menuCheck.hasTerms && menuCheck.hasContact, `More menu contains all expected actions: ${JSON.stringify(menuCheck)}`);
+        assert.ok(menuCheck.hasPro && menuCheck.hasKey && menuCheck.hasShuffle && menuCheck.hasReset && menuCheck.hasPrivacy && menuCheck.hasTerms && menuCheck.hasContact, `More menu contains all expected actions: ${JSON.stringify(menuCheck)}`);
+        await page.click('[data-mobile-shuffle]');
+        await page.waitForFunction(() => !document.querySelector('[data-mobile-more-menu]'));
+        await page.click('[data-mobile-more-trigger]');
+        await page.waitForSelector('[data-mobile-more-menu]', { visible: true });
         await page.keyboard.press('Escape');
         await page.waitForFunction(() => !document.querySelector('[data-mobile-more-menu]'));
       }
@@ -405,7 +491,24 @@ test('Mobile Studio UX: first screen entries, half/tall sheets, small-screen & l
     }
   }
 
-  // 8. Mobile template gallery, reduced motion, 320-1280 responsive sweep & Edit-on-canvas scroll check
+  // 8. 320px narrow portrait Single & Duo pre-scroll dock visibility
+  const narrow = await openStudioPage(browser, base, { width: 320, height: 800, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  assert.ok(await narrow.evaluate(() => document.documentElement.scrollWidth) <= 320, '320x800 zero horizontal overflow in Single');
+  await assertHitTestable(narrow, '[data-mobile-replace-slot="main"]', '320x800 Single Upload pre-scroll');
+  await assertHitTestable(narrow, 'button[title="Single shot (1 image)"]', '320x800 Single switch pre-scroll');
+  await assertHitTestable(narrow, 'button[title="Dual shots (2 images)"]', '320x800 Duo switch pre-scroll');
+  await assertHitTestable(narrow, '[data-template-trigger]', '320x800 Single Templates pre-scroll');
+  await assertHitTestable(narrow, '[data-canvas-dock] button[aria-label="Add text"]', '320x800 Single Add text pre-scroll');
+  await narrow.click('button[title="Dual shots (2 images)"]');
+  await paint(narrow);
+  assert.ok(await narrow.evaluate(() => document.documentElement.scrollWidth) <= 320, '320x800 zero horizontal overflow in Duo');
+  await assertHitTestable(narrow, '[data-mobile-replace-slot="main"]', '320x800 Duo Img 1 pre-scroll');
+  await assertHitTestable(narrow, '[data-mobile-replace-slot="secondary"]', '320x800 Duo Add Img 2 pre-scroll');
+  await assertHitTestable(narrow, '[data-template-trigger]', '320x800 Duo Templates pre-scroll');
+  await assertHitTestable(narrow, '[data-canvas-dock] button[aria-label="Add text"]', '320x800 Duo Add text pre-scroll');
+  await narrow.close();
+
+  // 9. Mobile template gallery, reduced motion, 320-1280 responsive sweep & Edit-on-canvas scroll check
   const mobileGallery = await openStudioPage(browser, base, { width: 360, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await mobileGallery.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   const galOverflow = await mobileGallery.evaluate(() => ({ width: document.body.scrollWidth, nodes: [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map(el => `${el.tagName}.${el.className}`) }));

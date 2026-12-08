@@ -169,26 +169,25 @@
 }
 @media(max-width:1023px) {
   [data-canvas-dock] {
-    flex-wrap:nowrap;
-    justify-content:flex-start;
-    overflow-x:auto;
-    scrollbar-width:none;
-    -webkit-overflow-scrolling:touch;
+    flex-wrap:wrap;
+    justify-content:center;
+    overflow:visible;
     max-width:100%;
-    gap:6px;
-    padding:2px;
+    gap:6px 4px;
+    padding:0;
   }
-  [data-canvas-dock]::-webkit-scrollbar { display:none; }
-  [data-canvas-dock] .dock-replace { order:1; height:40px; }
-  [data-canvas-dock] [data-template-trigger] { order:2; height:40px!important; gap:6px!important; padding:3px 8px 3px 5px!important; }
-  [data-canvas-dock] .dock-add-text-btn { order:3; height:40px; }
-  [data-canvas-dock] .dock-mode-switch { order:4; height:40px; }
-  [data-canvas-dock] .dock-shuffle-btn { order:5; height:40px; }
-  [data-canvas-dock] .template-trigger-previews { width:44px; height:30px; }
-  [data-canvas-dock] .template-trigger-previews img { top:2px; width:20px; height:26px; }
+  [data-canvas-dock] .dock-replace { order:1; height:44px; min-height:44px; }
+  [data-canvas-dock] .dock-replace > button { min-height:44px; padding-left:8px; padding-right:8px; }
+  [data-canvas-dock] .dock-mode-switch { order:2; height:44px; min-height:44px; padding:2px; }
+  [data-canvas-dock] .dock-mode-switch > button { height:100%; min-width:28px; padding:0 6px; }
+  [data-canvas-dock] [data-template-trigger] { order:3; height:44px!important; min-height:44px!important; gap:4px!important; padding:0 6px 0 4px!important; font-size:11px; }
+  [data-canvas-dock] .dock-add-text-btn { order:4; height:44px; min-height:44px; padding:0 7px; font-size:11px; }
+  [data-canvas-dock] .template-trigger-previews { width:26px; height:22px; }
+  [data-canvas-dock] .template-trigger-previews img { top:1px; width:14px; height:20px; }
   [data-canvas-dock] .template-trigger-previews img:nth-child(1) { left:0; }
-  [data-canvas-dock] .template-trigger-previews img:nth-child(2) { left:10px; }
-  [data-canvas-dock] .template-trigger-previews img:nth-child(3) { left:20px; }
+  [data-canvas-dock] .template-trigger-previews img:nth-child(2) { left:6px; }
+  [data-canvas-dock] .template-trigger-previews img:nth-child(3) { left:12px; }
+  [data-canvas-dock] .template-trigger-copy strong { font-size:11px; }
   [data-canvas-dock] .template-trigger-copy small { display:none; }
 }
 @media(max-width:800px) { .template-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
@@ -209,8 +208,6 @@
 }
 @media(max-width:520px) { .template-gallery-grid { grid-template-columns:1fr; }.pro-upgrade-label { font-size:10px; }.pro-upgrade-button { gap:4px; padding-left:7px; } }
 @media(max-width:430px) {
-  [data-canvas-dock] { gap:6px; }
-  .dock-replace > button { padding-left:8px; padding-right:8px; }
   .dock-aspect-switcher { max-width:calc(100vw - 140px); }
   .dock-more-ratios-popover { right:-12px; }
   .dock-aspect-options { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#8a7af4 transparent; overscroll-behavior-x:contain; }
