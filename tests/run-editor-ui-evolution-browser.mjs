@@ -277,7 +277,8 @@ try {
   await sizingPage.click('[data-frame-advanced] button[title="Replace Image 1 with the Mobile App sample"]');
   await new Promise(resolve => setTimeout(resolve, 700));
   assert.notDeepEqual(await sizingPage.$eval('[data-canvas-root]', el => ({ width:el.offsetWidth, height:el.offsetHeight })), beforeSample, 'new image still updates the Auto canvas');
-  await clickButton(sizingPage, 'OG');
+  await sizingPage.click('[data-platform-size-trigger]');
+  await sizingPage.click('[data-platform-option="og"]');
   await new Promise(resolve => setTimeout(resolve, 300));
   const fixedCanvas = await sizingPage.$eval('[data-canvas-root]', el => ({ width:el.offsetWidth, height:el.offsetHeight }));
   assert.deepEqual(fixedCanvas, { width:1200, height:630 }, 'OG uses its fixed export dimensions');
