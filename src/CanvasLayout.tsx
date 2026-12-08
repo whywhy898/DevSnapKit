@@ -11,25 +11,30 @@ const close = (a: number, b: number) => Math.abs(a - b) < 0.05;
 /** Only the preview is scaled; all artwork stays in stable logical coordinates. */
 export function CanvasStage({ width, height, children, freezePreviewWhileEditing = false, onDeselect }: SceneSize & { children: React.ReactNode; freezePreviewWhileEditing?: boolean; onDeselect?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<SceneSize>({ width: 1, height: 1 });
+  const [size, setSize] = useState<SceneSize & { desktop: boolean }>({ width: 1, height: 1, desktop: true });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const parent = el.parentElement;
     const update = () => setSize(prev => {
       const desktop = window.matchMedia('(min-width: 1024px)').matches;
-      let availableHeight = Math.max(280, window.innerHeight * .65);
-      if (desktop && parent) {
+      let availableHeight = Math.max(240, window.innerHeight * .55);
+      if (parent && parent.clientHeight > 0) {
         const styles = getComputedStyle(parent);
-        const siblings = [...parent.children].filter(node => node !== el && node instanceof HTMLElement && getComputedStyle(node).position !== 'absolute');
+        const siblings = [...parent.children].filter(node => {
+          if (node === el || !(node instanceof HTMLElement)) return false;
+          const css = getComputedStyle(node);
+          return css.display !== 'none' && css.position !== 'absolute' && css.position !== 'fixed';
+        });
         const used = siblings.reduce((total, node) => {
           const child = node as HTMLElement, css = getComputedStyle(child);
           return total + child.offsetHeight + (parseFloat(css.marginTop) || 0) + (parseFloat(css.marginBottom) || 0);
         }, 0);
-        availableHeight = Math.max(1, parent.clientHeight - used - (parseFloat(styles.paddingTop) || 0) - (parseFloat(styles.paddingBottom) || 0));
+        const rawHeight = parent.clientHeight - used - (parseFloat(styles.paddingTop) || 0) - (parseFloat(styles.paddingBottom) || 0);
+        availableHeight = Math.max(desktop ? 1 : 80, rawHeight);
       }
-      const next = { width: el.clientWidth, height: availableHeight };
-      return close(prev.width, next.width) && close(prev.height, next.height) ? prev : next;
+      const next = { width: el.clientWidth, height: availableHeight, desktop };
+      return close(prev.width, next.width) && close(prev.height, next.height) && prev.desktop === next.desktop ? prev : next;
     });
     update();
     const observer = new ResizeObserver(update);
@@ -38,12 +43,13 @@ export function CanvasStage({ width, height, children, freezePreviewWhileEditing
     window.addEventListener('resize', update);
     return () => { observer.disconnect(); window.removeEventListener('resize', update); };
   }, []);
-  const calculated = Math.min(1, Math.max(1, size.width - 32) / width, Math.max(1, size.height - 32) / height);
+  const pad = size.desktop ? 32 : 16;
+  const calculated = Math.min(1, Math.max(1, size.width - pad) / width, Math.max(1, size.height - pad) / height);
   const frozen = useRef({ width: size.width, scale: calculated, editing: false });
   if (!freezePreviewWhileEditing || !frozen.current.editing || !close(frozen.current.width, size.width)) frozen.current = { width: size.width, scale: calculated, editing: freezePreviewWhileEditing };
   const scale = freezePreviewWhileEditing ? frozen.current.scale : calculated;
   return (
-    <div ref={ref} data-canvas-stage onClick={event => { if (!(event.target as HTMLElement).closest('[data-text-editor-ui]')) onDeselect?.(); }} className="relative flex-none min-h-0 w-full flex items-center justify-center overflow-visible" style={{ height: height * scale + 32, minHeight: freezePreviewWhileEditing ? Math.min(height * scale + 32, 500) : undefined }}>
+    <div ref={ref} data-canvas-stage onClick={event => { if (!(event.target as HTMLElement).closest('[data-text-editor-ui]')) onDeselect?.(); }} className="relative flex-none min-h-0 w-full flex items-center justify-center overflow-visible" style={{ height: height * scale + pad, minHeight: freezePreviewWhileEditing ? Math.min(height * scale + pad, 500) : undefined }}>
       <div className="relative shrink-0" style={{ width: width * scale, height: height * scale, '--canvas-preview-scale': scale } as React.CSSProperties}>
         {children}
       </div>
