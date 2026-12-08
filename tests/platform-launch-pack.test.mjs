@@ -451,7 +451,7 @@ test('Platform Size Picker, responsive template reflow, and Launch Pack ZIP expo
   await page.click('[data-template-trigger]');
   await page.waitForSelector('[data-template-gallery]');
   await page.click('button[aria-label="Apply Paper Launch Duo template"]');
-  await page.waitForSelector('[data-template-adaptive-badge]', { timeout: 10000 });
+  await page.waitForSelector('[data-template-gallery]', { hidden: true, timeout: 10000 });
   await new Promise(r => setTimeout(r, 300));
   assert.equal(await page.$('[data-text-layout-errors]'), null, 'Paper Launch Duo adapts cleanly to Product Hunt 1270x760');
   if (screenshotDir) {

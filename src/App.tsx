@@ -2649,7 +2649,6 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 canvasSize={canvasLogicalSize}
                 autoSize={{ width: canonicalAutoW, height: canonicalAutoH }}
                 customSize={customCanvasSize}
-                isTemplateActive={Boolean(compositionDocument?.templateId && isCuratedTemplateAvailable(compositionDocument.templateId))}
                 light={themeMode === 'light'}
                 onSelectPreset={id => {
                   handleSelectCanvasSize(id);

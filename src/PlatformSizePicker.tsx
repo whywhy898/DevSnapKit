@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Maximize2, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, Maximize2, SlidersHorizontal } from 'lucide-react';
 import { PICKER_ORDER, PLATFORM_PRESETS, type PlatformIconKind, type PlatformPreset } from './platformPresets';
 
 export interface PlatformSizePickerProps {
@@ -7,7 +7,6 @@ export interface PlatformSizePickerProps {
   canvasSize: { width: number; height: number };
   autoSize: { width: number; height: number };
   customSize: { width: number; height: number };
-  isTemplateActive: boolean;
   light?: boolean;
   onSelectPreset: (aspectId: string) => void;
   onApplyCustomSize: (size: { width: number; height: number }) => void;
@@ -85,7 +84,6 @@ export function PlatformSizePicker({
   canvasSize,
   autoSize,
   customSize,
-  isTemplateActive,
   light = false,
   onSelectPreset,
   onApplyCustomSize,
@@ -166,21 +164,6 @@ export function PlatformSizePicker({
         </span>
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${light ? 'text-slate-500' : 'text-slate-400'} ${open ? 'rotate-180' : ''}`} />
       </button>
-
-      {isTemplateActive && (
-        <span
-          data-template-adaptive-badge
-          className={`hidden min-[1400px]:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-semibold border ${
-            light
-              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-              : 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30'
-          }`}
-          title="Templates automatically reflow when switching platform sizes"
-        >
-          <Sparkles className="w-3 h-3" />
-          <span>Auto-reflow</span>
-        </span>
-      )}
 
       {open && (
         <>
