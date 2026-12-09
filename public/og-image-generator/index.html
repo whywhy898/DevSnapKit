@@ -45,10 +45,19 @@
       <div class="comparison" data-comparison><div class="compare-stage"><div class="compare-before"><img src="/seo/examples/og-original.png" width="1280" height="800" alt="Before: the unstyled Vite GitHub screenshot" loading="lazy"></div><div class="compare-after"><img src="/seo/examples/og-styled.png" width="1200" height="630" alt="After: the same screenshot with a headline and background exported at 1200×630" loading="lazy"></div><div class="compare-divider" aria-hidden="true"><span>↔</span></div></div><div class="compare-key"><span>Original screenshot</span><span>Styled in DevSnapKit</span></div><div class="compare-control"><label for="reveal">Slide to compare</label><input id="reveal" type="range" min="0" max="100" value="50" aria-label="Reveal the styled Open Graph image" aria-valuetext="50% of the styled export revealed"></div></div>
       <p class="image-caption">A real capture of <a href="https://github.com/vitejs/vite" target="_blank" rel="noopener noreferrer">Vite on GitHub</a>, styled and exported using DevSnapKit. <a href="/seo/examples/og-original.png" target="_blank" rel="noopener">View original</a> / <a href="/seo/examples/og-styled.png" target="_blank" rel="noopener">View export</a>. Public-page styling demonstrations, not customer endorsements.</p>
     </section>
-    <section class="workflow-section" id="how-it-works" aria-labelledby="workflow-title"><div class="wrap workflow-layout reveal"><div class="section-heading"><h2 id="workflow-title">From capture to link preview.</h2><p>Bring your screenshot and the one sentence you want people to remember.</p></div><ol class="steps">
-      <li><span class="step-number" aria-hidden="true">1</span><div><h3>Start with your own capture.</h3><p>Take a screenshot of the page you want to promote. DevSnapKit styles it; it doesn't capture websites for you.</p></div></li>
+    <section class="workflow-section" id="how-it-works" aria-labelledby="workflow-title"><div class="wrap workflow-layout reveal"><div class="section-heading"><h2 id="workflow-title">How to create and publish an OG image</h2><p>Turn a screenshot into a 1200×630 Open Graph image and use it in your page's link preview.</p></div><ol class="steps">
+      <li><span class="step-number" aria-hidden="true">1</span><div><h3>Upload a screenshot.</h3><p>Take a screenshot of the page or app you want to share and drop it into the generator above.</p></div></li>
       <li><span class="step-number" aria-hidden="true">2</span><div><h3>Add a headline and a background.</h3><p>Use Add text to create a headline. Edit the words directly on the canvas and pick a background that matches your brand.</p></div></li>
-      <li><span class="step-number" aria-hidden="true">3</span><div><h3>Export at your chosen size.</h3><p>Choose the built-in Twitter / OG 1200×630 preset and download a PNG or WebP. Check your destination's current image documentation before publishing.</p></div></li>
+      <li><span class="step-number" aria-hidden="true">3</span><div><h3>Export your 1200×630 image.</h3><p>Choose the Twitter / OG 1200×630 preset and download a PNG or WebP. Check which file formats your publishing platform accepts.</p></div></li>
+      <li>
+        <span class="step-number" aria-hidden="true">4</span>
+        <div>
+          <h3>Set the image for link previews.</h3>
+          <p>In your CMS, upload the export and select it as the page's social sharing image. If you edit the HTML directly, set <code>og:image</code> in the page's <code>&lt;head&gt;</code> to the public HTTPS URL of your uploaded image.</p>
+          <p><code>&lt;meta property="og:image" content="https://example.com/og.png"&gt;</code></p>
+          <p>Publish the page and preview its link where you plan to share it. Check that the screenshot and headline are legible at preview size.</p>
+        </div>
+      </li>
     </ol></div></section>
     <section class="details-section wrap reveal" aria-labelledby="details-title"><div class="details-intro"><p class="eyebrow">SCREENSHOT TO SHARE CARD</p><h2 id="details-title">The details make the preview.</h2><div class="detail-image"><img src="/seo/examples/og-styled.png" width="1200" height="630" alt="The complete real Open Graph export, with its headline and screenshot visible" loading="lazy"></div></div><div class="detail-list">
       <article><h3>The OG preset is built in.</h3><p>Pick Twitter / OG 1200×630 from the canvas sizes. It is a studio preset; each publishing platform sets its own current requirements.</p></article>
@@ -63,7 +72,7 @@
     </div></section>
     <section class="faq-section wrap reveal" id="questions" aria-labelledby="faq-title"><h2 id="faq-title">A few things worth knowing.</h2><div class="faq-list">
       <details><summary>What size should an OG image be?</summary><p>DevSnapKit includes a 1200×630 preset labelled Twitter / OG. Use the destination platform's current documentation to decide whether that size fits your link preview; requirements and cropping can vary.</p></details>
-      <details><summary>Does DevSnapKit capture my website automatically?</summary><p>No. You take the screenshot yourself and import it. DevSnapKit composes and exports the image.</p></details>
+      <details><summary>Can I use a website URL instead of uploading a screenshot?</summary><p>Use <a class="text-link" href="/url-to-launch-image/">URL to Launch Image</a> to capture a public webpage and generate an editable launch visual. Choose the Open Graph size to export a link preview.</p></details>
       <details><summary>Can I add my own headline?</summary><p>Yes. Use Add text to create a text box, then edit it directly on the canvas. The text controls include font, size, weight, italic where supported, colour, and alignment.</p></details>
       <details><summary>What happens if a text box falls outside the image?</summary><p>Text boxes are constrained to the canvas. If a box still overflows, export is blocked with a message identifying it. Shorten the words, reduce the size, or adjust the box width before exporting.</p></details>
       <details><summary>Can I use my logo?</summary><p>Yes. Logo uploads are included in Free, with position, scale, and opacity controls.</p></details>
