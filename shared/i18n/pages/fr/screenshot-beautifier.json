@@ -1,188 +1,153 @@
 {
   "meta": {
-    "title": "Retouchez vos captures d’écran | DevSnapKit",
-    "description": "Ajoutez un cadre, un fond et des ombres à vos captures. Ajustez la composition et exportez directement depuis votre navigateur.",
+    "title": "Embellisseur de captures d’écran — Cadres, ombres et fonds | DevSnapKit",
+    "description": "Importez votre capture d’écran, puis ajoutez arrière-plans, marges, coins arrondis, ombres et cadres d’appareils. Exportez un PNG ou WebP soigné depuis votre navigateur — gratuit pour commencer.",
     "image": "/seo/examples/github-styled.png",
     "imageWidth": 1200,
     "imageHeight": 863,
-    "imageAlt": "Capture du dépôt Vite avec un cadre de navigateur et un fond argenté"
+    "imageAlt": "Capture réelle du dépôt GitHub de Vite exportée depuis DevSnapKit avec cadre de navigateur et fond argenté"
   },
   "navigation": {
-    "features": "Caractéristiques",
+    "features": "Fonctionnalités",
     "workflow": "Comment ça marche",
-    "faq": "Foire aux questions"
+    "faq": "Questions fréquentes"
   },
   "hero": {
-    "eyebrow": "BEAUTIFIER D'ÉCRAN",
-    "title": "Mettez en valeur vos captures",
-    "description": "Ajoutez un fond, un cadre ou une ombre avant de partager votre prochain lancement, tutoriel ou mise à jour.",
-    "cta": "Retoucher une capture",
-    "facts": "",
-    "accent": "avec des cadres et des ombres"
+    "eyebrow": "EMBELLISSEUR DE CAPTURES",
+    "title": "Sublimez vos captures d’écran",
+    "accent": "avec cadres et ombres",
+    "description": "Ajoutez arrière-plans, cadres et ombres. Préparez un visuel soigné pour votre prochain lancement, mise à jour produit ou tutoriel.",
+    "cta": "Importer une capture à embellir",
+    "facts": ""
+  },
+  "upload": {
+    "label": "Importer votre capture",
+    "title": "Déposez votre capture ici ou cliquez pour l’importer",
+    "hint": "PNG, WebP ou JPEG. Votre fichier reste dans votre navigateur."
+  },
+  "original": {
+    "src": "/seo/examples/github-original.webp",
+    "width": 1280,
+    "height": 800,
+    "alt": "Avant : capture originale du dépôt public de Vite sur GitHub avant mise en forme",
+    "caption": "Capture originale"
+  },
+  "image": {
+    "src": "/seo/examples/github-styled.webp",
+    "width": 1200,
+    "height": 863,
+    "alt": "Après : la même capture du dépôt Vite exportée depuis DevSnapKit avec cadre Safari et ombre douce"
   },
   "benefits": [
     [
-      "Traitement d'images locales",
+      "Traitement local de l’image",
       "Votre capture d’écran reste dans votre navigateur."
     ],
     [
-      "Commencez par votre propre image",
-      "Aucun fichier de conception ou toile vierge n'est requis."
+      "Partez de votre propre image",
+      "Aucun fichier de design ni page blanche requis."
     ],
     [
-      "Conçu pour les mises à jour quotidiennes",
-      "D'un tutoriel à votre prochain lancement."
+      "Pensé pour vos publications régulières",
+      "Du simple tutoriel à votre prochain lancement."
     ]
   ],
-  "faq": [
-    [
-      "Qu'est-ce qu'un screenshot belautifier?",
-      "Un screenshot est un belautifier qui ajoute une présentation autour d'une capture d’écran existante : un fond, un espacement, des coins arrondis, des ombres ou un cadre. DevSnapKit vous aide à organiser ces éléments dans votre navigateur."
-    ],
-    [
-      "Puis-je partir d’une URL publique ?",
-      "Cette page sert à mettre en forme des captures existantes. Vos fichiers restent dans le navigateur. Pour capturer un site public, utilisez l’outil dédié ou l’option URL IA dans le Studio.",
+  "comparison": {
+    "title": "Voyez l’effet d’une mise en forme soignée.",
+    "description": "La même capture, avec un arrière-plan équilibré, de l’air autour et une ombre plus douce. Déplacez le curseur pour comparer.",
+    "original": "Capture originale",
+    "styled": "Mise en forme DevSnapKit",
+    "label": "Glisser pour comparer",
+    "rangeLabel": "Révéler la capture embellie",
+    "valueText": "50 % de la capture embellie affichée",
+    "caption": "Capture réelle de Vite sur GitHub, mise en forme et exportée avec DevSnapKit.",
+    "links": [
       {
-        "page": "url-to-launch-image",
-        "label": "Créer un visuel de lancement à partir d’une URL"
+        "src": "/seo/examples/github-original.png",
+        "label": "Voir l’original"
+      },
+      {
+        "src": "/seo/examples/github-styled.png",
+        "label": "Voir l’export"
       }
     ],
-    [
-      "Mes captures d'écran sont-elles téléchargées sur un serveur ?",
-      "L'édition de capture d’écran et le rendu d'image se produisent localement dans votre navigateur. Vous n'avez pas besoin de télécharger votre capture d’écran sur un serveur de rendu pour le styler."
-    ],
-    [
-      "Ai-je besoin de Figma ou d'un fond de design ?",
-      "Non. Ouvrez le studio, choisissez une image, et utilisez les commandes de toile et d'image. Des captures d'écran de démonstration intégrées vous permettent d'essayer le flux de travail avant d'apporter votre propre image."
-    ],
-    [
-      "Puis-je l'utiliser pour les messages sociaux et lancer des graphiques ?",
-      "Oui. Ajustez le rapport d'aspect de la toile et composez un visuel pour votre message, tutoriel ou lancement. Vérifiez les spécifications d'image actuelles de la plateforme de destination avant de publier."
-    ],
-    [
-      "Est-ce que toutes les fonctionnalités sont gratuites ?",
-      "DevSnapKit offre un éditeur que vous pouvez essayer et des options supplémentaires Pro. Vérifiez le panneau Pro actuel dans le studio pour les fonctionnalités disponibles et les conditions d'achat avant d'acheter."
-    ]
-  ],
-  "closing": {
-    "title": "Donnez à votre prochaine mise à jour une meilleure image.",
-    "description": "",
-    "cta": "Retoucher une capture"
+    "source": {
+      "href": "https://github.com/vitejs/vite",
+      "label": "Vite sur GitHub"
+    }
   },
   "workflow": {
-    "title": "Une capture d’écran est tout ce dont vous avez besoin.",
-    "intro": "Apportez une image. Ajustez le look. Exportez quelque chose que vous êtes heureux de partager.",
+    "title": "Une seule capture suffit.",
+    "intro": "Apportez une image, peaufinez son style et exportez un visuel prêt à partager.",
     "steps": [
       [
         "Choisissez votre image.",
-        "Importez une capture d’écran existante, ou essayez une démo intégrée pour explorer les contrôles."
+        "Importez une capture d’écran existante ou testez une démo intégrée pour explorer les réglages."
       ],
       [
-        "Ajustez le look.",
-        "Choisissez un rembourrage arrière-plan et une coupe fine, des coins, des ombres et des cadres."
+        "Ajustez la mise en forme.",
+        "Sélectionnez un arrière-plan et réglez marges intérieures, arrondis, ombres et cadres d’appareils."
       ],
       [
         "Exportez votre visuel.",
-        "Choisissez vos proportions de toile et téléchargez une image pour votre prochain post ou mise à jour."
+        "Choisissez les proportions du canevas et téléchargez l’image pour votre prochain article ou lancement."
       ]
     ]
   },
   "features": {
-    "eyebrow": "Votre IMAGE, votre STYLE",
-    "title": "Les détails en font les vôtres.",
+    "eyebrow": "VOTRE IMAGE, VOTRE STYLE",
+    "title": "Les détails qui font la différence.",
     "items": [
       [
-        "Un contexte complémentaire.",
-        "Choisissez une palette studio ou personnalisez la toile derrière votre capture d’écran."
+        "Un arrière-plan harmonieux.",
+        "Choisissez une palette Studio ou personnalisez le fond derrière votre capture d’écran."
       ],
       [
-        "L'espace pour se démarquer.",
-        "Réglez le rembourrage, adoucissez les coins et alignez l'ombre autour de votre image."
+        "De l’espace pour respirer.",
+        "Ajustez la marge intérieure, adoucissez les angles et dosez l’ombre autour de votre image."
       ],
       [
-        "Le bon cadre.",
-        "Choisissez un navigateur, un bureau ou un cadre téléphonique. Gardez-le sans bordure pour une composition plus simple."
+        "Le cadre adapté.",
+        "Optez pour un cadre navigateur, ordinateur ou téléphone, ou restez sans bordure pour plus de sobriété."
       ],
       [
-        "Une toile qui va bien.",
-        "Changer les rapports d'aspect pour composer une large image de lancement, un poteau carré ou un autre format. Pour les aperçus de liens, créer une image Open Graph ."
+        "Un format sur mesure.",
+        "Changez de ratio pour créer un visuel de lancement panoramique, un post carré ou une carte Open Graph."
       ]
     ],
     "image": {
       "src": "/seo/examples/mdn-styled.webp",
       "width": 1200,
       "height": 854,
-      "alt": "Une vraie capture de documentation CSS MDN exportée avec un cadre de fenêtre sombre dans DevSnapKit"
-    }
-  },
-  "upload": {
-    "label": "Importer une capture",
-    "title": "Déposez une capture ou choisissez un fichier",
-    "hint": "PNG, WebP ou JPEG. L’image reste dans votre navigateur."
-  },
-  "original": {
-    "src": "/seo/examples/github-original.webp",
-    "width": 1280,
-    "height": 800,
-    "alt": "Avant : la vraie capture d’écran du dépôt Vite, alignée sur la toile de comparaison",
-    "caption": "Capture d'écran originale"
-  },
-  "image": {
-    "src": "/seo/examples/github-styled.webp",
-    "width": 1200,
-    "height": 863,
-    "alt": "Après : la même capture de dépôt Vite effectivement exportée depuis DevSnapKit avec un cadre et une ombre de style Safari"
-  },
-  "comparison": {
-    "title": "Voyez ce qu'un peu de style fait.",
-    "description": "Même capture d’écran, avec un fond, une salle de respiration, et une ombre plus douce. Déplacez le curseur à comparer.",
-    "original": "Capture d'écran originale",
-    "styled": "Style en DevSnapKit",
-    "label": "Diapositive à comparer",
-    "rangeLabel": "Révélez la capture d’écran embellie",
-    "valueText": "50% de la capture d’écran embellie révélée",
-    "caption": "Une capture d’écran publique de style et exporté avec DevSnapKit.",
-    "links": [
-      {
-        "src": "/seo/examples/github-original.png",
-        "label": "Afficher l'original"
-      },
-      {
-        "src": "/seo/examples/github-styled.png",
-        "label": "Afficher l'exportation"
-      }
-    ],
-    "source": {
-      "href": "https://github.com/vitejs/vite",
-      "label": "Vit sur GitHub"
+      "alt": "Capture réelle de la documentation CSS MDN exportée avec un cadre de fenêtre sombre dans DevSnapKit"
     }
   },
   "useCases": {
-    "title": "Pour le travail que vous voulez montrer.",
-    "intro": "Trois vraies captures d'écran style dans Studio.",
+    "title": "Pour les projets que vous voulez montrer.",
+    "intro": "Trois captures réelles mises en valeur dans le Studio.",
     "items": [
       {
         "image": {
           "src": "/seo/examples/github-styled.webp",
           "width": 1200,
           "height": 863,
-          "alt": "La vraie capture d’écran du dépôt Vite dans une exportation de l'image du navigateur DevSnapKit"
+          "alt": "Capture réelle du dépôt Vite exportée dans DevSnapKit avec un cadre de navigateur"
         },
-        "title": "Une mise à jour open-source.",
-        "description": "Une capture publique de dépôt GitHub avec un cadre de style Safari, fond argenté et ombre.",
+        "title": "Une annonce open source.",
+        "description": "Capture d’un dépôt public GitHub avec cadre façon Safari, fond argenté et ombre portée.",
         "links": [
           {
             "src": "/seo/examples/github-original.png",
-            "label": "Afficher l'original"
+            "label": "Voir l’original"
           },
           {
             "src": "/seo/examples/github-styled.png",
-            "label": "Afficher l'exportation"
+            "label": "Voir l’export"
           }
         ],
         "source": {
           "href": "https://github.com/vitejs/vite",
-          "label": "Vit sur GitHub"
+          "label": "Vite sur GitHub"
         }
       },
       {
@@ -190,18 +155,18 @@
           "src": "/seo/examples/mdn-styled.webp",
           "width": 1200,
           "height": 854,
-          "alt": "L'exportation réelle de DevSnapKit de la documentation CSS MDN avec un cadre de fenêtre sombre"
+          "alt": "Export réel de la documentation CSS MDN dans DevSnapKit avec cadre sombre"
         },
-        "title": "Un tutoriel développeur.",
-        "description": "Une capture de documentation MDN avec un cadre de fenêtre sombre et fond d'ardoise.",
+        "title": "Un tutoriel technique.",
+        "description": "Capture de la documentation MDN avec cadre de fenêtre sombre et arrière-plan ardoise.",
         "links": [
           {
             "src": "/seo/examples/mdn-original.png",
-            "label": "Afficher l'original"
+            "label": "Voir l’original"
           },
           {
             "src": "/seo/examples/mdn-styled.png",
-            "label": "Afficher l'exportation"
+            "label": "Voir l’export"
           }
         ],
         "source": {
@@ -214,18 +179,18 @@
           "src": "/seo/examples/astro-styled.webp",
           "width": 1231,
           "height": 867,
-          "alt": "Une capture d’écran du vrai site Web Astro exporté de DevSnapKit dans un cadre MacBook"
+          "alt": "Capture réelle du site web Astro exportée depuis DevSnapKit dans un cadre MacBook"
         },
-        "title": "Une vitrine de site Web.",
-        "description": "La page d'accueil d'Astro capture dans un cadre MacBook avec un fond émeraude.",
+        "title": "Une vitrine de site web.",
+        "description": "Capture de la page d’accueil d’Astro intégrée dans un cadre MacBook sur fond émeraude.",
         "links": [
           {
             "src": "/seo/examples/astro-original.png",
-            "label": "Afficher l'original"
+            "label": "Voir l’original"
           },
           {
             "src": "/seo/examples/astro-styled.png",
-            "label": "Afficher l'exportation"
+            "label": "Voir l’export"
           }
         ],
         "source": {
@@ -234,5 +199,40 @@
         }
       }
     ]
+  },
+  "faq": [
+    [
+      "Qu’est-ce qu’un embellisseur de captures d’écran ?",
+      "Un embellisseur de captures habille une capture existante avec un arrière-plan, des marges, des coins arrondis, des ombres ou un cadre d’appareil. DevSnapKit réunit tous ces réglages directement dans votre navigateur."
+    ],
+    [
+      "Puis-je partir d’une URL publique ?",
+      "Cette page sert à mettre en forme des captures que vous avez déjà : vos fichiers restent dans le navigateur. Pour capturer automatiquement un site public, utilisez notre outil depuis URL.",
+      {
+        "page": "url-to-launch-image",
+        "label": "Créer un visuel de lancement à partir d’une URL"
+      }
+    ],
+    [
+      "Mes captures d’écran sont-elles envoyées sur un serveur ?",
+      "Non. L’édition et le rendu s’effectuent localement dans votre navigateur sans jamais envoyer votre image sur un serveur."
+    ],
+    [
+      "Ai-je besoin de Figma ou de notions de design ?",
+      "Non. Ouvrez le Studio, importez votre image et réglez le fond ou le cadre en quelques clics. Des captures d’exemple intégrées permettent de tester chaque option avant d’importer la vôtre."
+    ],
+    [
+      "Puis-je m’en servir pour les réseaux sociaux et mes lancements ?",
+      "Oui. Adaptez les proportions du canevas pour composer un visuel destiné à un article, un tutoriel ou un lancement, en vérifiant les dimensions attendues par la plateforme cible."
+    ],
+    [
+      "Toutes les fonctionnalités sont-elles gratuites ?",
+      "DevSnapKit propose un éditeur complet gratuit et des options complémentaires avec Pro. Consultez le panneau Pro dans le Studio pour connaître les fonctions incluses et les conditions avant achat."
+    ]
+  ],
+  "closing": {
+    "title": "Offrez une meilleure présentation à votre prochaine mise à jour.",
+    "description": "",
+    "cta": "Importer une capture à embellir"
   }
 }

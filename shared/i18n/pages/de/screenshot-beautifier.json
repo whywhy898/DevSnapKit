@@ -1,155 +1,74 @@
 {
   "meta": {
-    "title": "Screenshots mit Rahmen und Hintergründen gestalten | DevSnapKit",
-    "description": "Ergänze Screenshots mit Rahmen, Hintergründen und Schatten. Passe dein Layout an und exportiere das Bild im Browser.",
+    "title": "Screenshot-Gestalter — Rahmen, Schatten & Hintergründe | DevSnapKit",
+    "description": "Importiere deinen Screenshot und füge Hintergründe, Abstände, abgerundete Ecken, Schatten und Geräterahmen hinzu. Exportiere fertige PNG- oder WebP-Bilder im Browser.",
     "image": "/seo/examples/github-styled.png",
     "imageWidth": 1200,
     "imageHeight": 863,
-    "imageAlt": "Screenshot des Vite-Repositorys mit Browserrahmen und silbernem Hintergrund"
+    "imageAlt": "Echter Screenshot des Vite-Repositorys auf GitHub mit Browserrahmen und silbernem Hintergrund aus DevSnapKit"
   },
   "navigation": {
-    "features": "Merkmale",
-    "workflow": "Wie es funktioniert",
-    "faq": "Häufig gestellte Fragen"
+    "features": "Funktionen",
+    "workflow": "So funktioniert’s",
+    "faq": "Häufige Fragen"
   },
   "hero": {
-    "eyebrow": "SCHREIENSCHUSS BEAUTIFIER",
+    "eyebrow": "SCREENSHOT-GESTALTER",
     "title": "Gestalte deine Screenshots",
-    "description": "Wähle einen Hintergrund, Rahmen und Schatten für deinen nächsten Launch, ein Update oder eine Anleitung.",
-    "cta": "Screenshot gestalten",
-    "facts": "",
-    "accent": "mit Rahmen und Schatten"
-  },
-  "benefits": [
-    [
-      "Lokale Bildverarbeitung",
-      "Ihr Screenshot bleibt in Ihrem Browser."
-    ],
-    [
-      "Beginnen Sie mit Ihrem eigenen Bild",
-      "Keine Design-Datei oder leere Leinwand erforderlich."
-    ],
-    [
-      "Hergestellt für tägliche Updates",
-      "Von einem Tutorial bis zum nächsten Start."
-    ]
-  ],
-  "faq": [
-    [
-      "Was ist ein screenshot Verschönerer?",
-      "Ein Screenshot-Verschöner fügt die Präsentation um einen vorhandenen Screenshot hinzu: einen Hintergrund, einen Abstand, abgerundete Ecken, Schatten oder einen Rahmen. DevSnapKit hilft Ihnen, diese Elemente in Ihrem Browser zu arrangieren."
-    ],
-    [
-      "Kann ich mit einer öffentlichen URL starten?",
-      "Auf dieser Seite gestaltest du vorhandene Screenshots. Deine Dateien bleiben im Browser. Öffentliche Websites kannst du mit dem URL-Werkzeug oder über die KI-URL-Option im Studio aufnehmen.",
-      {
-        "page": "url-to-launch-image",
-        "label": "Launch-Bild aus einer URL erstellen"
-      }
-    ],
-    [
-      "Werden meine Screenshots auf einen Server hochgeladen?",
-      "Screenshot-Editing und Bild Rendering finden lokal in Ihrem Browser statt. Sie müssen Ihren Screenshot nicht auf einen Rendering-Server hochladen, um ihn zu stylen."
-    ],
-    [
-      "Brauche ich Figma oder einen Design-Hintergrund?",
-      "Nein. Öffnen Sie das Studio, wählen Sie ein Bild, und verwenden Sie die Leinwand und Frame-Steuerelemente. Eingebaute Demo-Screenshots können Sie den Workflow versuchen, bevor Sie Ihr eigenes Bild mitbringen."
-    ],
-    [
-      "Kann ich es für Social Posts und Launch Grafiken verwenden?",
-      "Ja. Passen Sie das Seitenverhältnis der Leinwand an und komponieren Sie ein Bild für Ihren Beitrag, Tutorial oder Start. Überprüfen Sie die aktuellen Bildspezifikationen der Zielplattform vor der Veröffentlichung."
-    ],
-    [
-      "Ist jede Funktion kostenlos?",
-      "DevSnapKit bietet einen Editor, den Sie ausprobieren können und zusätzliche Pro-Optionen. Überprüfen Sie die aktuelle Pro-Panel im Studio für verfügbare Funktionen und Kaufbedingungen vor dem Kauf."
-    ]
-  ],
-  "closing": {
-    "title": "Geben Sie Ihrem nächsten Update ein besseres Bild.",
-    "description": "",
-    "cta": "Screenshot gestalten"
-  },
-  "workflow": {
-    "title": "Ein Screenshot ist alles, was Sie brauchen.",
-    "intro": "Bringen Sie ein Bild. Passen Sie das Aussehen an. Exportieren Sie etwas, das Sie gerne teilen.",
-    "steps": [
-      [
-        "Wählen Sie Ihr Bild.",
-        "Importieren Sie einen vorhandenen Screenshot oder versuchen Sie eine integrierte Demo, um die Steuerungen zu erkunden."
-      ],
-      [
-        "Passen Sie den Blick an.",
-        "Wählen Sie einen Hintergrund und Feinabstimmung Polsterung, Ecken, Schatten und Rahmen."
-      ],
-      [
-        "Exportieren Sie Ihre Sichtkontakte.",
-        "Wählen Sie Ihre Leinwand Proportionen und laden Sie ein Bild für Ihren nächsten Beitrag oder Update."
-      ]
-    ]
-  },
-  "features": {
-    "eyebrow": "Deine Frau, deine Tochter.",
-    "title": "Die Details gehören Ihnen.",
-    "items": [
-      [
-        "Ein komplementärer Hintergrund.",
-        "Wählen Sie eine Studiopalette oder passen Sie die Leinwand hinter Ihrem Screenshot an."
-      ],
-      [
-        "Platz, um herauszustechen.",
-        "Passen Sie die Polsterung an, erweichen Sie die Ecken und stimmen Sie den Schatten um Ihr Bild."
-      ],
-      [
-        "Der richtige Rahmen.",
-        "Wählen Sie einen Browser, einen Desktop oder einen Telefonrahmen. Halten Sie ihn für eine einfachere Zusammensetzung grenzenlos."
-      ],
-      [
-        "Eine Leinwand, die passt.",
-        "Wechseln Sie Seitenverhältnisse, um ein breites Startbild, einen quadratischen Beitrag oder ein anderes Format zu komponieren. Erstellen Sie für Linkvorschau ein Open Graph Bild ."
-      ]
-    ],
-    "image": {
-      "src": "/seo/examples/mdn-styled.webp",
-      "width": 1200,
-      "height": 854,
-      "alt": "Eine echte MDN CSS-Dokumentation mit einem dunklen Fensterrahmen in DevSnapKit exportiert"
-    }
+    "accent": "mit Rahmen und Schatten",
+    "description": "Ergänze Hintergründe, Geräterahmen und weiche Schatten für deinen nächsten Produktlaunch, ein Update oder ein Tutorial — direkt im Browser.",
+    "cta": "Screenshot zum Gestalten laden",
+    "facts": ""
   },
   "upload": {
-    "label": "Screenshot laden",
+    "label": "Deinen Screenshot laden",
     "title": "Screenshot hier ablegen oder Datei wählen",
-    "hint": "PNG, WebP oder JPEG. Das Bild bleibt in deinem Browser."
+    "hint": "PNG, WebP oder JPEG. Deine Datei bleibt lokal in deinem Browser."
   },
   "original": {
     "src": "/seo/examples/github-original.webp",
     "width": 1280,
     "height": 800,
-    "alt": "Vorher: die echte Vite-Repository-Screenshot, ausgerichtet auf die Vergleichsleinwand",
+    "alt": "Vorher: unbearbeiteter Screenshot des öffentlichen Vite-Repositorys auf GitHub",
     "caption": "Ursprünglicher Screenshot"
   },
   "image": {
     "src": "/seo/examples/github-styled.webp",
     "width": 1200,
     "height": 863,
-    "alt": "Danach: die gleiche Vite-Repository-Capture tatsächlich aus DevSnapKit mit einem Safari-Stil Frame und Schatten exportiert"
+    "alt": "Nachher: derselbe Vite-Screenshot aus DevSnapKit mit Safari-Rahmen und weichem Schatten"
   },
+  "benefits": [
+    [
+      "Lokale Verarbeitung",
+      "Dein Screenshot bleibt vollständig in deinem Browser."
+    ],
+    [
+      "Mit eigenem Bild starten",
+      "Keine Designdatei und keine leere Zeichenfläche nötig."
+    ],
+    [
+      "Für tägliche Updates gebaut",
+      "Vom kurzen Tutorial bis zum nächsten Produktlaunch."
+    ]
+  ],
   "comparison": {
-    "title": "Sehen Sie, was ein wenig Styling macht.",
-    "description": "Gleiche Screenshot, mit einem Hintergrund, Atemraum und einem weicheren Schatten. Bewegen Sie den Schieberegler zu vergleichen.",
+    "title": "Sieh selbst, was gutes Styling ausmacht.",
+    "description": "Derselbe Screenshot — ergänzt durch Hintergrund, passenden Abstand und einen weicheren Schatten. Ziehe den Regler zum Vergleichen.",
     "original": "Ursprünglicher Screenshot",
     "styled": "Mit DevSnapKit gestaltet",
     "label": "Zum Vergleich schieben",
-    "rangeLabel": "Enthüllen Sie den verschönerten Screenshot",
-    "valueText": "50% des verschönerten Screenshots enthüllt",
-    "caption": "Eine öffentliche Screenshot-Stil und exportiert mit DevSnapKit.",
+    "rangeLabel": "Gestalteten Screenshot einblenden",
+    "valueText": "50 % des gestalteten Screenshots sichtbar",
+    "caption": "Echter Screenshot von Vite auf GitHub, gestaltet und exportiert mit DevSnapKit.",
     "links": [
       {
         "src": "/seo/examples/github-original.png",
-        "label": "Original anzeigen"
+        "label": "Original ansehen"
       },
       {
         "src": "/seo/examples/github-styled.png",
-        "label": "Export anzeigen"
+        "label": "Export ansehen"
       }
     ],
     "source": {
@@ -157,27 +76,73 @@
       "label": "Vite auf GitHub"
     }
   },
+  "workflow": {
+    "title": "Ein Screenshot ist alles, was du brauchst.",
+    "intro": "Lade ein Bild, verfeinere den Look und exportiere ein Ergebnis, das sich sehen lassen kann.",
+    "steps": [
+      [
+        "Bild auswählen.",
+        "Lade einen vorhandenen Screenshot hoch oder probiere eines der eingebauten Demos aus."
+      ],
+      [
+        "Look anpassen.",
+        "Wähle einen Hintergrund und feintune Abstände, abgerundete Ecken, Schatten und Geräterahmen."
+      ],
+      [
+        "Grafik exportieren.",
+        "Stelle das passende Seitenverhältnis ein und lade dein Bild für den nächsten Post oder Changelog herunter."
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "DEIN BILD, DEIN STIL",
+    "title": "Die Details machen den Unterschied.",
+    "items": [
+      [
+        "Ein stimmiger Hintergrund.",
+        "Wähle eine Studio-Farbpalette oder passe die Leinwand hinter deinem Screenshot frei an."
+      ],
+      [
+        "Raum zum Wirken.",
+        "Passe Außenabstände an, runde Ecken weich ab und dosiere den Schatten um dein Bild."
+      ],
+      [
+        "Der passende Rahmen.",
+        "Wähle einen Browser-, Desktop- oder Smartphone-Rahmen — oder bleibe rahmenlos für eine reduzierte Darstellung."
+      ],
+      [
+        "Ein Format, das passt.",
+        "Wechsle das Seitenverhältnis für breite Launch-Visuals, quadratische Posts oder eigene Maße."
+      ]
+    ],
+    "image": {
+      "src": "/seo/examples/mdn-styled.webp",
+      "width": 1200,
+      "height": 854,
+      "alt": "Echter Screenshot der MDN-CSS-Dokumentation mit dunklem Fensterrahmen aus DevSnapKit"
+    }
+  },
   "useCases": {
-    "title": "Für die Arbeit, die du zeigen willst.",
-    "intro": "Drei echte Screenshots im Studio.",
+    "title": "Für Ergebnisse, die du gerne zeigst.",
+    "intro": "Drei echte Screenshots, direkt im Studio gestaltet.",
     "items": [
       {
         "image": {
           "src": "/seo/examples/github-styled.webp",
           "width": 1200,
           "height": 863,
-          "alt": "Die echte Vite-Projektarchiv-Screenshot in einem DevSnapKit Browser-Frame-Export"
+          "alt": "Echter Vite-Repository-Screenshot als DevSnapKit-Export im Browserrahmen"
         },
-        "title": "Ein Open-Source-Update.",
-        "description": "Ein öffentliches GitHub-Repository mit einem Safari-Frame, silbernem Hintergrund und Schatten.",
+        "title": "Ein Open-Source-Release.",
+        "description": "Öffentliches GitHub-Repository im Safari-Rahmen mit silbernem Hintergrund und Schatten.",
         "links": [
           {
             "src": "/seo/examples/github-original.png",
-            "label": "Original anzeigen"
+            "label": "Original ansehen"
           },
           {
             "src": "/seo/examples/github-styled.png",
-            "label": "Export anzeigen"
+            "label": "Export ansehen"
           }
         ],
         "source": {
@@ -190,18 +155,18 @@
           "src": "/seo/examples/mdn-styled.webp",
           "width": 1200,
           "height": 854,
-          "alt": "Der eigentliche DevSnapKit Export der MDN CSS Dokumentation mit einem dunklen Fensterrahmen"
+          "alt": "DevSnapKit-Export der MDN-CSS-Dokumentation im dunklen Fensterrahmen"
         },
         "title": "Ein Entwickler-Tutorial.",
-        "description": "Eine MDN-Dokumentation mit dunklem Fensterrahmen und Schieferhintergrund.",
+        "description": "Screenshot aus der MDN-Dokumentation mit dunklem Fensterrahmen auf schiefergrauem Hintergrund.",
         "links": [
           {
             "src": "/seo/examples/mdn-original.png",
-            "label": "Original anzeigen"
+            "label": "Original ansehen"
           },
           {
             "src": "/seo/examples/mdn-styled.png",
-            "label": "Export anzeigen"
+            "label": "Export ansehen"
           }
         ],
         "source": {
@@ -214,18 +179,18 @@
           "src": "/seo/examples/astro-styled.webp",
           "width": 1231,
           "height": 867,
-          "alt": "Ein Screenshot der echten Astro-Website exportiert von DevSnapKit in einem MacBook-Rahmen"
+          "alt": "Screenshot der Astro-Startseite aus DevSnapKit im MacBook-Rahmen"
         },
-        "title": "Eine Website Vitrine.",
-        "description": "Die Astro-Homepage erfasst in einem MacBook-Rahmen mit smaragdgrünem Hintergrund.",
+        "title": "Ein Website-Showcase.",
+        "description": "Die Startseite von Astro im MacBook-Rahmen auf smaragdgrünem Hintergrund.",
         "links": [
           {
             "src": "/seo/examples/astro-original.png",
-            "label": "Original anzeigen"
+            "label": "Original ansehen"
           },
           {
             "src": "/seo/examples/astro-styled.png",
-            "label": "Export anzeigen"
+            "label": "Export ansehen"
           }
         ],
         "source": {
@@ -234,5 +199,40 @@
         }
       }
     ]
+  },
+  "faq": [
+    [
+      "Was macht ein Screenshot-Gestalter?",
+      "Ein Screenshot-Gestalter verleiht einer vorhandenen Aufnahme einen sauberen Rahmen: Hintergrund, Abstand, abgerundete Ecken, Schatten oder Geräterahmen. DevSnapKit stellt dir all diese Regler direkt im Browser bereit."
+    ],
+    [
+      "Kann ich auch mit einer öffentlichen URL starten?",
+      "Auf dieser Seite bearbeitest du eigene Screenshots lokal im Browser. Wenn du eine öffentliche Website automatisch erfassen möchtest, nutze stattdessen unser URL-Tool.",
+      {
+        "page": "url-to-launch-image",
+        "label": "Launch-Bild aus einer URL erstellen"
+      }
+    ],
+    [
+      "Werden meine Screenshots auf einen Server hochgeladen?",
+      "Nein. Bearbeitung und Export laufen lokal in deinem Browser, ohne dass deine Dateien auf einen Server hochgeladen werden."
+    ],
+    [
+      "Brauche ich Figma oder Designerfahrung?",
+      "Nein. Öffne das Studio, wähle ein Bild und passe Leinwand und Rahmen direkt über die Regler an. Über die eingebauten Demos kannst du alles vorher testen."
+    ],
+    [
+      "Eignet sich das Tool für Social Posts und Launch-Grafiken?",
+      "Ja. Stelle das gewünschte Seitenverhältnis ein und erstelle passende Grafiken für Beiträge, Anleitungen oder Produktlaunches."
+    ],
+    [
+      "Sind alle Funktionen kostenlos?",
+      "DevSnapKit bietet einen voll nutzbaren kostenlosen Editor sowie optionale Pro-Features. Alle Details und Konditionen siehst du direkt im Pro-Panel im Studio."
+    ]
+  ],
+  "closing": {
+    "title": "Gib deinem nächsten Update einen besseren Auftritt.",
+    "description": "",
+    "cta": "Screenshot zum Gestalten laden"
   }
 }

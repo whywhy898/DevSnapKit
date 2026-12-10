@@ -1,111 +1,111 @@
 {
   "meta": {
-    "title": "Créez un visuel de lancement depuis une URL | DevSnapKit",
-    "description": "Transformez la page publique de votre produit en brouillon. Ajustez la capture, le texte et la composition dans le Studio.",
-    "image": "/og-image.png",
-    "imageWidth": 1200,
-    "imageHeight": 630,
-    "imageAlt": "Transformez n'importe quel URL de site Web en une image de lancement en secondes"
+    "title": "Générateur d’images de lancement depuis une URL | DevSnapKit",
+    "description": "Transformez n’importe quelle URL publique en image de lancement pour Product Hunt, X, LinkedIn ou Open Graph grâce à l’IA. 3 essais gratuits, sans compte.",
+    "image": "/seo/examples/lp-url-launch.webp",
+    "imageWidth": 1600,
+    "imageHeight": 1200,
+    "imageAlt": "Visuel de lancement Éditorial généré depuis une URL publique avec cadre incliné et titre extrait du site"
   },
   "navigation": {
-    "features": "Caractéristiques",
+    "features": "Formats",
     "workflow": "Comment ça marche",
-    "faq": "Foire aux questions"
+    "faq": "Questions fréquentes"
   },
   "hero": {
-    "eyebrow": "URL pour lancer l'IMAGE",
-    "title": "Créez un visuel de lancement",
-    "description": "Saisissez l’adresse publique de votre produit. Le Studio prépare un brouillon à partir de la capture et des textes de la page.",
+    "eyebrow": "IMAGE DE LANCEMENT DEPUIS URL",
+    "title": "Transformez une URL en visuel de lancement",
+    "accent": "en quelques secondes",
+    "description": "Collez l’URL d’une page publique pour capturer automatiquement l’écran principal, extraire le texte réel de la page et générer un visuel modifiable pour Product Hunt, X, LinkedIn ou Open Graph.",
     "cta": "Ouvrir le Studio",
-    "facts": "3 captures gratuites d'IA · Pas de compte nécessaire · Pro 9,9 $ une fois pour 20/jour",
-    "accent": "à partir d’une URL"
+    "facts": "3 captures IA gratuites · Sans compte · Pro à $9.9 USD en une fois pour 20/jour."
   },
-  "benefits": [
-    [
-      "Sites Web publics",
-      "Commencez par une URL accessible sans connexion."
-    ],
-    [
-      "Révision avant application",
-      "Ajustez le titre et la mise en page capturés avant de changer votre toile."
-    ],
-    [
-      "Téléchargement local disponible",
-      "Utilisez votre propre capture d’écran si le site Web ne peut pas être capturé."
-    ]
-  ],
-  "faq": [
-    [
-      "Comment fonctionne la transformation d'une URL en image de lancement ?",
-      "Coller n'importe quel URL de site Web public et DevSnapKit l'ouvre dans un navigateur cloud, capture votre capture d’écran héros, extrait les titres vérifiés et la copie de sous-titres de la page, et ouvre un brouillon visuel de lancement modifiable dans le studio."
-    ],
-    [
-      "L'URL pour lancer l'image est-elle libre d'essayer ?",
-      "Oui. Vous obtenez 3 AI gratuit Lancement de captures URL sans compte ou carte de crédit requis. DevSnapKit Pro est un paiement unique de 9,9 $ qui débloque 20 captures quotidiennes, modèles premium, exportation 4K et exportation ZIP par lots."
-    ],
-    [
-      "Puis-je éditer le titre et les mises en page de commutation après capture ?",
-      "Oui. Chaque brouillon capturé s'ouvre dans le studio complet du navigateur où vous pouvez éditer les titres, choisir parmi cinq mises en page de lancement, échanger des captures d'écran, ajouter votre logo ou votre code QR, et exporter PNG, WebP ou JPEG."
-    ],
-    [
-      "Et si mon application est derrière un écran de connexion ?",
-      "Vous pouvez télécharger une capture d’écran locale directement dans le studio où tous les cadrages, arrière-plans et exportations restent 100% dans votre navigateur."
-    ]
-  ],
-  "closing": {
-    "title": "Transformez votre URL produit en un visuel prêt à être lancé.",
-    "description": "",
-    "cta": "Ouvrir le Studio"
+  "form": {
+    "eyebrow": "CRÉER DEPUIS L’URL DE VOTRE PRODUIT",
+    "placeholder": "Collez une URL (ex. votreproduit.fr)",
+    "label": "URL publique du site",
+    "submit": "Créer via URL IA",
+    "alternative": "Ou",
+    "upload": "importez une capture dans le Studio"
   },
   "image": {
     "src": "/seo/examples/lp-url-launch.webp",
     "width": 1600,
     "height": 1200,
-    "alt": "Editorial lancement visuel généré à partir d'habitquests.org URL montrant un cadre de navigateur incliné, titre auto-extracté, bouton CTA, et accent de marque",
-    "caption": "Real Editorial URL-to-Launch export from habitquests.org with tilted browser frame and extracted copie."
+    "alt": "Visuel de lancement Éditorial généré depuis habitquests.org avec cadre incliné, titre extrait et couleur de marque",
+    "caption": "Export Éditorial généré depuis habitquests.org avec cadre incliné et textes extraits."
   },
-  "workflow": {
-    "title": "De site Web à l'image de lancement",
-    "intro": "Créez un brouillon et faites-le votre propre dans Studio.",
-    "steps": [
-      [
-        "Saisissez votre URL",
-        "Coller l'URL publique de votre produit."
-      ],
-      [
-        "Examiner le projet",
-        "Vérifiez l'image capturée et copiez-la. Choisissez une mise en page et une taille de toile."
-      ],
-      [
-        "Exportez votre image",
-        "Appliquer le projet et télécharger un PNG, WebP ou JPEG."
-      ]
+  "benefits": [
+    [
+      "Sites web publics",
+      "Partez de toute URL accessible sans connexion."
+    ],
+    [
+      "Vérification avant application",
+      "Relisez les titres et choisissez la mise en page avant de modifier votre canevas."
+    ],
+    [
+      "Import local toujours disponible",
+      "Importez votre propre capture d’écran si le site bloque l’accès automatique."
     ]
-  },
+  ],
   "features": {
-    "eyebrow": "CARACTÉRISTIQUES DE L'ÉTUDE",
-    "title": "Faites de l'image de lancement la vôtre",
+    "eyebrow": "FORMATS DE LANCEMENT",
+    "title": "Une capture, tous vos canaux de diffusion.",
     "items": [
       [
-        "Composition modifiable",
-        "Vous pouvez modifier les en-têtes, les cadres, les couleurs et l'arrière-plan après l'application de l'ébauche."
+        "Product Hunt",
+        "Format 1270×760 px pour votre galerie. Utilisez Éditorial ou Grille Duo pour présenter l’interface."
       ],
       [
-        "Mises en page pour le partage",
-        "Choisissez les dimensions pour Open Graph, Product Hunt, X ou LinkedIn."
+        "X et LinkedIn",
+        "1600×900 px pour X ou 1200×627 px pour LinkedIn. Vérifiez la lisibilité du titre à la taille finale."
       ],
       [
-        "Un recul lorsque la capture échoue",
-        "Importer une capture d’écran locale ou utiliser le texte vérifié du site Web lorsque disponible."
+        "Open Graph",
+        "Format 1200×630 px pour vos aperçus de liens sur le web et les réseaux."
       ]
     ]
   },
-  "form": {
-    "eyebrow": "PARTEZ DE L’URL DE VOTRE PRODUIT",
-    "placeholder": "Saisissez une URL (ex. monproduit.fr)",
-    "label": "URL publique du site",
-    "submit": "Créer avec l’IA",
-    "alternative": "Ou",
-    "upload": "importez une capture dans le Studio"
+  "workflow": {
+    "title": "Comment transformer une URL en image de lancement",
+    "intro": "Indiquez une page publique : le Studio lance la capture automatiquement.",
+    "steps": [
+      [
+        "Collez l’URL publique de votre produit.",
+        "Utilisez une page accessible sans identifiant, comme la page d’accueil de votre SaaS ou produit."
+      ],
+      [
+        "Vérifiez le brouillon capturé.",
+        "Contrôlez la capture d’écran, le titre et la description extraits de la page. Vous pouvez modifier les textes avant d’appliquer la composition."
+      ],
+      [
+        "Choisissez une disposition et exportez.",
+        "Comparez Éditorial, Centré, Scène sombre, Divisé ou Grille Duo, appliquez le modèle au canevas puis téléchargez en PNG, WebP ou JPEG."
+      ]
+    ]
+  },
+  "faq": [
+    [
+      "Comment fonctionne la conversion d’une URL en visuel ?",
+      "Collez n’importe quelle URL publique : DevSnapKit l’ouvre dans un navigateur cloud, capture la section principale, extrait les titres vérifiables de la page et prépare un brouillon modifiable dans le Studio."
+    ],
+    [
+      "L’outil est-il gratuit pour commencer ?",
+      "Oui. Vous bénéficiez de 3 captures IA gratuites sans créer de compte ni saisir de carte bancaire. DevSnapKit Pro est un paiement unique de $9.9 USD donnant droit à 20 captures par jour, aux modèles premium, à l’export 4K et à l’export ZIP par lots."
+    ],
+    [
+      "Puis-je modifier le titre et changer de mise en page après la capture ?",
+      "Oui. Chaque brouillon s’ouvre dans le Studio complet où vous pouvez retoucher les titres, basculer entre cinq dispositions, remplacer la capture, ajouter votre logo ou un code QR et exporter en PNG, WebP ou JPEG."
+    ],
+    [
+      "Que faire si mon application est protégée par une page de connexion ?",
+      "Les pages privées ou authentifiées ne sont jamais explorées. Importez simplement une capture locale dans le Studio : tout le recadrage, l’arrière-plan et l’export restent 100 % locaux dans votre navigateur."
+    ]
+  ],
+  "closing": {
+    "title": "Transformez l’URL de votre produit en visuel prêt pour le lancement.",
+    "description": "",
+    "cta": "Ouvrir le Studio"
   }
 }

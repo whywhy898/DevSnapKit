@@ -1,247 +1,247 @@
 {
   "meta": {
-    "title": "Text zu einem Screenshot hinzufügen | DevSnapKit",
-    "description": "Füge deinem Screenshot einen Titel oder eine Beschriftung hinzu. Passe Schrift, Größe und Position an und exportiere das Bild.",
+    "title": "Text zu Screenshots hinzufügen — Kostenlos online | DevSnapKit",
+    "description": "Schreibe direkt auf deinen Screenshot: Bild laden, editierbare Überschrift oder Beschriftung ergänzen und als PNG, WebP oder JPEG herunterladen. Kostenlos starten; deine Datei bleibt im Browser.",
     "image": "/seo/examples/text-result.png",
     "imageWidth": 2400,
     "imageHeight": 1376,
-    "imageAlt": "Ein heller Ausblick: eine Schlagzeile über einem einfachen Wetter-Screenshot in DevSnapKit hinzugefügt"
+    "imageAlt": "Schlichte Wetter-Oberfläche mit hinzugefügter Überschrift in DevSnapKit"
   },
   "navigation": {
-    "features": "Merkmale",
-    "workflow": "Wie es funktioniert",
-    "faq": "Häufig gestellte Fragen"
+    "features": "Funktionen",
+    "workflow": "So funktioniert’s",
+    "faq": "Häufige Fragen"
   },
   "hero": {
-    "eyebrow": "- Einen Schrei, deine Worte.",
-    "title": "Füge Text zu einem",
-    "description": "Schreibe einen Titel, eine Beschriftung oder eine kurze Erklärung. Passe Schrift, Größe und Position direkt auf der Leinwand an.",
-    "cta": "Text zum Screenshot hinzufügen",
+    "eyebrow": "EIN SCREENSHOT. DEINE WORTE.",
+    "title": "Schreibe direkt auf",
+    "accent": "deinen Screenshot",
+    "description": "Lade einen Screenshot hoch, ergänze eine klare Überschrift und lade das fertige Bild herunter. Das Beispielbild im Studio ersetzt du einfach durch dein eigenes.",
+    "cta": "Screenshot laden & Text hinzufügen",
     "facts": "",
-    "accent": "Screenshot hinzu",
-    "small": "Frei zu starten. Ihr Bild bleibt in Ihrem Browser."
-  },
-  "benefits": [
-    [
-      "Eine Schlagzeile, klar deine",
-      "Geben Sie neuen Wörtern einen eigenen Raum."
-    ],
-    [
-      "Editierbar während der Arbeit",
-      "Ändern Sie den Typ, die Größe und die Platzierung."
-    ],
-    [
-      "Bereit zum Teilen",
-      "Laden Sie ein PNG, WebP oder JPEG herunter."
-    ]
-  ],
-  "faq": [
-    [
-      "Kann ich Text nach dem Hinzufügen bearbeiten?",
-      "Ja. Klicken Sie auf den Text auf der Leinwand oder wählen Sie den Eintrag in Elements → Text und wählen Sie Bearbeiten auf der Leinwand. Er bleibt in Ihrer offenen Studiositzung editierbar, auch nach dem Herunterladen eines Bildes."
-    ],
-    [
-      "Wird der Text Teil des Bildes?",
-      "In der exportierten PNG, WebP oder JPEG, ja. Der Download enthält die fertige visuelle, ohne editierbare Textlagen."
-    ],
-    [
-      "Kann ich Wörter bereits in einem Screenshot ändern?",
-      "Nein. DevSnapKit fügt neue Textfelder hinzu. Es erkennt, löscht oder ersetzt keine in den Screenshot gebackenen Wörter. Ändern Sie die Quell-App und nehmen Sie einen neuen Screenshot, um diese Wörter zu korrigieren."
-    ],
-    [
-      "Kann ich ein Textfeld drehen?",
-      "Nein. Sie können ein Textfeld verschieben, seine Breite ändern und es umgestalten. Textrotation wird nicht unterstützt."
-    ],
-    [
-      "Was, wenn mein Text außerhalb der Leinwand läuft?",
-      "Export fordert Sie auf, das Überlauf-Box zu beheben. Bewegen Sie es nach innen, verkürzen Sie die Wörter, reduzieren ihre Größe, oder passen Sie die Box-Breite vor dem Download."
-    ],
-    [
-      "Ist das Hinzufügen von Text zu Bildern kostenlos?",
-      "Ja. Text, Logo-Uploads und QR-Codes sind in Free enthalten. Pro fügt Premium-Vorlagen, hochauflösende Export-Presets, Batch-Export für mehrere Canvas-Größen und Premium-Gradienten-Hintergründe hinzu. Letzte Pixel-Abmessungen werden vor dem Export angezeigt."
-    ]
-  ],
-  "closing": {
-    "title": "Gib ihm etwas zu sagen.",
-    "description": "",
-    "cta": "Text zum Screenshot hinzufügen"
-  },
-  "workflow": {
-    "title": "Wie man auf einen Screenshot schreibt",
-    "intro": "Beginnen Sie mit dem Teil des Bildschirms, den Sie erklären möchten. Halten Sie das Originalbild einfach und geben Sie Ihren neuen Wörtern einen eigenen Raum.",
-    "steps": []
-  },
-  "features": {
-    "eyebrow": "KLEINE DETAILS, RÄUSPERT WORTE",
-    "title": "Lassen Sie den Typ sich wie Ihren fühlen.",
-    "items": [
-      [
-        "Zwei enthaltene Schriften",
-        "Manrope bietet die geraden Schriftschnitte 400, 600, 700 und 800. Gelasio bietet die Schnitte 400, 600 und 700 in gerader und kursiver Form. Eigene Schriften lassen sich nicht importieren."
-      ],
-      [
-        "Ein Ort für jedes Wort.",
-        "Wählen Sie links, in der Mitte oder rechts Ausrichtung. Passen Sie die Kastenbreite an, um Zeilenumbrüche zu steuern, dann verschieben Sie sie an Ort und Stelle."
-      ],
-      [
-        "Finden Sie jedes Textfeld.",
-        "Verwenden Sie den Textpicker, um ein Feld auszuwählen, auch wenn ein anderes Objekt es überlappt."
-      ],
-      [
-        "Raum, um deine Meinung zu ändern.",
-        "Hinzufügen, Verschieben, Restylen und Löschen von Text teilen sich die gleiche Undo-Geschichte wie die Bearbeitungen Ihres Bildes."
-      ]
-    ],
-    "image": {
-      "src": "/seo/examples/text-result.png",
-      "width": 2400,
-      "height": 1376,
-      "alt": "Der komplette Screenshot und die hinzugefügte Schlagzeile werden zusammen exportiert"
-    }
+    "small": "Kostenlos starten. Dein Bild bleibt in deinem Browser."
   },
   "upload": {
-    "label": "Screenshot laden",
+    "label": "Deinen Screenshot laden",
     "title": "Screenshot hier ablegen oder Datei wählen",
-    "hint": "PNG, WebP oder JPEG. Das Bild bleibt in deinem Browser."
+    "hint": "PNG, WebP oder JPEG. Bleibt in deinem Browser. Nach dem Laden einfach Text ergänzen."
   },
   "original": {
     "src": "/seo/examples/text-before-caption.png",
     "width": 2400,
     "height": 1376,
-    "alt": "Vorher: der Wetter-Screenshot auf derselben Studioleinwand, ohne die neue Schlagzeile",
+    "alt": "Vorher: der Wetter-Screenshot auf derselben Studio-Leinwand ohne die neue Überschrift",
     "caption": "Ursprünglicher Screenshot"
   },
   "image": {
     "src": "/seo/examples/text-result.png",
     "width": 2400,
     "height": 1376,
-    "alt": "Danach: die gleichen Wetterkarten mit einer helleren Aussicht über ihnen hinzugefügt"
+    "alt": "Nachher: dieselben Wetterkarten mit der darüber platzierten Überschrift"
   },
+  "benefits": [
+    [
+      "Klare Überschrift über dem Bild",
+      "Gib deinen Worten einen eigenen, ruhigen Bereich."
+    ],
+    [
+      "Jederzeit anpassbar",
+      "Ändere Schriftart, Größe und Position nach Bedarf."
+    ],
+    [
+      "Sofort teilbar",
+      "Als PNG, WebP oder JPEG herunterladen."
+    ]
+  ],
   "comparison": {
-    "title": "Der gleiche Screenshot. Ein bisschen mehr Bedeutung.",
-    "description": "Gleiches Bild, gleiche Leinwand. Schieben, um zu sehen, dass eine hellere Ansicht.... über den Wetterkarten erscheinen.",
+    "title": "Derselbe Screenshot — mit mehr Aussagekraft.",
+    "description": "Gleiches Bild, gleiche Leinwand. Schiebe den Regler, um die ergänzte Überschrift über den Wetterkarten direkt zu vergleichen.",
     "original": "Vor dem Hinzufügen von Text",
-    "styled": "Headline in DevSnapKit hinzugefügt",
+    "styled": "Mit Überschrift in DevSnapKit",
     "label": "Zum Vergleich schieben",
-    "rangeLabel": "Zeigen Sie den Screenshot mit hinzugefügtem Text",
-    "valueText": "50% des Stils Export offenbart",
-    "caption": "Clear Skies ist eine Beispielschnittstelle. Das Ergebnis ist ein echter Studio-Export.",
+    "rangeLabel": "Screenshot mit ergänztem Text einblenden",
+    "valueText": "50 % des gestalteten Exports sichtbar",
+    "caption": "Clear Skies ist eine Beispieloberfläche für diese Anleitung. Das Ergebnis ist ein echter Studio-Export.",
     "links": [
       {
         "src": "/seo/examples/text-source.png",
-        "label": "Original anzeigen"
+        "label": "Original ansehen"
       },
       {
         "src": "/seo/examples/text-result.png",
-        "label": "Export anzeigen"
+        "label": "Export ansehen"
       }
     ]
   },
+  "workflow": {
+    "title": "So schreibst du auf einen Screenshot",
+    "intro": "Starte mit genau dem Bildschirmausschnitt, den du erklären willst. Halte die Vorlage ruhig und gib deinem Text genügend Raum.",
+    "steps": []
+  },
+  "features": {
+    "eyebrow": "KLEINE DETAILS, KLARE WORTE",
+    "title": "Mach die Typografie zu deiner eigenen.",
+    "items": [
+      [
+        "Zwei Schriften inklusive.",
+        "Manrope bietet die Schnitte 400, 600, 700 und 800 in normaler Schrift. Gelasio enthält 400, 600 und 700 in normal und kursiv. Eigene Schriftdateien lassen sich nicht hochladen."
+      ],
+      [
+        "Platz für jeden Satz.",
+        "Wähle linksbündige, zentrierte oder rechtsbündige Ausrichtung, steuere Zeilenumbrüche über die Feldbreite und platziere den Text exakt."
+      ],
+      [
+        "Jedes Textfeld wiederfinden.",
+        "Über die Elementliste wählst du ein Textfeld selbst dann gezielt aus, wenn es von einem anderen Objekt überdeckt wird."
+      ],
+      [
+        "Spielraum zum Ausprobieren.",
+        "Hinzufügen, Verschieben, Umstylen und Löschen von Text teilen sich denselben Verlauf wie deine übrigen Bildbearbeitungen."
+      ]
+    ],
+    "image": {
+      "src": "/seo/examples/text-result.png",
+      "width": 2400,
+      "height": 1376,
+      "alt": "Kompletter Screenshot mit darüber platzierter Überschrift aus DevSnapKit"
+    }
+  },
   "scenarios": {
-    "title": "Was muss Ihr Screenshot dazu sagen?",
-    "intro": "Drei Möglichkeiten, einen eigenen Satz zu verwenden.",
+    "title": "Was soll dein Screenshot aussagen?",
+    "intro": "Drei typische Einsatzbereiche für eine kurze, gezielte Zeile.",
     "items": [
       {
         "eyebrow": "EIN TUTORIAL",
-        "title": "Beginnen Sie den nächsten Schritt.",
-        "description": "Fügen Sie einen kurzen Titel, um den Lesern zu sagen, was sie lernen werden."
+        "title": "Den nächsten Schritt ankündigen.",
+        "description": "Ergänze eine knappe Überschrift, damit Leser sofort sehen, was auf dem Screen erklärt wird."
       },
       {
-        "eyebrow": "EIN PRODUKT-UNTERNEHMEN",
-        "title": "Zeigen Sie, was sich geändert hat.",
-        "description": "Geben Sie dem neuen Feature eine Überschrift, die seinen Nutzen erklärt. Für Link-Vorschau, komponieren Sie ein Open Graph Bild ."
+        "eyebrow": "PRODUKT-UPDATE",
+        "title": "Zeigen, was neu ist.",
+        "description": "Gib dem neuen Feature eine Zeile zum konkreten Nutzen — ideal für Changelogs oder Open-Graph-Karten."
       },
       {
-        "eyebrow": "EINE QUICKE ERKLÄRUNG",
-        "title": "Zeigen Sie, was zählt.",
-        "description": "Legen Sie ein Etikett neben das Detail, das Sie jemanden bemerken wollen."
+        "eyebrow": "KURZE ERKLÄRUNG",
+        "title": "Auf das Wesentliche zeigen.",
+        "description": "Setze eine kurze Beschriftung genau neben den Messwert oder Button, den niemand übersehen soll."
       }
     ]
   },
+  "faq": [
+    [
+      "Kann ich Text nach dem Einfügen weiter bearbeiten?",
+      "Ja. Klicke direkt auf den Text auf der Leinwand oder wähle ihn unter Elemente → Text und klicke Auf Leinwand bearbeiten. Er bleibt während deiner gesamten Session veränderbar — auch nach dem Export."
+    ],
+    [
+      "Wird der Text fest mit dem Bild verbunden?",
+      "In der exportierten PNG-, WebP- oder JPEG-Datei ja — du erhältst ein fertiges Bild ohne offene Textebenen."
+    ],
+    [
+      "Kann ich Text ändern, der bereits im Screenshot steht?",
+      "Nein. DevSnapKit legt neue Textfelder über dein Bild, erkennt oder entfernt aber keine bereits im Screenshot enthaltenen Buchstaben. Passe dafür die Quell-App an und mach einen neuen Screenshot."
+    ],
+    [
+      "Kann ich ein Textfeld drehen?",
+      "Nein. Du kannst Textfelder verschieben, in der Breite anpassen und typografisch gestalten; freie Textrotation wird derzeit nicht unterstützt."
+    ],
+    [
+      "Was passiert, wenn mein Text über die Leinwand hinausragt?",
+      "Vor dem Download weist dich der Export auf das überstehende Textfeld hin, damit du es nach innen verschieben, den Text kürzen oder die Breite anpassen kannst."
+    ],
+    [
+      "Ist es kostenlos, Text auf Bilder zu setzen?",
+      "Ja. Text, eigene Logos und QR-Codes sind kostenlos enthalten. Pro schaltet zusätzlich Premium-Vorlagen, 4K-Export, Stapelexport für mehrere Formate und Premium-Verläufe frei."
+    ]
+  ],
+  "closing": {
+    "title": "Gib deinem Screenshot eine klare Aussage.",
+    "description": "",
+    "cta": "Screenshot laden & Text hinzufügen"
+  },
   "textGuide": {
     "demo": {
-      "title": "Wie man Text zu einem Screenshot hinzufügt",
-      "open": "Video öffnen",
+      "title": "So fügst du Text zu einem Screenshot hinzu",
+      "open": "MP4-Anleitung öffnen",
       "play": "Anleitung abspielen",
       "expand": "Anleitung vergrößern",
       "close": "Vergrößerte Anleitung schließen",
-      "description": "Ein leiser Durchgang von einem aufgenommenen Bild zu einer fertigen Überschrift. Verwenden Sie die obere-linke Taste, um anzuhalten oder wieder abzuspielen, oder die untere-rechte Taste, um zu erweitern."
+      "description": "Stumme Schritt-für-Schritt-Anleitung von der erfassten Aufnahme bis zur fertigen Überschrift. Nutze die Taste oben links zum Starten oder Pausieren und unten rechts zum Vergrößern."
     },
     "steps": [
       {
-        "title": "Beginnen Sie mit einem Screenshot, den Sie bereits haben.",
-        "description": "Beginnen Sie mit einem Screenshot auf Ihrem Gerät. Beschneiden Sie den Bereich, den Sie erklären möchten.",
+        "title": "Starte mit einem vorhandenen Screenshot.",
+        "description": "Zieh deinen Screenshot hier auf die Seite oder öffne das Studio und wähle Deinen Screenshot laden. Beschneide den Ausschnitt auf das Wesentliche — alle Änderungen bleiben in deinem Browser.",
         "image": {
           "src": "/seo/examples/text-source.png",
           "width": 1120,
           "height": 560,
-          "alt": "Der Screenshot der sauberen Quelle: eine Sonne, eine Wolke und Regen auf drei Wetterkarten"
+          "alt": "Aufgeräumter Ausgangs-Screenshot mit Sonne, Wolke und Regen auf drei Wetterkarten"
         },
-        "caption": "Erfassen Sie nur den nützlichen Bereich. Es gibt noch keine Überschrift, so dass die neuen Wörter leicht zu erkennen sein.",
-        "shortcuts": "Wählen Sie dann den Bereich aus, den Sie erfassen möchten."
+        "caption": "Erfasse nur den nötigen Bereich. Ohne störende Überschrift fallen deine neuen Worte sofort ins Auge.",
+        "shortcuts": "Ziehe danach den gewünschten Bereich auf."
       },
       {
-        "title": "Bringen Sie Ihre Aufnahme ins Studio.",
-        "description": "Lassen Sie Ihren Screenshot auf dieser Seite fallen oder importieren Sie ihn in Studio. Das Beispiel auf der Leinwand wird durch Ihr Bild ersetzt.",
+        "title": "Lade deine Aufnahme ins Studio.",
+        "description": "Öffne den Text-Editor und ersetze das Beispielbild über Bild ersetzen. Deine Datei verlässt deinen Browser nicht.",
         "image": {
           "src": "/seo/examples/text-flow-upload.webp",
           "width": 1600,
           "height": 900,
-          "alt": "Der eigentliche Editor nach dem Import des sauberen Wetter-Screenshots, vor dem Hinzufügen von Text"
+          "alt": "Der echte Editor direkt nach dem Laden des sauberen Wetter-Screenshots, noch ohne Text"
         },
-        "caption": "Dein Screenshot ist in der Leinwand, bereit für eine eigene Bildunterschrift."
+        "caption": "Dein Screenshot liegt auf der Leinwand und ist bereit für deine Überschrift."
       },
       {
-        "title": "Fügen Sie einen klaren Gedanken hinzu.",
-        "description": "Wählen Sie Text hinzufügen und geben Sie eine Überschrift ein. Wählen Sie in Elementen Text, um Schriftart, Größe, Breite und Position anzupassen.",
+        "title": "Schreibe einen klaren Gedanken.",
+        "description": "Klicke auf Text und gib deine Überschrift ein. Unter Elemente → Text stellst du Schriftart, Größe (im Beispiel Gelasio mit 42 px), Breite und Position präzise ein.",
         "image": {
           "src": "/seo/examples/text-flow-edit.webp",
           "width": 1600,
           "height": 900,
-          "alt": "Ein hellerer Ausblick im eigentlichen Editor ausgewählt, getrennt von den ursprünglichen Wetterkarten"
+          "alt": "Ausgewählte Überschrift im echten Editor über den ursprünglichen Wetterkarten"
         },
-        "caption": "Die Überschrift ist ein separates editierbares Objekt. Die Wörter innerhalb des Screenshots bleiben unverändert."
+        "caption": "Die Überschrift bleibt ein eigenständiges Textobjekt — am eigentlichen Screenshot ändert sich nichts."
       },
       {
-        "title": "Laden Sie die ganze Idee herunter.",
-        "description": "Öffnen Sie Exportieren, wählen Sie PNG, WebP oder JPEG, überprüfen Sie die Pixelabmessungen und laden Sie Ihr Bild herunter.",
+        "title": "Lade das fertige Bild herunter.",
+        "description": "Öffne Export, wähle PNG, WebP oder JPEG, prüfe die angezeigten Pixelmaße und lade deine Grafik herunter.",
         "image": {
           "src": "/seo/examples/text-result.png",
           "width": 2400,
           "height": 1376,
-          "alt": "Der eigentliche Download: Ein heller Ausblick über dem Wetter-Screenshot, ohne Editier-Steuerelemente"
+          "alt": "Fertiges Exportbild mit der ergänzten Überschrift über dem Wetter-Screenshot ohne Steuerelemente"
         },
-        "caption": "Die Ausgabemaße hängen von Ihrer Leinwand und der ausgewählten Exportskala ab."
+        "caption": "Die Ausgabegröße richtet sich nach deiner Leinwand und der gewählten Export-Skalierung."
       }
     ],
     "note": {
-      "title": "Lassen Sie den Screenshot atmen.",
-      "text": "Halten Sie Ihren Titel kurz und lassen Sie die Steuerungen und Werte im Screenshot sichtbar.",
+      "title": "Lass dem Screenshot Luft zum Atmen.",
+      "text": "Eine kurze Überschrift reicht meist aus, damit Bedienelemente und Zahlen gut erkennbar bleiben. Außerdem kannst du",
       "links": [
         {
           "page": "screenshot-beautifier",
-          "label": "Einen Screenshot stylen"
+          "label": "den Screenshot mit Rahmen und Hintergrund gestalten"
         },
         {
           "page": "og-image-generator",
-          "label": "Erstellen eines geöffneten Graphenbildes"
+          "label": "direkt ein Open-Graph-Bild erstellen"
         }
       ]
     },
     "action": {
-      "text": "Jetzt versuchen Sie es mit Ihrem Screenshot.",
-      "label": "Einen Screenshot hochladen, um Text hinzuzufügen"
+      "text": "Probiere es jetzt mit deinem eigenen Screenshot.",
+      "label": "Screenshot laden & Text hinzufügen"
     },
     "related": {
-      "title": "Posting an LinkedIn oder X?",
+      "title": "Du postest auf LinkedIn oder X?",
       "links": [
         {
           "path": "/linkedin-post-image-size/",
-          "label": "LinkedIn Post Bildgröße"
+          "label": "LinkedIn-Bildgrößen (auf Englisch)"
         },
         {
           "path": "/twitter-x-post-image-size/",
-          "label": "X-Bildgröße"
+          "label": "X- / Twitter-Bildgrößen (auf Englisch)"
         }
       ]
     }

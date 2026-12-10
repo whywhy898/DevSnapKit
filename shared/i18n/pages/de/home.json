@@ -1,153 +1,148 @@
 {
   "meta": {
     "title": "Launch-Bilder und Mockups gestalten | DevSnapKit",
-    "description": "Erstelle ein Launch-Bild aus einer öffentlichen URL oder gestalte deine eigenen Screenshots mit Rahmen, Hintergründen und Text.",
+    "description": "Verwandle eine öffentliche Produkt-URL mit KI in ein Launch-Bild oder gestalte deine eigenen Screenshots mit Geräterahmen, Hintergründen und Text direkt im Browser.",
     "image": "/og-image.png",
     "imageWidth": 1200,
     "imageHeight": 630,
-    "imageAlt": "DevSnapKit verwandelt URLs und Screenshots in polierte Produkt-Mockups"
+    "imageAlt": "DevSnapKit verwandelt Website-URLs und Screenshots in professionelle Launch-Bilder"
   },
   "navigation": {
-    "features": "Merkmale",
-    "workflow": "Wie es funktioniert",
-    "faq": "Häufig gestellte Fragen"
+    "features": "Funktionen",
+    "workflow": "So funktioniert’s",
+    "faq": "Häufige Fragen"
   },
   "hero": {
-    "eyebrow": "KI LAUFENDE VISUELLE UND MOCKUP STUDIO",
+    "eyebrow": "LAUNCH-BILDER & MOCKUPS MIT KI",
     "title": "Gestalte Launch-Bilder",
-    "description": "Erfasse die öffentliche Website deines Produkts per KI oder gestalte eigene Screenshots direkt im Browser.",
+    "accent": "aus URLs und Screenshots",
+    "description": "Füge die öffentliche URL deines Produkts ein, um die Seite per KI zu erfassen, oder lade eigene Screenshots hoch und kombiniere Rahmen, Hintergründe und Überschriften direkt im Browser.",
     "cta": "Studio öffnen",
-    "facts": "Frei zu starten · Kein Konto erforderlich · Pro ist eine einmalige $9.9 Zahlung Frühbucher",
-    "accent": "aus URLs und Screenshots"
+    "facts": "Kostenlos starten · Kein Konto nötig · Pro einmalig $9.9 USD."
+  },
+  "form": {
+    "eyebrow": "MIT DEINER PRODUKT-URL STARTEN",
+    "placeholder": "URL einfügen (z. B. deinprodukt.de)",
+    "label": "Öffentliche Website-URL",
+    "submit": "Mit KI aus URL erstellen",
+    "alternative": "Oder",
+    "upload": "lade einen Screenshot im Studio"
+  },
+  "video": {
+    "label": "Demo: Website erfassen, Layout wählen und im Studio exportieren",
+    "pause": "Pause",
+    "pauseLabel": "Demo-Video pausieren"
   },
   "benefits": [
     [
-      "Eine URL einfügen oder lokal bearbeiten",
-      "Auto-Capture jede öffentliche Website mit KI, oder Stil lokalen Screenshots mit Null Uploads."
+      "URL einfügen oder lokal bearbeiten",
+      "Erfasse jede öffentliche Website per KI oder gestalte lokale Screenshots ohne Server-Upload."
     ],
     [
-      "Logo & QR enthalten in Free",
-      "Brand jedes Sichtfeld, ohne zu bezahlen."
+      "Logo & QR kostenlos inklusive",
+      "Versehe jedes Bild ohne Aufpreis mit deinem Branding."
     ],
     [
       "Bereit für jede Plattform",
-      "PNG, WebP und JPEG in sozialen und OG Größen."
+      "Exportiere PNG, WebP oder JPEG für Open Graph, Product Hunt, X und LinkedIn."
     ]
   ],
-  "faq": [
-    [
-      "Ist DevSnapKit kostenlos?",
-      "Ja. Das Studio, Geräterahmen, Duo-Layouts, 3D-Winkel, Text, Logo-Uploads, QR-Codes, PNG/WebP/JPEG-Exporte und 3 kostenlose KI Launch von URL-Captures sind kostenlos enthalten, ohne dass ein Login erforderlich ist. DevSnapKit Pro ist eine einmalige Zahlung von $9.9 USD für lebenslangen Zugriff auf 20 tägliche KI Launch von URL-Captures, Premium-Templates, die 4K-Exportvoreinstellung, Batch-Export und Premium-Gradienten-Hintergründe. Es gibt kein Abonnement."
-    ],
-    [
-      "Werden meine Screenshots auf einen Server hochgeladen?",
-      "Nein für lokale Screenshots – Bearbeitung und Bildwiedergabe erfolgen zu 100% lokal in Ihrem Browser, so dass Ihre Dateien nie Ihr Gerät verlassen. Wenn Sie den optionalen KI-Start aus URL-Flow wählen, besucht DevSnapKit nur die öffentliche URL, die Sie übermitteln, um den Screenshot und die sichtbare Seitenkopie zu erfassen."
-    ],
-    [
-      "Benötige ich ein Konto oder Design-Fähigkeiten?",
-      "Nein. Öffne das Studio und beginne mit der Bearbeitung; es gibt nichts, wofür du dich anmelden kannst. Eingebaute Demo-Screenshots lassen dich jede Kontrolle ausprobieren, bevor du dein eigenes Bild mitbringst."
-    ],
-    [
-      "Welche Größen kann ich exportieren?",
-      "Sie können die Leinwand zwischen Formaten wie Open Graph (1200×630), X/Twitter, LinkedIn, 16:9 und YouTube, Quadrat und Instagram Post und Story wechseln. Exporte sind als PNG, WebP oder JPEG verfügbar."
-    ],
-    [
-      "Kann DevSnapKit Screenshots von einer Website-URL aufnehmen?",
-      "Ja. Fügen Sie eine öffentliche Website URL in AI Launch von URL und DevSnapKit automatisch erfasst den Helden Screenshot, extrahiert verifizierte Seitenkopie, und entwirft einen Start-Visual für Sie – mit 3 kostenlosen Captures enthalten (keine Anmeldung erforderlich) und 20 Captures pro Tag mit Pro. Private oder Login-gated Seiten werden nie verschrottet; für diese, einfach einen lokalen Screenshot direkt in Ihrem Browser hochladen."
-    ]
-  ],
-  "closing": {
-    "title": "Ihr nächstes Startbild ist ein paar Klicks entfernt.",
-    "description": "",
-    "cta": "Studio öffnen"
-  },
-  "workflow": {
-    "title": "Von URL oder Screenshot bis zum Starten von Visual in drei Schritten.",
-    "intro": "Keine Designdatei, keine leere Leinwand, keine Lernkurve.",
-    "steps": [
-      [
-        "Fügen Sie eine URL ein oder fügen Sie einen Screenshot hinzu.",
-        "Geben Sie eine öffentliche Website URL ein, um einen Helden zu ergattern und mit KI zu kopieren, Ihren eigenen Screenshot zu importieren oder eine integrierte Demo auszuprobieren."
-      ],
-      [
-        "Style es.",
-        "Wählen Sie einen Geräterahmen, Hintergrund, 3D-Winkel oder Duo-Layout aus und fügen Sie dann eine Überschrift, Ihr Logo oder einen QR-Code hinzu."
-      ],
-      [
-        "Exportieren und teilen.",
-        "Wählen Sie eine Leinwandgröße wie Open Graph, X, LinkedIn, Instagram oder YouTube und laden Sie Ihr Bild herunter."
-      ]
-    ]
-  },
   "features": {
-    "eyebrow": "WAS DU MUSST",
-    "title": "Alles, was ein Start visuell braucht.",
+    "eyebrow": "STUDIO-FUNKTIONEN",
+    "title": "Alles, was ein Launch-Bild braucht.",
     "items": [
       [
         "Realistische Geräterahmen.",
-        "Legen Sie Ihren Screenshot in einem MacBook Pro, Studio Display, iPhone 17 Pro, Safari Browser Fenster oder Ton-Stil-Handy, oder halten Sie es grenzenlos mit abgerundeten Ecken und einem weichen Schatten."
+        "Setze deinen Screenshot in ein MacBook Pro, Studio Display, iPhone 17 Pro, ein Safari-Fenster oder ein Clay-Smartphone — oder bleibe rahmenlos mit abgerundeten Ecken und weichem Schatten."
       ],
       [
         "Duo-Layouts für zwei Screenshots.",
-        "Zeigen Sie Web und Mobile zusammen, oder ein Vorher und Nachher, mit Side by Side, Overlap Stack, Hero Split und Stacked Vertical Kompositionen."
+        "Zeige Web und Mobile gemeinsam oder einen Vorher-Nachher-Vergleich mit den Kompositionen Nebeneinander, Überlappender Stapel, Geteilter Hero und Vertikal gestapelt."
       ],
       [
         "3D-Winkel mit einem Klick.",
-        "Drehen Sie einen Flachbildschirm in ein Studio-Produkt mit eingebauten 3D-Perspektiven-Presets, dann Feinabstimmung Polsterung, Hintergrund und Schatten."
+        "Kippe einen flachen Screen per 3D-Perspektive in eine Studio-Produktansicht und feintune danach Abstand, Hintergrund und Schatten."
       ],
       [
-        "Lokale Bearbeitung, Null-Screenshot-Uploads.",
-        "Manuelles Screenshot-Styling und endgültige Bild-Exporte laufen lokal in Ihrem Browser. Optional KI Starten von URL holt nur die öffentliche Webseite, die Sie übermitteln."
+        "Lokale Bearbeitung ohne Upload.",
+        "Manuelles Screenshot-Styling und fertige Bildexporte laufen lokal in deinem Browser. Nur die optionale KI-URL-Erfassung ruft die eingegebene öffentliche Seite ab."
       ],
       [
-        "Scharfe Exporte, bis zu 4K.",
-        "Laden Sie PNG, WebP oder JPEG kostenlos bei 1x oder 2x herunter. Pro fügt die 4K-Voreinstellung (3840 Pixel am langen Rand) und Batch-Export von mehreren Canvas-Größen auf einmal hinzu."
+        "Scharfe Exporte bis 4K.",
+        "Exportiere kostenlos PNG, WebP oder JPEG in 1x oder 2x. Pro ergänzt die 4K-Vorgabe (3840 px) sowie Stapelexport für mehrere Leinwandgrößen auf einmal."
       ],
       [
-        "Kostenloses Logo, QR-Code und Text.",
-        "Laden Sie Ihr Logo hoch, fügen Sie einen statischen QR-Code hinzu, der auf Ihre Website verweist, und schreiben Sie Schlagzeilen direkt auf der Leinwand."
+        "Logo, QR-Code und Text inklusive.",
+        "Lade dein Logo hoch, erstelle einen QR-Code zu deiner Website und schreibe Überschriften direkt auf die Leinwand — alles gratis enthalten."
       ]
     ],
     "image": {
       "src": "/welcome/feature-mockup.webp",
       "width": 1562,
       "height": 1108,
-      "alt": "Ein Screenshot in einem realistischen Laptop-Geräterahmen in DevSnapKit platziert"
+      "alt": "Screenshot in einem realistischen Laptop-Rahmen in DevSnapKit gestaltet"
     }
   },
-  "video": {
-    "label": "Sehen Sie, wie Sie eine Website erfassen, wählen Sie ein Layout und exportieren Sie in Studio",
-    "pause": "Pause",
-    "pauseLabel": "Halten Sie die Demo-Video"
+  "workflow": {
+    "title": "Von der URL oder dem Screenshot zum Launch-Bild in drei Schritten.",
+    "intro": "Keine Designdatei, keine leere Zeichenfläche, keine Einarbeitung.",
+    "steps": [
+      [
+        "URL einfügen oder Screenshot laden.",
+        "Gib eine öffentliche Website-URL ein, um automatisch den Hero-Bereich und Seitentexte per KI zu übernehmen, lade deinen eigenen Screenshot oder teste eine Demo."
+      ],
+      [
+        "Individuell gestalten.",
+        "Wähle einen Geräterahmen, Hintergrund, 3D-Winkel oder ein Duo-Layout und ergänze Überschrift, Logo oder QR-Code."
+      ],
+      [
+        "Exportieren und teilen.",
+        "Wähle ein passendes Format für Open Graph, Product Hunt, X, LinkedIn, Instagram oder YouTube und lade dein Bild herunter."
+      ]
+    ]
+  },
+  "faq": [
+    [
+      "Ist DevSnapKit kostenlos?",
+      "Ja. Studio, Geräterahmen, Duo-Layouts, 3D-Winkel, Text, eigene Logos, QR-Codes, PNG/WebP/JPEG-Exporte und 3 kostenlose KI-URL-Erfassungen sind ohne Konto inklusive. DevSnapKit Pro kostet einmalig $9.9 USD und schaltet lebenslang 20 tägliche KI-Erfassungen, Premium-Vorlagen, 4K-Export, Stapelexport und Premium-Verläufe frei."
+    ],
+    [
+      "Werden meine Screenshots auf einen Server hochgeladen?",
+      "Nein bei lokalen Screenshots — Bearbeitung und Rendering laufen zu 100 % in deinem Browser. Nur wenn du aktiv die optionale KI-URL-Erfassung startest, besucht DevSnapKit die eingegebene öffentliche URL."
+    ],
+    [
+      "Brauche ich ein Konto oder Design-Erfahrung?",
+      "Nein. Öffne einfach das Studio und leg direkt los — ganz ohne Registrierung. Integrierte Demo-Screenshots zeigen dir alle Funktionen, bevor du eigene Bilder lädst."
+    ],
+    [
+      "Welche Bildformate kann ich exportieren?",
+      "Du kannst zwischen Formaten wie Open Graph (1200×630), Product Hunt (1270×760), X/Twitter, LinkedIn, 16:9, YouTube, Quadrat und Instagram Story wechseln und als PNG, WebP oder JPEG exportieren."
+    ],
+    [
+      "Kann DevSnapKit Screenshots direkt von einer URL aufnehmen?",
+      "Ja. Füge eine öffentliche Website-URL ein: DevSnapKit erfasst den oberen Seitenbereich, übernimmt verifizierte Überschriften und baut dir sofort einen editierbaren Entwurf — mit 3 kostenlosen Erfassungen ohne Login und 20 pro Tag in Pro."
+    ]
+  ],
+  "closing": {
+    "title": "Dein nächstes Launch-Bild ist nur ein paar Klicks entfernt.",
+    "description": "",
+    "cta": "Studio öffnen"
   },
   "application": {
-    "description": "Erstellen Sie Startbilder von öffentlichen Websites oder Stil Screenshots mit Frames, Text, Logos und QR-Codes.",
-    "free": "DevSnapKit kostenlos",
-    "pro": "DevSnapKit Pro (Lebenszeitzugriff)",
-    "proDescription": "Zahlen Sie $9.9 USD einmal für das Leben Pro-Zugang, ohne Abonnement."
+    "description": "Studio zum Erstellen von Launch-Bildern aus öffentlichen Websites sowie zum Gestalten eigener Screenshots mit Rahmen, Text, Logos und QR-Codes.",
+    "free": "DevSnapKit Gratis",
+    "pro": "DevSnapKit Pro (Lebenszeitlizenz)",
+    "proDescription": "Einmalig 9,90 USD für lebenslangen Pro-Zugang ohne Abonnement."
   },
   "site": {
-    "home": "DevSnapKit nach Hause",
+    "home": "DevSnapKit Startseite",
     "skip": "Zum Inhalt springen",
     "nav": "Hauptnavigation",
     "language": "Sprache",
-    "theme": "Thema",
-    "themeAria": "Farb-Thema wechseln",
-    "tools": "Bildschirmfoto-Werkzeuge",
-    "guides": "Führungen auf Englisch",
-    "pages": {
-      "home": "Startseite",
-      "og-image-generator": "OG-Bildgenerator",
-      "url-to-launch-image": "Launch-Bild aus URL",
-      "screenshot-beautifier": "Screenshots gestalten",
-      "product-hunt-image-maker": "Bilder für Product Hunt",
-      "add-text-to-image": "Text zu einem Bild hinzufügen"
-    },
-    "footerText": "Style Screenshots direkt in Ihrem Browser.",
-    "footerStudio": "Studio öffnen",
-    "terms": "Nutzungsbedingungen (Englisch)",
-    "privacy": "Datenschutz (Englisch)",
-    "contact": "Ansprechpartner",
+    "theme": "Design",
+    "themeAria": "Farbdesign wechseln",
+    "tools": "Tools auf Deutsch",
+    "guides": "Guides auf Englisch",
     "englishGuides": [
       {
         "path": "/website-to-promo-image/",
@@ -165,14 +160,19 @@
         "path": "/app-store-screenshot-generator/",
         "label": "App Store screenshot generator"
       }
-    ]
-  },
-  "form": {
-    "eyebrow": "MIT DEINER PRODUKT-URL STARTEN",
-    "placeholder": "URL eingeben (z. B. meinprodukt.de)",
-    "label": "Öffentliche Website-URL",
-    "submit": "Mit KI erstellen",
-    "alternative": "Oder",
-    "upload": "lade einen Screenshot im Studio"
+    ],
+    "pages": {
+      "home": "Startseite",
+      "og-image-generator": "OG-Bildgenerator",
+      "url-to-launch-image": "Launch-Bild aus URL",
+      "screenshot-beautifier": "Screenshot-Gestalter",
+      "product-hunt-image-maker": "Bilder für Product Hunt",
+      "add-text-to-image": "Text zu Bild hinzufügen"
+    },
+    "footerText": "Screenshots und Mockups direkt im Browser.",
+    "footerStudio": "Studio öffnen",
+    "terms": "Nutzungsbedingungen (auf Englisch)",
+    "privacy": "Datenschutz (auf Englisch)",
+    "contact": "Kontakt"
   }
 }

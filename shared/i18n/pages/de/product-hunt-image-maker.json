@@ -1,188 +1,188 @@
 {
   "meta": {
-    "title": "Bilder für Product Hunt erstellen | DevSnapKit",
-    "description": "Gestalte deine Product-Hunt-Galerie. Kombiniere zwei Screenshots und eine Überschrift auf einer Leinwand mit 1270×760 Pixeln.",
+    "title": "Product-Hunt-Launch-Bilder aus Screenshots erstellen | DevSnapKit",
+    "description": "Erstelle Product-Hunt-Launch-Grafiken direkt im Browser: Screenshots laden, Überschrift ergänzen und 1270×760-Galeriebilder exportieren. Kostenlos starten; Pro ergänzt Stapelexport.",
     "image": "/seo/examples/ph-styled.png",
     "imageWidth": 1600,
     "imageHeight": 1200,
-    "imageAlt": "Zwei DevSnapKit-Seitenscreenshots, die mit einer Überschrift in einem tatsächlichen Studio-Export angeordnet sind"
+    "imageAlt": "Zwei Screenshots der DevSnapKit-Seite gemeinsam mit einer Überschrift in einem echten Studio-Export"
   },
   "navigation": {
-    "features": "Merkmale",
-    "workflow": "Wie es funktioniert",
-    "faq": "Häufig gestellte Fragen"
+    "features": "Funktionen",
+    "workflow": "So funktioniert’s",
+    "faq": "Häufige Fragen"
   },
   "hero": {
-    "eyebrow": "WERDENSÄTZE",
-    "title": "Erstelle Bilder",
-    "description": "Zeige zwei Screenshots auf einer Leinwand und erkläre dein Produkt mit einer kurzen Überschrift.",
-    "cta": "Product-Hunt-Vorlage öffnen",
-    "facts": "Standard Canvas: 1270×760. Text, Logo-Uploads und QR-Codes sind kostenlos.",
-    "accent": "für deinen Product-Hunt-Launch"
-  },
-  "benefits": [
-    [
-      "Eine Komposition, viele Größen",
-      "Pro Batch Export macht Größenvarianten; überprüfen Sie jedes Layout."
-    ],
-    [
-      "Schlagzeilen, die Sie tatsächlich bearbeiten können",
-      "Fügen Sie Text hinzu, dann bearbeiten Sie die Wörter direkt auf der Leinwand."
-    ],
-    [
-      "Lokale Bildverarbeitung",
-      "Ihre Screenshots bleiben im Browser."
-    ]
-  ],
-  "faq": [
-    [
-      "Mit welcher Bildgröße startet die Vorlage?",
-      "Das Studio öffnet eine Leinwand mit 1270×760 Pixeln und zwei Screenshot-Plätzen. Das Beispiel auf dieser Seite wurde mit 1600×1200 Pixeln exportiert."
-    ],
-    [
-      "Gibt es eine Vorlage, die wie Product Hunt aussieht?",
-      "Das Studio öffnet ein 1270×760 Galerie-Layout mit zwei Screenshot-Slots und Platzhalter-Text. Ersetzen Sie beide Bilder und bearbeiten Sie die Überschrift. Es ist ein Start-Layout, nicht ein gesperrtes Produkt Hunt Thema."
-    ],
-    [
-      "Kann ich mehrere Bilder aus dem gleichen Layout machen?",
-      "Sie können den Screenshot und Text ändern, um jedes Galeriebild zu komponieren. Pro Batch Export erzeugt verschiedene Größen der gleichen Zusammensetzung; es erzeugt nicht automatisch verschiedene Galeriefolien. Überprüfen Sie die Größenvarianten und passen Sie Layouts nach Bedarf an."
-    ],
-    [
-      "Muss ich die Kopie woanders schreiben?",
-      "Nein. Fügen Sie Text hinzu, um ein Textfeld zu erstellen, dann bearbeiten Sie es direkt auf der Leinwand. Sie können Ihre Schlagzeilen auch woanders vorbereiten und in das Textfeld einfügen."
-    ],
-    [
-      "Kann ich meine Marke über das Set hinweg konsistent halten?",
-      "Verwenden Sie die gleichen Hintergrund- und Rahmenoptionen, während Sie jedes Bild komponieren. Logoplatzierung ist in Free enthalten; Sie wählen die Position, die Skala und die Deckkraft."
-    ],
-    [
-      "Was kostet der Stapelexport?",
-      "Pro kostet einmalig $9.9 USD und gilt lebenslang. Der Stapelexport erzeugt mehrere Größen derselben Komposition. Erstelle jedes Galeriebild einzeln und prüfe das Layout jeder Größenvariante. Einzelexporte sind kostenlos."
-    ]
-  ],
-  "closing": {
-    "title": "Ihre Screenshots können die Einführungsgeschichte erzählen.",
-    "description": "",
-    "cta": "Product-Hunt-Vorlage öffnen"
-  },
-  "workflow": {
-    "title": "Baue jedes Bild um eine Idee herum.",
-    "intro": "Ein klarer Screenshot und eine kurze Schlagzeile geben Ihrer Startgalerie einen nützlichen Ausgangspunkt.",
-    "steps": [
-      [
-        "Nehmen Sie Ihr Produkt ein.",
-        "Nehmen Sie Screenshots der Flüsse, die Sie zeigen möchten, und importieren Sie sie. Platzieren Sie zwei Aufnahmen zusammen, wenn der Vergleich hilft, das Produkt zu erklären."
-      ],
-      [
-        "Schreibe eine klare Überschrift pro Bild.",
-        "Verwenden Sie Text hinzufügen, um eine Überschrift zu erstellen. Bearbeiten Sie vorhandenen Text direkt auf der Leinwand, und komponieren Sie jede Galerie Folie mit ihren eigenen Screenshots und Nachricht."
-      ],
-      [
-        "Exportieren Sie die benötigten Größen.",
-        "Für Galerie Dias, setzen Sie die Leinwand auf 1270×760 (Details in der Galerie Größenführer ). Pro Batch-Export macht verschiedene Größen der gleichen Zusammensetzung; überprüfen Sie jedes Ergebnis und passen Sie das Layout, wenn erforderlich."
-      ]
-    ]
-  },
-  "features": {
-    "eyebrow": "EINE GALERIE MIT EINEM PUNKT",
-    "title": "Zeigen Sie, wie das Produkt funktioniert.",
-    "items": [
-      [
-        "Zwei Screenshots auf einer Leinwand.",
-        "Platzieren Sie zwei Captures Seite an Seite, wenn ein einzelner Bildschirm die Geschichte nicht erzählt. Wählen Sie die Bilder und ihre Anordnung selbst."
-      ],
-      [
-        "Geräterahmen, die der Geschichte entsprechen.",
-        "Wählen Sie Browser, Desktop oder Telefon Frames — oder bleiben Sie grenzenlos, wenn die Schnittstelle für sich sprechen soll. Für einzelne Visuals, Stil ein Screenshot mit Frames und Hintergründen ."
-      ],
-      [
-        "Ein Markenzeichen in der Ecke.",
-        "Der freie Logo-Slot fügt Position, Skala und Deckkraft-Steuerelemente hinzu. Verwende deine gewählte Hintergrund- und Logo-Position wieder, während du das nächste Bild komponierst."
-      ],
-      [
-        "Batch-Export, mit Pro.",
-        "Generieren Sie mehrere Canvas-Größen aus einer Komposition. Batch-Export erzeugt nicht verschiedene Galerie-Folien; Größenänderungen können Layout-Anpassungen erfordern."
-      ]
-    ],
-    "image": {
-      "src": "/seo/examples/ph-styled.png",
-      "width": 1600,
-      "height": 1200,
-      "alt": "Die vollständige Startkomposition exportiert von DevSnapKit, mit beiden Screenshot Frames und Text sichtbar"
-    }
+    "eyebrow": "PRODUCT-HUNT-GRAFIKEN",
+    "title": "Erstelle Bilder für Product Hunt",
+    "accent": "aus deinen Screenshots",
+    "description": "Lade zwei Produkt-Screenshots hoch, schreibe eine klare Überschrift und gestalte eine 1270×760-Galeriegrafik direkt im Browser — ganz ohne Designdatei.",
+    "cta": "Screenshots für Product Hunt laden",
+    "facts": "Standardleinwand: 1270×760. Text, eigenes Logo und QR-Codes sind kostenlos."
   },
   "upload": {
     "label": "Screenshots für Product Hunt laden",
-    "title": "Einen oder zwei Screenshots ablegen",
-    "hint": "Die erste Datei kommt in Platz 1 und die zweite in Platz 2. Die Dateien bleiben in deinem Browser.",
+    "title": "Einen oder zwei Screenshots hier ablegen",
+    "hint": "Das erste Bild füllt Platz 1, das zweite Platz 2. Nichts wird auf einen Server gesendet.",
     "multiple": true
   },
   "original": {
     "src": "/seo/examples/ph-original.png",
     "width": 1281,
     "height": 692,
-    "alt": "Vorher: erste unstyled Aufnahme von DevSnapKits Screenshot-Schönheitsseite",
+    "alt": "Vorher: erster unbearbeiteter Screenshot der Screenshot-Gestalter-Seite von DevSnapKit",
     "caption": "Ursprünglicher Screenshot"
   },
   "image": {
     "src": "/seo/examples/ph-styled.png",
     "width": 1600,
     "height": 1200,
-    "alt": "Danach: beide Aufnahmen mit Schlagzeile und Hintergrund im aktuellen DevSnapKit Export angeordnet"
+    "alt": "Nachher: beide Screenshots mit Überschrift und Hintergrund im echten DevSnapKit-Export"
   },
   "secondaryOriginal": {
     "src": "/seo/examples/ph-secondary-original.png",
     "width": 1425,
     "height": 364,
-    "alt": "Vorher: zweite unstyled Aufnahme der gleichen DevSnapKit-Seite"
+    "alt": "Vorher: zweiter unbearbeiteter Screenshot derselben DevSnapKit-Seite"
   },
+  "benefits": [
+    [
+      "Eine Komposition, viele Größen",
+      "Pro-Stapelexport erzeugt Größenvarianten; du prüfst jedes Layout kurz vorab."
+    ],
+    [
+      "Direkt editierbare Überschriften",
+      "Text hinzufügen und direkt auf der Leinwand anpassen."
+    ],
+    [
+      "Lokale Verarbeitung",
+      "Deine Screenshots verlassen deinen Browser nicht."
+    ]
+  ],
   "comparison": {
-    "title": "Zwei Aufnahmen, eine klare Einführung.",
-    "description": "Unsere eigene Screenshot-Schönheitsseite liefert beide Quellaufnahmen für dieses Beispiel. Wir arrangierten sie mit einer Überschrift und exportierten ein Startbild. Schieben Sie, um die Quellbilder und die fertige Komposition zu vergleichen.",
+    "title": "Zwei Aufnahmen. Eine klare Einführung.",
+    "description": "Unsere eigene Screenshot-Gestalter-Seite liefert beide Ausgangsbilder für dieses Beispiel. Wir haben sie mit einer Überschrift kombiniert und als Launch-Bild exportiert. Schiebe den Regler für den Vergleich.",
     "original": "Ursprüngliche Screenshots",
     "styled": "Mit DevSnapKit gestaltet",
     "label": "Zum Vergleich schieben",
-    "rangeLabel": "Enthüllen Sie das stilisierte Startbild",
-    "valueText": "50% des Stils Export offenbart",
-    "caption": "Tatsächlicher Export bei 1600×1200 mit zwei Screenshots unseres Tools.",
+    "rangeLabel": "Gestaltetes Launch-Bild einblenden",
+    "valueText": "50 % des gestalteten Exports sichtbar",
+    "caption": "Echter Export mit 1600×1200 Pixeln aus zwei Screenshots unseres Tools. Diese Beispielgröße gibt nicht zwingend alle aktuellen Vorgaben von Product Hunt wieder.",
     "links": [
       {
         "src": "/seo/examples/ph-original.png",
-        "label": "Original anzeigen"
+        "label": "Original ansehen"
       },
       {
         "src": "/seo/examples/ph-secondary-original.png",
-        "label": "Ansicht zweites Original"
+        "label": "Zweites Original ansehen"
       },
       {
         "src": "/seo/examples/ph-styled.png",
-        "label": "Export anzeigen"
+        "label": "Export ansehen"
       }
     ],
     "source": {
       "href": "https://devsnapkit.com/screenshot-beautifier/",
-      "label": "unsere Screenshot-Schönheitsseite"
+      "label": "unserer Screenshot-Gestalter-Seite"
+    }
+  },
+  "workflow": {
+    "title": "Baue jedes Galeriebild um eine klare Idee.",
+    "intro": "Ein scharfer Screenshot und eine präzise Überschrift geben deiner Launch-Galerie sofort Struktur.",
+    "steps": [
+      [
+        "Produktansichten aufnehmen.",
+        "Mache Screenshots der Abläufe, die du zeigen willst, und lade sie hoch. Kombiniere zwei Ansichten, wenn der Vergleich den Nutzen sofort erklärt."
+      ],
+      [
+        "Pro Bild eine klare Überschrift schreiben.",
+        "Klicke auf Text für eine neue Überschrift, bearbeite den Text direkt auf der Leinwand und gestalte jede Folie mit eigenen Screenshots."
+      ],
+      [
+        "In den passenden Größen exportieren.",
+        "Stelle für Galeriebilder 1270×760 ein. Mit Pro ($9.9 USD einmalig) exportierst du über den Stapelexport gleich mehrere Größen derselben Komposition."
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "EINE GALERIE MIT AUSSAGE",
+    "title": "Zeige verständlich, wie dein Produkt funktioniert.",
+    "items": [
+      [
+        "Zwei Screenshots auf einer Leinwand.",
+        "Stelle zwei Ansichten nebeneinander, wenn ein einzelner Screen nicht ausreicht. Bildauswahl und Anordnung bestimmst du frei."
+      ],
+      [
+        "Passende Geräterahmen.",
+        "Wähle Browser-, Desktop- oder Smartphone-Rahmen — oder bleibe rahmenlos, wenn die Oberfläche für sich sprechen soll."
+      ],
+      [
+        "Dezentes Branding in der Ecke.",
+        "Der kostenlose Logo-Bereich bietet Position, Skalierung und Deckkraft. Behalte Hintergrund und Logo-Position konsistent für die nächste Folie bei."
+      ],
+      [
+        "Stapelexport mit Pro.",
+        "Erzeuge mehrere Leinwandgrößen aus einer Komposition. Je nach Seitenverhältnis solltest du das Layout pro Ausgabe kurz prüfen."
+      ]
+    ],
+    "image": {
+      "src": "/seo/examples/ph-styled.png",
+      "width": 1600,
+      "height": 1200,
+      "alt": "Fertige Launch-Komposition aus DevSnapKit mit zwei gerahmten Screenshots und Überschrift"
     }
   },
   "scenarios": {
-    "title": "Drei Ideen für eine Startgalerie.",
-    "intro": "Mögliche Szenarien, um sich selbst zu komponieren, getrennt von dem realen Beispiel oben.",
+    "title": "Drei Ideen für deine Launch-Galerie.",
+    "intro": "Typische Anwendungsfälle zum Nachbauen — unabhängig vom Beispiel oben.",
     "items": [
       {
         "eyebrow": "SZENARIO 01",
-        "title": "Eine Produkteinführung.",
-        "description": "Führen Sie mit dem Hauptbildschirm und einem Satz erklären, was jemand mit Ihrem Produkt erreichen kann."
+        "title": "Produktvorstellung.",
+        "description": "Starte mit deinem Hauptbildschirm und einem Satz, der den wichtigsten Nutzen sofort auf den Punkt bringt."
       },
       {
         "eyebrow": "SZENARIO 02",
-        "title": "Ein zwei-Bildschirm-Workflow.",
-        "description": "Erstellen Sie gemeinsam einen Input und ein Ergebnis, um zu zeigen, wie sich eine Aufgabe durch das Produkt bewegt."
+        "title": "Workflow in zwei Schritten.",
+        "description": "Zeige Eingabe und fertiges Ergebnis nebeneinander, damit Besucher den Ablauf direkt verstehen."
       },
       {
-        "eyebrow": "SCENARIO 03",
-        "title": "Ein Highlight.",
-        "description": "Geben Sie eine nützliche Funktion sein eigenes Bild und Überschrift. Komponieren Sie die nächste Galerie Folie separat mit einer eigenen Nachricht."
+        "eyebrow": "SZENARIO 03",
+        "title": "Feature im Fokus.",
+        "description": "Widme einer starken Funktion eine eigene Grafik samt Überschrift und erstelle die nächste Galeriefolie separat."
       }
     ]
+  },
+  "faq": [
+    [
+      "Welche Bildgrößen empfiehlt Product Hunt?",
+      "Product Hunt empfiehlt aktuell Galeriebilder im Format 1270×760 (sowie ein 240×240-Thumbnail). Das Studio startet direkt mit 1270×760; die 1600×1200-Grafik auf dieser Seite ist nur ein Exportbeispiel."
+    ],
+    [
+      "Gibt es eine Vorlage speziell für Product Hunt?",
+      "Das Studio öffnet ein 1270×760-Galerie-Layout mit zwei Screenshot-Plätzen und Beispieltext. Ersetze einfach beide Bilder und passe die Überschrift an deinen Launch an."
+    ],
+    [
+      "Kann ich mehrere Bilder aus demselben Layout erstellen?",
+      "Ja. Tausche Screenshots und Text aus, um jede Galeriefolie aufzubauen. Der Pro-Stapelexport erzeugt verschiedene Größen derselben Komposition — nicht automatisch unterschiedliche Folieninhalte."
+    ],
+    [
+      "Muss ich die Texte woanders vorbereiten?",
+      "Nein. Klicke auf Text, erstelle ein Textfeld und schreibe direkt auf der Leinwand — oder füge vorbereitete Überschriften einfach ein."
+    ],
+    [
+      "Bleibt mein Markenlook über die gesamte Galerie hinweg einheitlich?",
+      "Verwende für jede Grafik einfach denselben Hintergrund und Rahmen. Auch dein Logo lässt sich kostenlos mit fester Position, Größe und Deckkraft übernehmen."
+    ],
+    [
+      "Was kostet der Stapelexport?",
+      "Einzelexporte sind kostenlos. Pro kostet einmalig $9.9 USD auf Lebenszeit und schaltet Premium-Vorlagen, hochauflösende Exporte (4K), Stapelexport für mehrere Formate und Premium-Verläufe frei."
+    ]
+  ],
+  "closing": {
+    "title": "Deine Screenshots erzählen die Geschichte deines Launches.",
+    "description": "",
+    "cta": "Screenshots für Product Hunt laden"
   }
 }

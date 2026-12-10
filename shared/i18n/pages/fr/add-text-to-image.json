@@ -1,247 +1,247 @@
 {
   "meta": {
-    "title": "Ajoutez du texte à une capture d’écran | DevSnapKit",
-    "description": "Ajoutez un titre ou une légende modifiable à votre capture. Ajustez la police, la taille et la position, puis exportez l’image.",
+    "title": "Écrire sur une capture d’écran en ligne — Ajouter du texte gratuit | DevSnapKit",
+    "description": "Ajoutez du texte sur une capture d’écran en ligne : importez votre image, ajoutez un titre ou une légende modifiable, téléchargez en PNG, WebP ou JPEG. Gratuit pour commencer ; votre fichier reste dans le navigateur.",
     "image": "/seo/examples/text-result.png",
     "imageWidth": 2400,
     "imageHeight": 1376,
-    "imageAlt": "Une perspective plus brillante: un titre ajouté au-dessus d'une simple capture d’écran météo dans DevSnapKit"
+    "imageAlt": "Une perspective plus claire : un titre ajouté au-dessus d’une simple capture météo dans DevSnapKit"
   },
   "navigation": {
-    "features": "Caractéristiques",
+    "features": "Fonctionnalités",
     "workflow": "Comment ça marche",
-    "faq": "Foire aux questions"
+    "faq": "Questions fréquentes"
   },
   "hero": {
-    "eyebrow": "Vos mots.",
-    "title": "Ajoutez du texte",
-    "description": "Écrivez un titre, une légende ou une courte explication. Réglez la police, la taille et la position sur le visuel.",
-    "cta": "Ajouter du texte à une capture",
+    "eyebrow": "UNE CAPTURE. VOS MOTS.",
+    "title": "Écrivez sur une capture",
+    "accent": "ajoutez du texte gratuitement",
+    "description": "Importez une capture d’écran, ajoutez un titre lisible et téléchargez le résultat. L’image d’exemple du Studio n’est pas votre fichier.",
+    "cta": "Importer une capture pour ajouter du texte",
     "facts": "",
-    "accent": "à une capture d’écran",
-    "small": "Libre de commencer. Votre image reste dans votre navigateur."
+    "small": "Gratuit pour commencer. Votre image reste dans votre navigateur."
+  },
+  "upload": {
+    "label": "Importer votre capture",
+    "title": "Déposez votre capture ici ou cliquez pour l’importer",
+    "hint": "PNG, WebP ou JPEG. Elle reste dans votre navigateur. Ajoutez le titre après le chargement."
+  },
+  "original": {
+    "src": "/seo/examples/text-before-caption.png",
+    "width": 2400,
+    "height": 1376,
+    "alt": "Avant : la capture météo sur le même canevas Studio, sans le nouveau titre",
+    "caption": "Capture originale"
+  },
+  "image": {
+    "src": "/seo/examples/text-result.png",
+    "width": 2400,
+    "height": 1376,
+    "alt": "Après : les mêmes cartes météo avec un titre ajouté juste au-dessus"
   },
   "benefits": [
     [
-      "Un titre, clairement le vôtre.",
-      "Donnez de nouveaux mots un espace à eux."
+      "Un titre bien à vous",
+      "Donnez à vos mots leur propre espace lisible."
     ],
     [
-      "Editable pendant que vous travaillez",
-      "Changer le type, la taille et le placement."
+      "Modifiable en temps réel",
+      "Ajustez la police, la taille et le placement."
     ],
     [
       "Prêt à partager",
-      "Téléchargez un PNG, WebP ou JPEG."
+      "Téléchargez un fichier PNG, WebP ou JPEG."
     ]
   ],
-  "faq": [
-    [
-      "Puis-je modifier le texte après l'avoir ajouté ?",
-      "Oui. Cliquez sur votre texte sur la toile, ou sélectionnez son entrée dans Éléments → Texte et choisissez Modifier sur la toile. Il reste modifiable dans votre session de studio ouverte, y compris après avoir téléchargé une image."
-    ],
-    [
-      "Le texte fait-il partie de l'image ?",
-      "Dans le PNG, WebP ou JPEG exporté, oui. Le téléchargement contient le visuel fini, sans calques de texte modifiables."
-    ],
-    [
-      "Puis-je changer des mots déjà dans une capture d’écran ?",
-      "Non. DevSnapKit ajoute de nouvelles boîtes de texte. Il ne reconnaît pas, n'efface pas ou ne remplace pas les mots cuits dans la capture d’écran. Changez l'application source et prenez une nouvelle capture d’écran pour corriger ces mots."
-    ],
-    [
-      "Puis-je faire pivoter une boîte de texte ?",
-      "Non. Vous pouvez déplacer une boîte de texte, changer sa largeur et la remodeler. La rotation du texte n'est pas prise en charge."
-    ],
-    [
-      "Et si mon texte sort de la toile ?",
-      "Export vous demande de réparer la boîte de débordement. Déplacez-la vers l'intérieur, raccourcissez les mots, réduisez leur taille ou ajustez la largeur de la boîte avant de télécharger."
-    ],
-    [
-      "Est-ce que l'ajout de texte aux images est gratuit?",
-      "Oui. Le texte, les uploads de logo et les codes QR sont inclus dans Free. Pro ajoute des modèles premium, des préréglages d'exportation haute résolution, des exportations par lots pour plusieurs tailles de toile et des fonds de dégradé premium."
+  "comparison": {
+    "title": "La même capture. Un peu plus de sens.",
+    "description": "Même image, même canevas. Faites glisser pour voir le titre ajouté apparaître au-dessus des cartes météo.",
+    "original": "Avant l’ajout du texte",
+    "styled": "Titre ajouté dans DevSnapKit",
+    "label": "Glisser pour comparer",
+    "rangeLabel": "Révéler la capture avec le texte ajouté",
+    "valueText": "50 % de l’export mis en forme affiché",
+    "caption": "Clear Skies est une interface d’illustration créée pour ce guide. Le résultat est un export réel du Studio.",
+    "links": [
+      {
+        "src": "/seo/examples/text-source.png",
+        "label": "Voir l’original"
+      },
+      {
+        "src": "/seo/examples/text-result.png",
+        "label": "Voir l’export"
+      }
     ]
-  ],
-  "closing": {
-    "title": "Donnez-lui quelque chose à dire.",
-    "description": "",
-    "cta": "Ajouter du texte à une capture"
   },
   "workflow": {
     "title": "Comment écrire sur une capture d’écran",
-    "intro": "Commencez par la partie de l'écran que vous voulez expliquer. Gardez l'image originale simple, puis donnez à vos nouveaux mots un espace de leur propre.",
+    "intro": "Partez de la zone d’écran que vous souhaitez expliquer. Gardez l’image d’origine sobre, puis réservez un espace clair à vos mots.",
     "steps": []
   },
   "features": {
-    "eyebrow": "PETITS DÉTAILS, MOTS CLÉARIERS",
-    "title": "Faites que le type se sente comme le vôtre.",
+    "eyebrow": "PETITS DÉTAILS, MOTS PLUS CLAIRS",
+    "title": "Adaptez la typographie à votre style.",
     "items": [
       [
-        "Deux polices incluses",
+        "Deux polices incluses.",
         "Manrope propose les graisses 400, 600, 700 et 800 en style normal. Gelasio propose les graisses 400, 600 et 700 en romain et en italique. L’import de polices personnalisées n’est pas pris en charge."
       ],
       [
-        "Un endroit pour chaque mot.",
-        "Choisissez la gauche, le centre ou l'alignement droit. Ajustez la largeur de la boîte aux ruptures de la ligne de commande, puis déplacez-la en place."
+        "Une place pour chaque mot.",
+        "Choisissez l’alignement à gauche, centré ou à droite. Réglez la largeur de la zone pour maîtriser les retours à la ligne, puis positionnez le bloc."
       ],
       [
-        "Trouvez chaque boîte de texte.",
-        "Utilisez le sélecteur de texte pour sélectionner une boîte, y compris quand un autre objet le chevauche."
+        "Retrouvez chaque zone de texte.",
+        "Utilisez le sélecteur de textes pour sélectionner un bloc même lorsqu’un autre objet le recouvre."
       ],
       [
-        "Une pièce pour changer d'avis.",
-        "Ajouter, déplacer, restyler et supprimer du texte partagent la même histoire de défaire que vos modifications d'image."
+        "Droit à l’erreur à tout moment.",
+        "L’ajout, le déplacement, le style et la suppression de texte partagent le même historique Annuler que vos retouches d’image."
       ]
     ],
     "image": {
       "src": "/seo/examples/text-result.png",
       "width": 2400,
       "height": 1376,
-      "alt": "La capture d’écran complète et le titre ajouté exportés ensemble"
+      "alt": "Capture complète et titre ajouté exportés ensemble depuis DevSnapKit"
     }
   },
-  "upload": {
-    "label": "Importer une capture",
-    "title": "Déposez une capture ou choisissez un fichier",
-    "hint": "PNG, WebP ou JPEG. L’image reste dans votre navigateur."
-  },
-  "original": {
-    "src": "/seo/examples/text-before-caption.png",
-    "width": 2400,
-    "height": 1376,
-    "alt": "Avant: la capture d’écran météo sur la même toile de studio, sans le nouveau titre",
-    "caption": "Capture d'écran originale"
-  },
-  "image": {
-    "src": "/seo/examples/text-result.png",
-    "width": 2400,
-    "height": 1376,
-    "alt": "Après: les mêmes cartes météo avec une perspective plus brillante ajouté au-dessus d'eux"
-  },
-  "comparison": {
-    "title": "La même capture d’écran, un peu plus de sens.",
-    "description": "La même image, même toile. Diapositive pour voir une perspective plus brillante.",
-    "original": "Avant d'ajouter le texte",
-    "styled": "Tête d'affiche ajoutée dans DevSnapKit",
-    "label": "Diapositive à comparer",
-    "rangeLabel": "Révélez la capture d’écran avec le texte ajouté",
-    "valueText": "50% de l'exportation de style révélé",
-    "caption": "Clear Skies est une interface d'exemple. Le résultat est une véritable exportation de Studio.",
-    "links": [
-      {
-        "src": "/seo/examples/text-source.png",
-        "label": "Afficher l'original"
-      },
-      {
-        "src": "/seo/examples/text-result.png",
-        "label": "Afficher l'exportation"
-      }
-    ]
-  },
   "scenarios": {
-    "title": "Que doit dire votre capture d’écran ?",
-    "intro": "Trois façons d'utiliser une phrase de votre propre.",
+    "title": "Que doit dire votre capture ?",
+    "intro": "Trois façons concrètes d’utiliser une phrase bien choisie.",
     "items": [
       {
-        "eyebrow": "UN TUTORIAL",
-        "title": "Présentez l'étape suivante.",
-        "description": "Ajoutez un court titre pour dire aux lecteurs ce qu'ils sont sur le point d'apprendre."
+        "eyebrow": "UN TUTORIEL",
+        "title": "Introduire l’étape suivante.",
+        "description": "Ajoutez un titre court pour indiquer au lecteur ce qu’il s’apprête à découvrir."
       },
       {
-        "eyebrow": "MISE À JOUR DU PRODUIT",
-        "title": "Montrez ce qui a changé.",
-        "description": "Donnez à la nouvelle fonctionnalité un titre qui explique son avantage. Pour les prévisualisations de liens, composez une image Open Graph ."
+        "eyebrow": "NOUVEAUTÉ PRODUIT",
+        "title": "Montrer ce qui a changé.",
+        "description": "Donnez à la nouvelle fonctionnalité un titre qui explique son bénéfice avant de partager l’image ou de créer une carte Open Graph."
       },
       {
-        "eyebrow": "EXPLICATION DU QUICK",
-        "title": "Déterminez ce qui compte.",
-        "description": "Placez une étiquette à côté du détail que vous voulez que quelqu'un remarque."
+        "eyebrow": "EXPLICATION RAPIDE",
+        "title": "Pointer ce qui compte.",
+        "description": "Placez une courte légende juste à côté du détail que vous voulez mettre en évidence."
       }
     ]
+  },
+  "faq": [
+    [
+      "Puis-je modifier le texte après l’avoir ajouté ?",
+      "Oui. Cliquez sur votre texte sur le canevas ou sélectionnez son calque dans Éléments → Texte puis cliquez sur Modifier sur le canevas. Il reste modifiable tout au long de votre session Studio, même après un export."
+    ],
+    [
+      "Le texte est-il fusionné dans l’image finale ?",
+      "Dans le fichier PNG, WebP ou JPEG téléchargé, oui : l’export contient le visuel final aplati, sans calques de texte modifiables."
+    ],
+    [
+      "Puis-je modifier des mots déjà présents dans la capture ?",
+      "Non. DevSnapKit ajoute de nouvelles zones de texte au-dessus de l’image, mais ne détecte ni n’efface les textes intégrés à la capture d’origine. Modifiez votre application source et reprenez une capture si besoin."
+    ],
+    [
+      "Puis-je faire pivoter une zone de texte ?",
+      "Non. Vous pouvez déplacer une zone de texte, modifier sa largeur et changer sa mise en forme typographique, mais la rotation du texte n’est pas prise en charge."
+    ],
+    [
+      "Que faire si mon texte sort du canevas ?",
+      "L’export vous signale la zone qui déborde afin de la corriger : déplacez-la vers l’intérieur, raccourcissez le texte, réduisez la taille ou ajustez la largeur avant de télécharger."
+    ],
+    [
+      "Est-il gratuit d’ajouter du texte sur une image ?",
+      "Oui. Le texte, l’import de logos et les codes QR sont inclus gratuitement. Pro ajoute les modèles premium, l’export haute résolution 4K, l’export par lots multi-formats et les dégradés premium."
+    ]
+  ],
+  "closing": {
+    "title": "Donnez-lui quelque chose de clair à dire.",
+    "description": "",
+    "cta": "Importer une capture pour ajouter du texte"
   },
   "textGuide": {
     "demo": {
       "title": "Comment ajouter du texte à une capture d’écran",
-      "open": "Ouvrir la vidéo",
+      "open": "Ouvrir la vidéo de démonstration MP4",
       "play": "Lire le tutoriel",
       "expand": "Agrandir le tutoriel",
       "close": "Fermer le tutoriel agrandi",
-      "description": "Un passage silencieux d'une image capturée à un titre fini. Utilisez le bouton supérieur gauche pour faire une pause ou une rejoue, ou le bouton inférieur droit pour étendre."
+      "description": "Tutoriel muet allant d’une capture recadrée à un titre finalisé. Utilisez le bouton en haut à gauche pour lire ou mettre en pause, ou celui en bas à droite pour agrandir."
     },
     "steps": [
       {
-        "title": "Commencez par une capture d’écran que vous avez déjà.",
-        "description": "Commencez par une capture d’écran sur votre appareil. Crop vers la zone que vous voulez expliquer.",
+        "title": "Partez d’une capture que vous avez déjà.",
+        "description": "Déposez-la sur cette page ou ouvrez le Studio et cliquez sur Importer votre capture. Recadrez la zone à expliquer ; DevSnapKit traite votre image localement dans votre navigateur.",
         "image": {
           "src": "/seo/examples/text-source.png",
           "width": 1120,
           "height": 560,
-          "alt": "La capture d’écran source propre: un soleil, un nuage, et la pluie sur trois cartes météo"
+          "alt": "Capture source épurée : un soleil, un nuage et de la pluie sur trois cartes météo"
         },
-        "caption": "Il n'y a pas encore de titre, donc les nouveaux mots seront faciles à repérer.",
-        "shortcuts": "Sélectionnez ensuite la zone que vous voulez capturer."
+        "caption": "Capturez uniquement la zone utile. Sans titre préalable, vos nouveaux mots ressortiront nettement.",
+        "shortcuts": "Sélectionnez ensuite la zone à capturer."
       },
       {
-        "title": "Apportez votre capture dans le studio.",
-        "description": "Déposer votre capture d’écran sur cette page ou l'importer dans Studio. L'échantillon sur la toile sera remplacé par votre image.",
+        "title": "Importez votre capture dans le Studio.",
+        "description": "Ouvrez l’éditeur de texte et remplacez l’image d’exemple via Remplacer l’image. Votre fichier reste dans votre navigateur.",
         "image": {
           "src": "/seo/examples/text-flow-upload.webp",
           "width": 1600,
           "height": 900,
-          "alt": "L'éditeur réel après l'importation de la capture d’écran météo propre, avant d'ajouter du texte"
+          "alt": "L’éditeur réel après l’import de la capture météo, avant l’ajout du texte"
         },
-        "caption": "Votre capture d’écran est dans la toile, prête pour sa propre légende."
+        "caption": "Votre capture est placée sur le canevas, prête pour recevoir son titre."
       },
       {
-        "title": "Ajoutez une pensée claire.",
-        "description": "Choisissez Ajouter du texte et tapez un titre. Dans Éléments, sélectionnez Texte pour ajuster sa police, sa taille, sa largeur et sa position.",
+        "title": "Ajoutez une idée claire.",
+        "description": "Cliquez sur Texte puis saisissez votre titre. Dans Éléments → Texte, affinez la police, la taille (42 px dans cet exemple), la largeur de zone et la position.",
         "image": {
           "src": "/seo/examples/text-flow-edit.webp",
           "width": 1600,
           "height": 900,
-          "alt": "Une perspective plus brillante sélectionnée dans l'éditeur réel, séparée des cartes météo originales"
+          "alt": "Titre sélectionné dans l’éditeur réel au-dessus des cartes météo d’origine"
         },
-        "caption": "Le titre est un objet modifiable séparé. Les mots à l'intérieur de la capture d’écran restent inchangés."
+        "caption": "Le titre est un objet indépendant et modifiable ; le texte de la capture reste intact."
       },
       {
-        "title": "Téléchargez toute l'idée.",
-        "description": "Ouvrez Exporter, sélectionnez PNG, WebP ou JPEG, examinez les dimensions des pixels et téléchargez votre image.",
+        "title": "Téléchargez l’ensemble finalisé.",
+        "description": "Ouvrez Export, choisissez PNG, WebP ou JPEG, vérifiez les dimensions en pixels affichées puis cliquez sur Télécharger.",
         "image": {
           "src": "/seo/examples/text-result.png",
           "width": 2400,
           "height": 1376,
-          "alt": "Le téléchargement réel: Une perspective plus brillante au-dessus de la capture d’écran météo, sans contrôle d'édition"
+          "alt": "Image finale exportée avec le titre ajouté au-dessus de la capture météo, sans interface d’édition"
         },
-        "caption": "Les dimensions de sortie dépendent de votre toile et de l'échelle d'exportation sélectionnée."
+        "caption": "Les dimensions finales dépendent de votre canevas et de l’échelle d’export choisie."
       }
     ],
     "note": {
-      "title": "Laissez la capture d’écran respirer.",
-      "text": "Gardez votre titre court et laissez les commandes et les valeurs visibles dans la capture d’écran.",
+      "title": "Laissez la capture respirer.",
+      "text": "Un titre court suffit souvent : gardez les contrôles et chiffres d’origine bien visibles. Vous pouvez aussi",
       "links": [
         {
           "page": "screenshot-beautifier",
-          "label": "Style d'une capture d’écran"
+          "label": "embellir la capture avec un cadre et un fond"
         },
         {
           "page": "og-image-generator",
-          "label": "Créer une image graphique ouverte"
+          "label": "préparer une image Open Graph"
         }
       ]
     },
     "action": {
-      "text": "Essayez avec votre capture d’écran.",
-      "label": "Télécharger une capture d’écran pour ajouter du texte"
+      "text": "Essayez maintenant avec votre propre capture.",
+      "label": "Importer une capture pour ajouter du texte"
     },
     "related": {
-      "title": "Affichage sur LinkedIn ou X?",
+      "title": "Publication prévue sur LinkedIn ou X ?",
       "links": [
         {
           "path": "/linkedin-post-image-size/",
-          "label": "LinkedIn affiche la taille de l'image"
+          "label": "Formats d’image pour LinkedIn (en anglais)"
         },
         {
           "path": "/twitter-x-post-image-size/",
-          "label": "Taille de l'image"
+          "label": "Formats d’image pour X / Twitter (en anglais)"
         }
       ]
     }

@@ -1,188 +1,188 @@
 {
   "meta": {
-    "title": "Créez vos images pour Product Hunt | DevSnapKit",
-    "description": "Présentez votre produit avec deux captures et un titre sur un visuel de 1270×760 pour votre galerie Product Hunt.",
+    "title": "Créer des visuels Product Hunt à partir de captures | DevSnapKit",
+    "description": "Créez vos visuels de lancement Product Hunt dans votre navigateur : importez vos captures, ajoutez un titre et exportez des images de galerie 1270×760. Gratuit pour commencer ; Pro ajoute l’export par lots.",
     "image": "/seo/examples/ph-styled.png",
     "imageWidth": 1600,
     "imageHeight": 1200,
-    "imageAlt": "Deux captures d'écran de la page DevSnapKit arrangées avec un titre dans une véritable exportation de studio"
+    "imageAlt": "Deux captures d’écran de la page DevSnapKit composées avec un titre dans un export réel du Studio"
   },
   "navigation": {
-    "features": "Caractéristiques",
+    "features": "Fonctionnalités",
     "workflow": "Comment ça marche",
-    "faq": "Foire aux questions"
+    "faq": "Questions fréquentes"
   },
   "hero": {
-    "eyebrow": "ACTIFS DU HAUTEUR DU PRODUIT",
-    "title": "Créez vos images",
-    "description": "Réunissez deux captures sur un même visuel et ajoutez un titre qui explique votre produit.",
-    "cta": "Ouvrir le modèle Product Hunt",
-    "facts": "La toile par défaut : 1270×760. Le texte, les codes QR et les codes logo sont gratuits.",
-    "accent": "pour Product Hunt"
-  },
-  "benefits": [
-    [
-      "Une composition, de nombreuses tailles",
-      "L'exportation par lots pro fait des variantes de taille; examine chaque disposition."
-    ],
-    [
-      "En-têtes que vous pouvez réellement modifier",
-      "Ajouter du texte, puis modifier les mots directement sur la toile."
-    ],
-    [
-      "Traitement d'images locales",
-      "Vos captures d'écran restent dans le navigateur."
-    ]
-  ],
-  "faq": [
-    [
-      "Quel est le format de départ des images ?",
-      "Le Studio ouvre un visuel de 1270×760 avec deux emplacements pour des captures. L’exemple de cette page a été exporté en 1600×1200."
-    ],
-    [
-      "Y a-t-il un modèle qui ressemble à une Product Hunt?",
-      "Le studio ouvre une mise en page de galerie 1270×760 avec deux fentes de capture d’écran et du texte de placeholder. Remplacez les deux images et modifiez le titre. C'est une mise en page de départ, pas un thème de chasse au produit verrouillé."
-    ],
-    [
-      "Puis-je faire plusieurs images de la même mise en page ?",
-      "Vous pouvez modifier la capture d’écran et le texte pour composer chaque image de galerie. L'exportation par lots Pro produit différentes tailles de la même composition; il ne génère pas automatiquement différentes diapositives de galerie."
-    ],
-    [
-      "Dois-je écrire la copie ailleurs ?",
-      "Non. Utilisez Ajouter du texte pour créer une boîte de texte, puis modifiez-la directement sur la toile. Vous pouvez également préparer vos titres ailleurs et les coller dans la boîte de texte."
-    ],
-    [
-      "Puis-je maintenir ma marque cohérente sur l'ensemble?",
-      "Réutiliser les mêmes choix d'arrière-plan et de cadre tout en composant chaque image. Le placement du logo est inclus dans Free; vous choisissez la position, l'échelle et l'opacité."
-    ],
-    [
-      "Combien coûte l’export par lots ?",
-      "Pro coûte $9.9 USD en un seul paiement et donne accès à vie. L’export par lots décline une même composition en plusieurs formats. Créez chaque image de galerie séparément et vérifiez la mise en page de chaque variante. Les exports individuels sont gratuits."
-    ]
-  ],
-  "closing": {
-    "title": "Vos captures d'écran peuvent raconter l'histoire du lancement.",
-    "description": "",
-    "cta": "Ouvrir le modèle Product Hunt"
-  },
-  "workflow": {
-    "title": "Construisez chaque image autour d'une seule idée.",
-    "intro": "Une capture d’écran claire et un titre court donnent à votre galerie de lancement un point de départ utile.",
-    "steps": [
-      [
-        "Capturez votre produit.",
-        "Prenez des captures d'écran des flux que vous voulez afficher et importer. Placez deux captures ensemble lorsque la comparaison aide à expliquer le produit."
-      ],
-      [
-        "Écrire un titre clair par image.",
-        "Utilisez Ajouter du texte pour créer un titre. Modifiez le texte existant directement sur la toile, et composez chaque diapositive de galerie avec ses propres captures d'écran et message."
-      ],
-      [
-        "Exportez les tailles dont vous avez besoin.",
-        "Pour les diapositives de galerie, réglez la toile à 1270×760 (détails dans le guide de taille de galerie). L'exportation par lots de pro fait différentes tailles de la même composition; examinez chaque résultat et ajustez la mise en page si nécessaire."
-      ]
-    ]
-  },
-  "features": {
-    "eyebrow": "UNE GALERIE AVEC UN POINT",
-    "title": "Montrez comment le produit fonctionne.",
-    "items": [
-      [
-        "Deux captures d'écran sur une toile.",
-        "Placez deux captures côte à côte quand un seul écran ne raconte pas l'histoire. Choisissez les images et leur arrangement vous-même."
-      ],
-      [
-        "Cadres d'appareils qui correspondent à l'histoire.",
-        "Choisissez des cadres de navigateur, de bureau ou de téléphone — ou restez sans frontières lorsque l'interface doit parler pour elle-même. Pour les visuels individuels, stylez une capture d’écran avec des cadres et des arrière-plans."
-      ],
-      [
-        "Une marque dans le coin.",
-        "La fente de logo gratuit ajoute des commandes de position, d'échelle et d'opacité. Réutilisez votre arrière-plan et la position de logo choisie lorsque vous composez l'image suivante."
-      ],
-      [
-        "Exportation de lots, avec Pro.",
-        "Générer plusieurs tailles de toile à partir d'une composition. L'exportation par lots ne crée pas de diapositives de galerie différentes; les changements de taille peuvent nécessiter des ajustements de mise en page."
-      ]
-    ],
-    "image": {
-      "src": "/seo/examples/ph-styled.png",
-      "width": 1600,
-      "height": 1200,
-      "alt": "La composition complète de lancement exportée de DevSnapKit, avec des images screenshot et du texte visible"
-    }
+    "eyebrow": "VISUELS PRODUCT HUNT",
+    "title": "Créez vos images pour Product Hunt",
+    "accent": "à partir de vos captures",
+    "description": "Importez deux captures de votre produit, ajoutez un titre clair et composez une image de galerie 1270×760 directement dans votre navigateur — sans fichier de design.",
+    "cta": "Importer des captures pour Product Hunt",
+    "facts": "Format par défaut : 1270×760. Texte, import de logo et codes QR sont gratuits."
   },
   "upload": {
-    "label": "Importer des captures pour Product Hunt",
-    "title": "Déposez une ou deux captures",
-    "hint": "La première image occupe l’emplacement 1, la seconde l’emplacement 2. Les fichiers restent dans votre navigateur.",
+    "label": "Importer vos captures",
+    "title": "Déposez vos captures ici ou cliquez pour les importer",
+    "hint": "La première image remplit l’emplacement 1, la seconde l’emplacement 2. Rien n’est envoyé sur un serveur.",
     "multiple": true
   },
   "original": {
     "src": "/seo/examples/ph-original.png",
     "width": 1281,
     "height": 692,
-    "alt": "Avant : première capture non-style de la page d'embellissement de la capture d’écran de DevSnapKit",
-    "caption": "Capture d'écran originale"
+    "alt": "Avant : première capture brute de la page embellisseur de captures de DevSnapKit",
+    "caption": "Capture originale"
   },
   "image": {
     "src": "/seo/examples/ph-styled.png",
     "width": 1600,
     "height": 1200,
-    "alt": "Après : les deux captures disposées avec un titre et arrière-plan dans l'exportation réelle DevSnapKit"
+    "alt": "Après : les deux captures mises en scène avec un titre et un arrière-plan dans un export réel de DevSnapKit"
   },
   "secondaryOriginal": {
     "src": "/seo/examples/ph-secondary-original.png",
     "width": 1425,
     "height": 364,
-    "alt": "Avant: deuxième capture non style de la même page DevSnapKit"
+    "alt": "Avant : deuxième capture brute de la même page DevSnapKit"
   },
+  "benefits": [
+    [
+      "Une composition, plusieurs formats",
+      "L’export par lots Pro génère plusieurs variantes ; vérifiez chaque mise en page."
+    ],
+    [
+      "Des titres modifiables en direct",
+      "Ajoutez du texte puis modifiez les mots directement sur le canevas."
+    ],
+    [
+      "Traitement local de l’image",
+      "Vos captures restent dans votre navigateur."
+    ]
+  ],
   "comparison": {
-    "title": "Deux captures, une introduction claire.",
-    "description": "Notre propre page d'embellissement de capture d’écran fournit les deux captures de source pour cet exemple. Nous les avons arrangés avec un titre et avons exporté une image de lancement. Diapositive pour comparer les images de source et la composition terminée.",
-    "original": "Captures d'écran originales",
-    "styled": "Style en DevSnapKit",
-    "label": "Diapositive à comparer",
-    "rangeLabel": "Révélez l'image de lancement style",
-    "valueText": "50% de l'exportation de style révélé",
-    "caption": "Exportation réelle à 1600×1200 en utilisant deux captures d'écran de notre outil.",
+    "title": "Deux captures. Une présentation limpide.",
+    "description": "Notre page embellisseur de captures fournit les deux images d’origine de cet exemple. Nous les avons associées à un titre et exportées en un visuel de lancement. Glissez pour comparer les originaux et le rendu final.",
+    "original": "Captures originales",
+    "styled": "Mise en forme DevSnapKit",
+    "label": "Glisser pour comparer",
+    "rangeLabel": "Révéler le visuel de lancement mis en forme",
+    "valueText": "50 % du visuel final affiché",
+    "caption": "Export réel en 1600×1200 réalisé à partir de deux captures de notre outil. Ce format d’exemple ne reflète pas les spécifications officielles en vigueur sur Product Hunt.",
     "links": [
       {
         "src": "/seo/examples/ph-original.png",
-        "label": "Afficher l'original"
+        "label": "Voir l’original"
       },
       {
         "src": "/seo/examples/ph-secondary-original.png",
-        "label": "Afficher la deuxième version originale"
+        "label": "Voir le second original"
       },
       {
         "src": "/seo/examples/ph-styled.png",
-        "label": "Afficher l'exportation"
+        "label": "Voir l’export"
       }
     ],
     "source": {
       "href": "https://devsnapkit.com/screenshot-beautifier/",
-      "label": "notre page d'embellissement screenshot"
+      "label": "notre page embellisseur de captures"
+    }
+  },
+  "workflow": {
+    "title": "Construisez chaque visuel autour d’une idée forte.",
+    "intro": "Une capture nette et un titre court donnent à votre galerie de lancement une vraie clarté.",
+    "steps": [
+      [
+        "Capturez votre produit.",
+        "Prenez des captures des écrans clés à présenter et importez-les. Associez deux captures lorsque la comparaison éclaire le fonctionnement."
+      ],
+      [
+        "Rédigez un titre clair par visuel.",
+        "Cliquez sur Texte pour ajouter un titre, modifiez-le directement sur le canevas et préparez chaque image de votre galerie avec ses propres écrans."
+      ],
+      [
+        "Exportez aux formats nécessaires.",
+        "Pour les visuels de galerie, réglez le canevas sur 1270×760. Avec Pro ($9.9 USD en paiement unique), l’export par lots décline la même composition en plusieurs tailles à vérifier avant publication."
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "UNE GALERIE QUI VA À L’ESSENTIEL",
+    "title": "Montrez comment votre produit fonctionne.",
+    "items": [
+      [
+        "Deux captures sur un même canevas.",
+        "Disposez deux écrans côte à côte lorsqu’une seule vue ne suffit pas. Choisissez librement vos images et leur agencement."
+      ],
+      [
+        "Des cadres adaptés à l’histoire.",
+        "Optez pour un cadre navigateur, ordinateur ou téléphone, ou restez sans bordure lorsque l’interface doit parler d’elle-même."
+      ],
+      [
+        "Votre marque discrète dans un coin.",
+        "L’emplacement gratuit pour logo offre les réglages de position, taille et opacité. Réutilisez les mêmes réglages d’une diapositive à l’autre."
+      ],
+      [
+        "Export par lots avec Pro.",
+        "Générez plusieurs formats de canevas à partir d’une composition. L’export par lots ne crée pas de diapositives distinctes ; ajustez la disposition si le ratio change."
+      ]
+    ],
+    "image": {
+      "src": "/seo/examples/ph-styled.png",
+      "width": 1600,
+      "height": 1200,
+      "alt": "Composition complète de lancement exportée depuis DevSnapKit avec cadres et titre visibles"
     }
   },
   "scenarios": {
-    "title": "Trois idées pour une galerie de lancement.",
-    "intro": "Scénarios possibles pour vous composer, séparés de l'exemple réel ci-dessus.",
+    "title": "Trois idées pour votre galerie de lancement.",
+    "intro": "Des scénarios pratiques à composer vous-même, en plus de l’exemple réel ci-dessus.",
     "items": [
       {
         "eyebrow": "SCÉNARIO 01",
-        "title": "Une introduction de produit.",
-        "description": "Dirigez avec l'écran principal et une phrase expliquant ce que quelqu'un peut accomplir avec votre produit."
+        "title": "Une présentation du produit.",
+        "description": "Ouvrez avec l’écran principal et une phrase expliquant concrètement ce que l’utilisateur accomplit grâce à votre outil."
       },
       {
         "eyebrow": "SCÉNARIO 02",
-        "title": "Un flux de travail à deux écrans.",
-        "description": "Disposer une entrée et un résultat ensemble pour montrer comment une tâche passe à travers le produit."
+        "title": "Un flux en deux écrans.",
+        "description": "Placez côte à côte l’étape d’entrée et le résultat final pour illustrer comment une action se déroule dans le produit."
       },
       {
         "eyebrow": "SCÉNARIO 03",
-        "title": "Un point culminant.",
-        "description": "Donnez une fonctionnalité utile sa propre image et le titre. Composez la prochaine diapositive de galerie séparément avec son propre message."
+        "title": "Zoom sur une fonctionnalité clé.",
+        "description": "Consacrez une image et un titre à un atout précis, puis composez la diapositive suivante séparément avec son propre message."
       }
     ]
+  },
+  "faq": [
+    [
+      "Quelles dimensions Product Hunt recommande-t-il ?",
+      "Product Hunt recommande actuellement des images de galerie en 1270×760 (ainsi qu’une miniature en 240×240). Le Studio s’ouvre directement au format 1270×760 ; l’image 1600×1200 ci-dessus est uniquement un exemple de démonstration."
+    ],
+    [
+      "Y a-t-il un modèle prêt pour Product Hunt ?",
+      "Le Studio ouvre une composition de départ de 1270×760 avec deux emplacements pour vos captures et du texte indicatif. Remplacez les deux images et personnalisez le titre pour votre lancement."
+    ],
+    [
+      "Puis-je créer plusieurs visuels depuis la même base ?",
+      "Oui : changez les captures et le texte pour préparer chaque image de galerie. L’export par lots Pro crée différentes tailles de la même composition, pas automatiquement de nouvelles diapositives."
+    ],
+    [
+      "Dois-je rédiger mes textes dans un autre outil ?",
+      "Non. Cliquez sur Texte pour créer une zone de texte et modifiez-la directement sur le canevas, ou collez vos titres déjà rédigés."
+    ],
+    [
+      "Puis-je garder une identité visuelle cohérente sur toute la galerie ?",
+      "Conservez les mêmes choix de fond et de cadre pour chaque visuel. L’ajout de votre logo est gratuit avec réglage de position, d’échelle et d’opacité."
+    ],
+    [
+      "L’export par lots est-il gratuit ?",
+      "Les exports unitaires sont gratuits. Pro ($9.9 USD en paiement unique à vie) débloque les modèles premium, l’export haute résolution 4K, l’export par lots multi-formats et les dégradés premium."
+    ]
+  ],
+  "closing": {
+    "title": "Vos captures peuvent raconter toute l’histoire du lancement.",
+    "description": "",
+    "cta": "Importer des captures pour Product Hunt"
   }
 }
