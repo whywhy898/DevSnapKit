@@ -564,13 +564,15 @@ html.theme-light .ai-launch-hero-btn {
   color: #0f172a !important;
 }
 
-/* 4-Tab Segmented Control in Inspector */
-.theme-light aside.studio-inspector div.grid.grid-cols-4.bg-white\/\[0\.03\] {
+/* 4/5-Tab Segmented Control in Inspector */
+.theme-light aside.studio-inspector div.grid.grid-cols-4.bg-white\/\[0\.03\],
+.theme-light aside.studio-inspector [data-inspector-tabs] {
   background-color: #f1f5f9 !important;
   border-color: #e2e8f0 !important;
 }
 
-.theme-light aside.studio-inspector div.grid.grid-cols-4 button.bg-white\/10 {
+.theme-light aside.studio-inspector div.grid.grid-cols-4 button.bg-white\/10,
+.theme-light aside.studio-inspector [data-inspector-tabs] > button.bg-white\/10 {
   background-color: #ffffff !important;
   color: #4f46e5 !important;
   border-color: #e2e8f0 !important;
@@ -579,6 +581,7 @@ html.theme-light .ai-launch-hero-btn {
 
 /* Active Brand tab button in Inspector */
 .theme-light aside.studio-inspector div.grid.grid-cols-4 button.bg-amber-500\/15,
+.theme-light aside.studio-inspector [data-inspector-tabs] > button.bg-amber-500\/15,
 .theme-light aside.studio-inspector button.bg-amber-500\/15 {
   background-color: #fef3c7 !important;
   border-color: #f59e0b !important;
@@ -587,21 +590,25 @@ html.theme-light .ai-launch-hero-btn {
 }
 
 .theme-light aside.studio-inspector div.grid.grid-cols-4 button.bg-amber-500\/15 span,
+.theme-light aside.studio-inspector [data-inspector-tabs] > button.bg-amber-500\/15 span,
 .theme-light aside.studio-inspector button.bg-amber-500\/15 span {
   color: #92400e !important;
   font-weight: 700 !important;
 }
 
 .theme-light aside.studio-inspector div.grid.grid-cols-4 button.bg-amber-500\/15 svg,
+.theme-light aside.studio-inspector [data-inspector-tabs] > button.bg-amber-500\/15 svg,
 .theme-light aside.studio-inspector button.bg-amber-500\/15 svg {
   color: #d97706 !important;
 }
 
-.theme-light aside.studio-inspector div.grid.grid-cols-4 button.text-white\/50 {
+.theme-light aside.studio-inspector div.grid.grid-cols-4 button.text-white\/50,
+.theme-light aside.studio-inspector [data-inspector-tabs] > button.text-white\/50 {
   color: #334155 !important;
 }
 
-.theme-light aside.studio-inspector div.grid.grid-cols-4 button.text-white\/50:hover {
+.theme-light aside.studio-inspector div.grid.grid-cols-4 button.text-white\/50:hover,
+.theme-light aside.studio-inspector [data-inspector-tabs] > button.text-white\/50:hover {
   color: #0f172a !important;
   background-color: rgba(255, 255, 255, 0.7) !important;
 }
@@ -786,22 +793,27 @@ html.theme-light .ai-launch-hero-btn {
 }
 
 /* 6. Floating Bottom Studio Dock */
-.theme-light .mt-2.flex.flex-nowrap .bg-black\/40 {
+.theme-light [data-canvas-dock] .dock-mode-switch {
   background-color: rgba(255, 255, 255, 0.98) !important;
   border-color: #cbd5e1 !important;
+  color: #0f172a !important;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
 }
 
-.theme-light .mt-2.flex.flex-nowrap .bg-black\/40 button {
+.theme-light [data-canvas-dock] .dock-mode-switch span {
+  color: inherit !important;
+}
+
+.theme-light [data-canvas-dock] .dock-mode-switch button {
   color: #475569 !important;
 }
 
-.theme-light .mt-2.flex.flex-nowrap .bg-black\/40 button:hover {
+.theme-light [data-canvas-dock] .dock-mode-switch button:hover {
   color: #0f172a !important;
   background-color: #f1f5f9 !important;
 }
 
-.theme-light .mt-2.flex.flex-nowrap .bg-black\/40 button.bg-white\/15 {
+.theme-light [data-canvas-dock] .dock-mode-switch button.bg-white\/15 {
   background-color: #eef2ff !important;
   color: #4338ca !important;
   border-color: #c7d2fe !important;
@@ -809,64 +821,51 @@ html.theme-light .ai-launch-hero-btn {
 }
 
 /* Replace Image Button in Dock */
-.theme-light button[title*="Upload screenshot"],
-.theme-light button[title*="Replace Image"],
-.theme-light button[title*="starter demo"],
-.theme-light .mt-2.flex.flex-nowrap button[title*="Replace Image"],
-.theme-light .mt-2.flex.flex-nowrap button[title*="Upload screenshot"] {
+.theme-light [data-canvas-dock] .dock-replace-btn:not(.seo-replace-primary),
+.theme-light button[title*="starter demo"] {
   background-color: #ffffff !important;
   border-color: #cbd5e1 !important;
   color: #0f172a !important;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
 }
 
-.theme-light button[title*="Upload screenshot"]:hover,
-.theme-light button[title*="starter demo"]:hover,
-.theme-light button[title*="Replace Image"]:hover,
-.theme-light .mt-2.flex.flex-nowrap button[title*="Replace Image"]:hover {
+.theme-light [data-canvas-dock] .dock-replace-btn:not(.seo-replace-primary):hover,
+.theme-light button[title*="starter demo"]:hover {
   background-color: #f8fafc !important;
   border-color: #94a3b8 !important;
   color: #0f172a !important;
 }
 
-.theme-light button[title*="Upload screenshot"] svg,
-.theme-light button[title*="starter demo"] svg,
-.theme-light button[title*="Replace Image"] svg,
-.theme-light .mt-2.flex.flex-nowrap button[title*="Replace Image"] svg {
+.theme-light [data-canvas-dock] .dock-replace-btn:not(.seo-replace-primary) svg,
+.theme-light button[title*="starter demo"] svg {
   color: #4f46e5 !important;
 }
 
-.theme-light button[title*="Upload screenshot"] span,
-.theme-light button[title*="starter demo"] span,
-.theme-light button[title*="Replace Image"] span,
-.theme-light .mt-2.flex.flex-nowrap button[title*="Replace Image"] span {
+.theme-light [data-canvas-dock] .dock-replace-btn:not(.seo-replace-primary) span,
+.theme-light button[title*="starter demo"] span {
   color: #0f172a !important;
   font-weight: 600 !important;
 }
 
 /* Shuffle Button in Dock */
-.theme-light button[title*="Randomize"],
-.theme-light .mt-2.flex.flex-nowrap button[title*="Randomize"] {
+.theme-light [data-canvas-dock] .dock-shuffle-btn {
   background-color: #ffffff !important;
   border-color: #cbd5e1 !important;
   color: #0f172a !important;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
 }
 
-.theme-light button[title*="Randomize"]:hover,
-.theme-light .mt-2.flex.flex-nowrap button[title*="Randomize"]:hover {
+.theme-light [data-canvas-dock] .dock-shuffle-btn:hover {
   background-color: #f8fafc !important;
   border-color: #94a3b8 !important;
   color: #0f172a !important;
 }
 
-.theme-light button[title*="Randomize"] svg,
-.theme-light .mt-2.flex.flex-nowrap button[title*="Randomize"] svg {
+.theme-light [data-canvas-dock] .dock-shuffle-btn svg {
   color: #d97706 !important;
 }
 
-.theme-light button[title*="Randomize"] span,
-.theme-light .mt-2.flex.flex-nowrap button[title*="Randomize"] span {
+.theme-light [data-canvas-dock] .dock-shuffle-btn span {
   color: #0f172a !important;
   font-weight: 600 !important;
 }
@@ -900,7 +899,7 @@ html.theme-light .ai-launch-hero-btn {
   border-color: #c7d2fe !important;
 }
 
-.theme-light .mt-2.flex.flex-nowrap .bg-white\/10 {
+.theme-light [data-canvas-dock] .bg-white\/10 {
   background-color: #cbd5e1 !important;
 }
 
@@ -1954,7 +1953,7 @@ html.theme-light .ai-launch-hero-btn {
 }
 button.seo-replace-primary,
 .theme-light button.seo-replace-primary,
-.theme-light .mt-2.flex.flex-nowrap button.seo-replace-primary {
+.theme-light [data-canvas-dock] button.seo-replace-primary {
   background: #4338ca !important;
   border-color: #312e81 !important;
   color: #fff !important;

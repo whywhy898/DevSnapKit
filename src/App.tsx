@@ -48,6 +48,14 @@ const FRAME_LABELS: Partial<Record<WindowTheme, MessageKey>> = {
   none: 'frameBorderless', 'mac-dark': 'frameDark', 'mac-light': 'frameLight', 'phone-clay': 'frameClay', glass: 'frameGlass',
 };
 const FRAME_BADGES = { Default: 'frameDefault', Hot: 'frameHot', New: 'frameNew', Popular: 'framePopular' } as const;
+const ANGLE_LABELS: Record<LayoutPreset, { name: MessageKey; subtitle: MessageKey }> = {
+  flat: { name: 'angleFlatName', subtitle: 'angleFlatSubtitle' },
+  'tilt-left': { name: 'angleTiltLeftName', subtitle: 'angleTiltLeftSubtitle' },
+  'tilt-right': { name: 'angleTiltRightName', subtitle: 'angleTiltRightSubtitle' },
+  dramatic: { name: 'angleDramaticName', subtitle: 'angleDramaticSubtitle' },
+  float: { name: 'angleFloatName', subtitle: 'angleFloatSubtitle' },
+  horizon: { name: 'angleHorizonName', subtitle: 'angleHorizonSubtitle' },
+};
 
 import { MOCKUP_PRESETS } from './templates';
 import { GRADIENTS, PresetGradient } from './themes';
@@ -538,6 +546,10 @@ export default function App() {
   const describeFrame = (id: WindowTheme, label: string) => {
     const key = FRAME_LABELS[id];
     return key ? t(key) : label;
+  };
+  const describeAngle = (id: LayoutPreset, name: string, subtitle: string) => {
+    const keys = ANGLE_LABELS[id];
+    return keys ? { name: t(keys.name), subtitle: t(keys.subtitle) } : { name, subtitle };
   };
   // Entry presets are read once; subsequent user edits and history own the state.
   const [entryParams] = useState(() => new URLSearchParams(window.location.search));
@@ -2992,8 +3004,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
           
           {/* Top Stage Bar: Left Size Picker · Center Utility Toolbar (Desktop) · Right Standalone AI Launch CTA */}
-          <div className="w-full max-w-[1180px] shrink-0 mb-1 lg:mb-1.5 flex flex-nowrap lg:flex-wrap xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-between gap-1.5 lg:gap-2 z-20 min-w-0">
-            <div className="xl:justify-self-start flex items-center min-w-0">
+          <div data-stage-top-bar className="w-full max-w-[1180px] shrink-0 mb-1 lg:mb-1.5 flex flex-nowrap lg:flex-wrap xl:flex-nowrap items-center justify-between gap-1.5 lg:gap-2 z-20 min-w-0">
+            <div className="flex items-center min-w-0">
               <PlatformSizePicker
                 activeAspectId={aspectRatio.id}
                 canvasSize={canvasLogicalSize}
@@ -3009,7 +3021,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
           {/* Center Canvas Utility Bar: Text, History, Shortcuts, Export (Desktop Only; Mobile uses Compact Header & Bottom Sheet) */}
           {!mobileSheet.isMobile && (
-          <div data-canvas-toolbar className="xl:justify-self-center relative shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
+          <div data-canvas-toolbar className="relative shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
             <button type="button" aria-label={blockTextUntilUpload ? t('uploadYourScreenshotBeforeAddingText') : t('addText')} disabled={isExporting || textDocument.layers.length >= 20}
               onClick={() => {
                 if (blockTextUntilUpload) { fileInputRef.current?.click(); return; }
@@ -3021,6 +3033,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             {/* Undo Button (F1) */}
             <button
               type="button"
+              aria-label={t('undo')}
               onClick={() => {
                 undo();
                 trackEvent('undo_action', { trigger: 'canvas_toolbar' });
@@ -3034,12 +3047,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               title={t('undoCtrlZZ')}
             >
               <Undo2 className="w-4 h-4" />
-              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">{t('undo')}</span>
+              <span className="hidden 2xl:inline text-[11px] font-medium pr-0.5">{t('undo')}</span>
             </button>
 
             {/* Redo Button (F1) */}
             <button
               type="button"
+              aria-label={t('redo')}
               onClick={() => {
                 redo();
                 trackEvent('redo_action', { trigger: 'canvas_toolbar' });
@@ -3053,7 +3067,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               title={t('redoCtrlShiftZZ')}
             >
               <Redo2 className="w-4 h-4" />
-              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">{t('redo')}</span>
+              <span className="hidden 2xl:inline text-[11px] font-medium pr-0.5">{t('redo')}</span>
             </button>
 
             <div className="h-3.5 w-[1px] bg-white/10 mx-0.5" />
@@ -3061,12 +3075,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             {/* Keyboard Shortcuts Button (F2) */}
             <button
               type="button"
+              aria-label={t('shortcuts')}
               onClick={() => setShowShortcutsModal(true)}
               className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-xs"
               title={t('keyboardShortcuts')}
             >
               <Keyboard className="w-4 h-4" />
-              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">{t('shortcuts')}</span>
+              <span className="hidden 2xl:inline text-[11px] font-medium pr-0.5">{t('shortcuts')}</span>
               <kbd className="hidden sm:inline text-[11px] text-white/80 font-mono bg-white/10 border border-white/20 px-1 rounded">?</kbd>
             </button>
 
@@ -3233,7 +3248,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           </div>
           )}
 
-          <div className="xl:justify-self-end flex items-center shrink-0">
+          <div className="flex items-center shrink-0">
             {urlKitConfig?.enabled && (
               <button
                 type="button"
@@ -3434,7 +3449,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   type="button"
                   data-seo-replace={showSeoReplacePrompt ? 'primary' : undefined}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border backdrop-blur-md transition-all shadow-lg cursor-pointer active:scale-[0.98] h-full ${showSeoReplacePrompt ? 'seo-replace-primary bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-700' : 'bg-white/[0.08] hover:bg-white/[0.14] text-white border-white/15 hover:shadow-indigo-500/10'}`}
+                  className={`dock-replace-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border backdrop-blur-md transition-all shadow-lg cursor-pointer active:scale-[0.98] h-full ${showSeoReplacePrompt ? 'seo-replace-primary bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-700' : 'bg-white/[0.08] hover:bg-white/[0.14] text-white border-white/15 hover:shadow-indigo-500/10'}`}
                   title={t('uploadScreenshotFromComputer')}
                 >
                   <Upload className={`w-3.5 h-3.5 ${showSeoReplacePrompt ? 'text-white' : 'text-indigo-400'}`} />
@@ -3656,19 +3671,20 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               <details data-3d-angles className="inspector-angle-card" open={anglesOpen} onToggle={event => setAnglesOpen(event.currentTarget.open)}>
                 <summary className="inspector-angle-summary">
                   <span className="inspector-angle-heading"><Compass size={15} /><span>{t('label3dPerspectiveAngles')}</span></span>
-                  <span className="inspector-angle-current">{LAYOUT_PRESETS.find(p => p.id === layoutPreset)?.name}</span>
+                  <span className="inspector-angle-current">{(() => { const p = LAYOUT_PRESETS.find(item => item.id === layoutPreset); return p ? describeAngle(p.id, p.name, p.subtitle).name : ''; })()}</span>
                   <ChevronDown size={15} className="inspector-angle-chevron" aria-hidden="true" />
                 </summary>
 
                 <div className="grid grid-cols-2 gap-2.5 w-full min-w-0 inspector-angle-grid">
                   {LAYOUT_PRESETS.map((p) => {
                     const isActive = layoutPreset === p.id;
+                    const angleCopy = describeAngle(p.id, p.name, p.subtitle);
                     return (
                       <Live3DPerspectiveCard
                         key={p.id}
                         presetId={p.id}
-                        name={p.name}
-                        subtitle={p.subtitle}
+                        name={angleCopy.name}
+                        subtitle={angleCopy.subtitle}
                         imageSrc={imageSrc}
                         secondarySrc={secondarySrc || undefined}
                         layoutMode={layoutMode}
@@ -3827,10 +3843,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
                   <div className="grid grid-cols-4 gap-1.5 w-full min-w-0">
                     {([
-                      { id: 'side', name: 'Side by Side', desc: '46% + 46% split' },
-                      { id: 'stack', name: 'Overlap Stack', desc: '62% hero + 48% overlay' },
-                      { id: 'hero', name: 'Hero Split', desc: '60% + 34% focus' },
-                      { id: 'vertical', name: 'Stacked Vertical', desc: '80% vertical stack' },
+                      { id: 'side', name: t('sideBySide'), desc: t('duoSideDesc') },
+                      { id: 'stack', name: t('overlapStack'), desc: t('duoStackDesc') },
+                      { id: 'hero', name: t('heroSplit'), desc: t('duoHeroDesc') },
+                      { id: 'vertical', name: t('stackedVertical'), desc: t('duoVerticalDesc') },
                     ] as const).map((opt) => {
                       const isActive = duoLayout === opt.id;
                       return (

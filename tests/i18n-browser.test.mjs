@@ -359,6 +359,50 @@ test('Spanish Studio and landings fit 360×800, 390×844 and 1440×1100 in both 
         await page.click(buttons + '[data-mobile-lang-option="en"]');
         await page.waitForFunction(() => document.documentElement.lang === 'en');
         assert.equal(await page.$('[data-mobile-more-menu]'), null);
+      } else {
+        await page.waitForSelector('[data-from-url-trigger]', { visible: true });
+        for (const [w, h] of [[1280, 800], [1400, 900], [width, height]]) {
+          await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+          const bar = await page.evaluate(() => {
+            const box = sel => {
+              const r = document.querySelector(sel)?.getBoundingClientRect();
+              return r ? { left: r.left, right: r.right, top: r.top } : null;
+            };
+            const stage = box('[data-stage-top-bar]');
+            const picker = box('[data-platform-size-picker]');
+            const toolbar = box('[data-canvas-toolbar]');
+            const ai = box('[data-from-url-trigger]');
+            return stage && picker && toolbar && ai ? { stage, picker, toolbar, ai } : null;
+          });
+          assert.ok(bar, `${label} ${w}x${h} top stage bar elements exist`);
+          assert.ok(bar.picker.right + 4 <= bar.toolbar.left, `${label} ${w}x${h} picker overlaps toolbar`);
+          assert.ok(bar.toolbar.right + 4 <= bar.ai.left, `${label} ${w}x${h} toolbar overlaps AI CTA`);
+          assert.ok(bar.ai.right <= bar.stage.right + 1, `${label} ${w}x${h} AI CTA overflows stage bar`);
+          assert.ok(Math.abs(bar.picker.top - bar.ai.top) <= 8, `${label} ${w}x${h} top bar wrapped unexpectedly`);
+        }
+        const anglesText = await page.$eval('[data-3d-angles]', el => el.textContent);
+        assert.ok(anglesText.includes('Frontal plano') && anglesText.includes('Horizonte 3D'), label + ' Spanish 3D angles');
+        assert.ok(!anglesText.includes('Front Flat'), label + ' English angle leak');
+        if (theme === 'light') {
+          const colors = await page.evaluate(() => {
+            const parseRgb = value => (value.match(/\d+/g) || []).slice(0, 3).map(Number);
+            const modeBg = parseRgb(getComputedStyle(document.querySelector('[data-canvas-dock] .dock-mode-switch')).backgroundColor);
+            const replaceEl = document.querySelector('[data-canvas-dock] .dock-replace-btn');
+            const shuffleEl = document.querySelector('[data-canvas-dock] .dock-shuffle-btn');
+            return {
+              modeBg,
+              replaceBg: getComputedStyle(replaceEl).backgroundColor,
+              replaceText: getComputedStyle(replaceEl.querySelector('span')).color,
+              shuffleBg: getComputedStyle(shuffleEl).backgroundColor,
+              shuffleText: getComputedStyle(shuffleEl.querySelector('span')).color,
+            };
+          });
+          assert.ok(colors.modeBg.every(c => c >= 240), label + ' light mode switch bg: ' + JSON.stringify(colors.modeBg));
+          assert.equal(colors.replaceBg, 'rgb(255, 255, 255)');
+          assert.equal(colors.replaceText, 'rgb(15, 23, 42)');
+          assert.equal(colors.shuffleBg, 'rgb(255, 255, 255)');
+          assert.equal(colors.shuffleText, 'rgb(15, 23, 42)');
+        }
       }
       assert.deepEqual(errors, []);
       await page.close();
