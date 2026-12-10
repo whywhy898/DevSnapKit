@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { lookup } from 'node:dns/promises';
+import { fileURLToPath } from 'node:url';
 import { launchBrowser, clickButton, downloadPng, legacyPosterUrl } from './helpers/browser.mjs';
 
 const origin = process.argv[2] || 'http://127.0.0.1:4179';
-const output = path.resolve(process.argv[3] || 'D:/workspace/MarkMoney/output/devsnapkit/seo-entry-fixes-2026-10-24/local');
+const output = process.argv[3]
+  ? path.resolve(process.argv[3])
+  : fileURLToPath(new URL('../.cache/seo-entry-browser', import.meta.url));
 const args = ['--disable-quic'];
 if (process.env.SEO_SYSTEM_DNS === '1') {
   const hostname = new URL(origin).hostname;

@@ -5,9 +5,15 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clickButton, downloadPng, launchBrowser } from './helpers/browser.mjs';
+import { createTypeScriptLoader } from './helpers/load-typescript.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const fixture = fileURLToPath(new URL('../public/seo/examples/og-original.png', import.meta.url));
+const secondFixture = fileURLToPath(new URL('../public/seo/examples/ph-secondary-original.png', import.meta.url));
+const registry = JSON.parse(await fs.readFile(new URL('../shared/i18n/locales.json', import.meta.url), 'utf8'));
+const load = createTypeScriptLoader(fileURLToPath(new URL('../', import.meta.url)));
+const localized = ['es', 'fr', 'de'];
+const messages = Object.fromEntries(localized.map(locale => [locale, load(`src/i18n/messages/${locale}.ts`)[locale + 'Messages']]));
 const viewport = { width: 1440, height: 1100, deviceScaleFactor: 1 };
 const checkoutId = 'ch_localized123';
 const transactionId = 'ord_localized123';
@@ -19,7 +25,7 @@ let server, origin, browser, evidence;
 const mime = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
   '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.webp': 'image/webp',
-  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp4': 'video/mp4',
+  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8',
 };
 const config = { enabled: true, allowAnyPublicDomain: true, freeTrialLimit: 3, proDailyLimit: 20, inviteRequired: false };
 const json = (res, data, status = 200) => {
@@ -117,7 +123,25 @@ async function openPage(t, size = viewport, theme = 'light') {
     observer.observe(document, { childList: true, subtree: true });
   }, theme);
   page.on('pageerror', error => errors.push(error.message));
-  page.on('request', request => requests.push(request.url()));
+  page.on('dialog', dialog => {
+    if (dialog.type() === 'beforeunload') {
+      void dialog.accept();
+      return;
+    }
+    errors.push(`Unexpected ${dialog.type()} dialog: ${dialog.message()}`);
+    void dialog.dismiss();
+  });
+  await page.setRequestInterception(true);
+  page.on('request', request => {
+    requests.push(request.url());
+    const { hostname } = new URL(request.url());
+    // Local fixtures exercise the shipped fallback without depending on Google's font CDN.
+    if (hostname === 'fonts.googleapis.com' || hostname === 'fonts.gstatic.com') {
+      void request.respond({ status: 200, contentType: 'text/css', body: '' });
+    } else {
+      void request.continue();
+    }
+  });
   return { page, errors, requests };
 }
 
@@ -158,7 +182,7 @@ async function switchLandingLanguage(page, locale) {
   ]);
 }
 
-test('Spanish landing links work by keyboard and the English Studio requests no Spanish chunk', { timeout: 45_000 }, async t => {
+test('Spanish landing links work by keyboard and English Studio requests no translated chunk', { timeout: 45_000 }, async t => {
   const { page, errors, requests } = await openPage(t);
   await page.goto(origin + '/es/', { waitUntil: 'domcontentloaded' });
   await page.focus('.lang-menu summary');
@@ -175,7 +199,12 @@ test('Spanish landing links work by keyboard and the English Studio requests no 
   await Promise.all([page.waitForNavigation(), page.click('#landing .hero-alt-link')]);
   await page.waitForSelector('#studio-canvas', { visible: true });
   assert.equal(await page.evaluate(() => window.firstStudioLanguage), 'en');
-  assert.ok(!requests.some(url => /\/assets\/es-[^/]+\.js$/.test(url)));
+  assert.ok(!requests.some(url => /\/assets\/(?:es|fr|de)-[^/]+\.js$/.test(url)));
+  await page.goto(origin + '/og-image-generator/', { waitUntil: 'domcontentloaded' });
+  await Promise.all([page.waitForNavigation(), page.click('.hero-actions a.button')]);
+  await page.waitForSelector('#studio-canvas', { visible: true });
+  assert.equal(await page.evaluate(() => window.firstStudioLanguage), 'en');
+  assert.ok(!requests.some(url => /\/assets\/(?:es|fr|de)-[^/]+\.js$/.test(url)));
   assert.deepEqual(errors, []);
 });
 
@@ -282,57 +311,188 @@ test('a blocked website shows a Spanish error with a working local screenshot fa
   assert.deepEqual(errors, []);
 });
 
-test('Spanish payment, order claim and reload retain language through URL cleanup', { timeout: 60_000 }, async t => {
+test('French gallery uploads two images, preserves them through language and history changes, and exports PNG', { timeout: 75_000 }, async t => {
   const { page, errors } = await openPage(t);
-  await page.goto(origin + '/?editor=1&lang=es');
-  await page.waitForSelector('#studio-canvas');
-  await page.click('.pro-upgrade-button');
-  await waitText(page, '[data-pro-modal]', 'Pago único');
-  const checkout = page.waitForResponse(response => new URL(response.url()).pathname === '/api/creem-create-checkout');
-  await page.click('[data-creem-checkout]');
-  await checkout;
-  assert.deepEqual(checkoutRequests.at(-1), { currency: 'USD', locale: 'es' });
-  assert.equal(await page.evaluate(() => localStorage.getItem('devsnapkit_locale')), 'es');
-
-  await page.goto(origin + '/?editor=1&creem_return=1&checkout_id=' + checkoutId + '&lang=es');
-  await waitText(page, '[aria-label="Pago verificado"]', '¡Pago verificado!');
-  assert.equal(query(page), '?editor=1&lang=es');
-  await page.reload();
-  await page.waitForSelector('#studio-canvas');
-  assert.equal(await page.evaluate(() => window.firstStudioLanguage), 'es');
-  assert.equal(query(page), '?editor=1&lang=es');
-
-  await page.goto(origin + '/?editor=1&claim=true&tx=' + transactionId + '&lang=es');
-  await waitText(page, '[data-claim-modal]', 'Verificar compra y recuperar clave');
-  assert.equal(await page.$eval('[data-claim-modal] input', input => input.value), transactionId);
-  assert.equal(query(page), '?editor=1&lang=es');
-  await clickButton(page, 'Verificar compra y recuperar clave');
-  await waitText(page, '[aria-label="Pago verificado"]', '¡Pago verificado!');
-  await page.reload();
-  await page.waitForSelector('#studio-canvas');
-  assert.equal(await page.evaluate(() => window.firstStudioLanguage), 'es');
-  assert.equal(query(page), '?editor=1&lang=es');
+  const entry = '/fr/product-hunt-image-maker/';
+  await page.goto(origin + entry, { waitUntil: 'domcontentloaded' });
+  const session = await dataSession(page);
+  const upload = await page.waitForSelector('[data-seo-upload][multiple]');
+  await Promise.all([page.waitForNavigation(), upload.uploadFile(fixture, secondFixture)]);
+  assert.equal(query(page), '?editor=1&mode=duo&scene=producthunt&slots=2&from=product-hunt-image-maker&lang=fr');
+  await waitText(page, '#studio-canvas', 'Votre titre ici');
+  await waitText(page, '#studio-canvas', 'Votre sous-titre ici');
+  assert.deepEqual(await canvasSize(page), { width: 1270, height: 760 });
+  const slots = '#studio-canvas [data-composition-object="main"] img, #studio-canvas [data-composition-object="secondary"] img';
+  await page.waitForFunction(selector => {
+    const images = [...document.querySelectorAll(selector)];
+    return images.length === 2 && images.every(image => image.naturalWidth > 0 && image.src.startsWith('data:image/'));
+  }, {}, slots);
+  const sources = await page.$$eval(slots, images => images.map(image => image.src));
+  assert.notEqual(sources[0], sources[1]);
+  await page.$eval('[data-text-hit]', button => button.click());
+  await page.waitForSelector('textarea[data-text-content]');
+  await page.keyboard.type('Nouveau lancement');
+  await clickButton(page, messages.fr.canvas);
+  await waitText(page, '#studio-canvas', 'Nouveau lancement');
+  await switchStudioLanguage(page, 'en');
+  await clickButton(page, 'Undo');
+  await waitText(page, '#studio-canvas', 'Votre titre ici');
+  await clickButton(page, 'Redo');
+  await waitText(page, '#studio-canvas', 'Nouveau lancement');
+  await switchStudioLanguage(page, 'fr');
+  assert.deepEqual(await page.$$eval(slots, images => images.map(image => image.src)), sources);
+  await clickButton(page, messages.fr.download);
+  const label = messages.fr.downloadAtSize.replace('{resolution}', '2x').replace('{width}', '2540').replace('{height}', '1520');
+  const png = await downloadPng(page, evidence, 'french-gallery.png', () => clickButton(page, label));
+  const bytes = await fs.readFile(png.path);
+  assert.equal(bytes.readUInt32BE(16), 2540);
+  assert.equal(bytes.readUInt32BE(20), 1520);
+  const chain = await waitForEvents(session, ['seo_landing_view', 'seo_editor_open', 'upload_image', 'export_image']);
+  assert.ok(chain.every(event => event.metadata.seo_entry === entry && event.metadata.locale === 'fr'));
   assert.deepEqual(errors, []);
 });
 
-test('Spanish Studio and landings fit 360×800, 390×844 and 1440×1100 in both themes', { timeout: 100_000 }, async t => {
+test('German URL form, capture and fallback keep the editor in German and export a PNG', { timeout: 90_000 }, async t => {
+  const { page, errors } = await openPage(t);
+  const entry = '/de/url-to-launch-image/';
+  const submit = '#landing-url-kit-form button[type="submit"]';
+  await page.goto(origin + entry, { waitUntil: 'domcontentloaded' });
+  const session = await dataSession(page);
+  await page.click(submit);
+  await waitText(page, '[data-landing-url-kit-error]', 'Gib die öffentliche URL');
+  await page.type('#landing-url-kit-input', 'https://product.example');
+  await Promise.all([page.waitForNavigation(), page.click(submit)]);
+  await page.waitForSelector('[data-url-kit-preview]', { visible: true });
+  assert.equal(query(page), '?editor=1&lang=de');
+  await clickButton(page, messages.de.applyToCanvas);
+  await waitText(page, '#studio-canvas', 'Plan your next release');
+  await clickButton(page, messages.de.download);
+  const downloadLabel = await page.$$eval('button', buttons => buttons.find(button =>
+    button.getClientRects().length && /2x.*\(\d+×\d+\)/.test(button.textContent))?.textContent.trim());
+  assert.ok(downloadLabel);
+  const png = await downloadPng(page, evidence, 'german-url.png', () => clickButton(page, downloadLabel));
+  const bytes = await fs.readFile(png.path);
+  const [, width, height] = downloadLabel.match(/\((\d+)×(\d+)\)/);
+  assert.equal(bytes.readUInt32BE(16), Number(width));
+  assert.equal(bytes.readUInt32BE(20), Number(height));
+  const chain = await waitForEvents(session, ['seo_landing_view', 'seo_editor_open', 'url_kit_applied', 'url_kit_exported']);
+  assert.ok(chain.every(event => event.metadata.seo_entry === entry && event.metadata.locale === 'de'));
+  await page.goto(origin + entry, { waitUntil: 'domcontentloaded' });
+  await page.type('#landing-url-kit-input', 'https://blocked.example');
+  await Promise.all([page.waitForNavigation(), page.click(submit)]);
+  await waitText(page, '[data-url-kit-error-view] [data-url-kit-error]', messages.de.urlError_login_or_challenge_wall);
+  const chooser = page.waitForFileChooser();
+  await page.click('[data-url-kit-upload-fallback]');
+  await (await chooser).accept([fixture]);
+  await page.waitForFunction(() => [...document.querySelectorAll('#studio-canvas img')].some(img => img.naturalWidth > 0));
+  assert.equal(await page.$('[data-url-kit-error-view]'), null);
+  assert.deepEqual(errors, []);
+});
+
+for (const locale of ['es', 'de']) test(`${locale} new localized tools and text walkthrough open the requested Studio routes`, { timeout: 75_000 }, async t => {
+  const { page, errors } = await openPage(t);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  const tools = locale === 'es' ? ['screenshot-beautifier', 'product-hunt-image-maker', 'add-text-to-image'] : ['add-text-to-image'];
+  const suffix = {
+    'screenshot-beautifier': 'from=screenshot-beautifier',
+    'product-hunt-image-maker': 'mode=duo&scene=producthunt&slots=2&from=product-hunt-image-maker',
+    'add-text-to-image': 'tool=text&from=add-text-to-image',
+  };
+  for (const tool of tools) {
+    const response = await page.goto(origin + `/${locale}/${tool}/`, { waitUntil: 'domcontentloaded' });
+    assert.equal(response.status(), 200);
+    assert.equal(await page.$eval('html', element => element.lang), locale);
+    if (tool === 'add-text-to-image') {
+      const captions = await page.$eval('video track', track => ({ src: track.getAttribute('src'), language: track.srclang }));
+      assert.deepEqual(captions, { src: `/seo/video/add-text-flow.${locale}.vtt`, language: locale });
+      await page.waitForFunction(() => document.querySelector('video[data-demo-player]').readyState >= 1);
+      assert.ok(await page.$eval('[data-demo-player]', video => video.paused));
+      await page.click('[data-demo-play]');
+      await page.waitForFunction(() => {
+        const video = document.querySelector('[data-demo-player]');
+        return !video.paused && video.currentTime > 0;
+      });
+      assert.equal(await page.$eval('[data-demo-play]', button => button.getAttribute('aria-label')),
+        locale === 'es' ? 'Pausar el tutorial' : 'Anleitung pausieren');
+      await page.click('[data-demo-play]');
+      await page.waitForFunction(() => document.querySelector('[data-demo-player]').paused);
+      const label = await page.$eval('[data-demo-expand]', button => button.getAttribute('aria-label'));
+      assert.equal(label, locale === 'es' ? 'Ampliar el tutorial' : 'Anleitung vergrößern');
+      await page.click('[data-demo-expand]');
+      await page.waitForSelector('dialog[open] video', { visible: true });
+      await page.click('[data-demo-close]');
+      await page.waitForSelector('dialog[open]', { hidden: true });
+      assert.ok(await page.$eval('[data-demo-status]', status => status.hidden));
+      assert.equal(await page.$$eval('.guide-steps > li', items => items.length), 4);
+    }
+    await Promise.all([page.waitForNavigation(), page.click('.hero-actions a.button')]);
+    await page.waitForSelector('#studio-canvas');
+    assert.equal(query(page), `?editor=1&${suffix[tool]}&lang=${locale}`);
+    assert.equal(await page.evaluate(() => window.firstStudioLanguage), locale);
+  }
+  assert.deepEqual(errors, []);
+});
+
+for (const locale of localized) test(`${locale} payment, order claim and reload retain language through URL cleanup`, { timeout: 60_000 }, async t => {
+  const copy = messages[locale];
+  const { page, errors } = await openPage(t);
+  await page.goto(origin + '/?editor=1&lang=' + locale);
+  await page.waitForSelector('#studio-canvas');
+  await page.click('.pro-upgrade-button');
+  await waitText(page, '[data-pro-modal]', copy.checkoutWithCreem.split('(')[0].trim());
+  const checkout = page.waitForResponse(response => new URL(response.url()).pathname === '/api/creem-create-checkout');
+  await page.click('[data-creem-checkout]');
+  await checkout;
+  assert.deepEqual(checkoutRequests.at(-1), { currency: 'USD', locale });
+  assert.equal(await page.evaluate(() => localStorage.getItem('devsnapkit_locale')), locale);
+
+  await page.goto(origin + '/?editor=1&creem_return=1&checkout_id=' + checkoutId + '&lang=' + locale);
+  await waitText(page, `[aria-label=${JSON.stringify(copy.paymentVerified)}]`, copy.paymentVerified2);
+  assert.equal(query(page), '?editor=1&lang=' + locale);
+  await page.reload();
+  await page.waitForSelector('#studio-canvas');
+  assert.equal(await page.evaluate(() => window.firstStudioLanguage), locale);
+  assert.equal(query(page), '?editor=1&lang=' + locale);
+
+  await page.goto(origin + '/?editor=1&claim=true&tx=' + transactionId + '&lang=' + locale);
+  await waitText(page, '[data-claim-modal]', copy.verifyPurchaseRetrieveKey);
+  assert.equal(await page.$eval('[data-claim-modal] input', input => input.value), transactionId);
+  assert.equal(query(page), '?editor=1&lang=' + locale);
+  await clickButton(page, copy.verifyPurchaseRetrieveKey);
+  await waitText(page, `[aria-label=${JSON.stringify(copy.paymentVerified)}]`, copy.paymentVerified2);
+  await page.reload();
+  await page.waitForSelector('#studio-canvas');
+  assert.equal(await page.evaluate(() => window.firstStudioLanguage), locale);
+  assert.equal(query(page), '?editor=1&lang=' + locale);
+  assert.deepEqual(errors, []);
+});
+
+for (const locale of localized) test(`${locale} Studio and six landings fit in both themes`, { timeout: 150_000 }, async t => {
+  const expectedTabs = {
+    es: ['Marco', 'Lienzo', 'Elementos', 'Marca', 'Exportar'],
+    fr: ['Cadre', 'Fond', 'Éléments', 'Marque', 'Export'],
+    de: ['Rahmen', 'Leinwand', 'Elemente', 'Marke', 'Export'],
+  }[locale];
   for (const [width, height] of [[360, 800], [390, 844], [1440, 1100]]) {
     for (const theme of ['light', 'dark']) {
       const size = width < 1024 ? { width, height, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { ...viewport, width, height };
       const { page, errors } = await openPage(t, size, theme);
       const label = width + '×' + height + ' ' + theme;
       const horizontalFit = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth);
-      for (const route of ['/es/', '/es/og-image-generator/', '/es/url-to-launch-image/']) {
+      for (const { id, paths } of registry.pairedPages) {
+        const route = paths[locale];
         await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
         assert.equal(await page.$eval('html', html => html.dataset.theme), theme);
         assert.ok(await horizontalFit(), label + ' ' + route);
-        if (route === '/es/' || route === '/es/url-to-launch-image/') {
+        if (id === 'home' || id === 'url-to-launch-image') {
           assert.equal(await page.$eval('#landing-default-cta', el => getComputedStyle(el).display), 'none', label + ' ' + route);
         }
         await page.click('.lang-menu summary');
         assert.ok(await horizontalFit(), label + ' open menu ' + route);
+        assert.equal(await page.$$eval('.lang-menu li', rows => rows.length), 4);
+        assert.ok(await page.$eval('.lang-menu-list', list => list.getBoundingClientRect().right <= innerWidth + 1));
       }
-      await page.goto(origin + '/?editor=1&lang=es', { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/?editor=1&lang=' + locale, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#studio-canvas', { visible: true });
       assert.ok(await page.$('.theme-' + theme));
       assert.ok(await horizontalFit(), label + ' Studio');
@@ -346,17 +506,33 @@ test('Spanish Studio and landings fit 360×800, 390×844 and 1440×1100 in both 
             share: canvas.getBoundingClientRect().height / workspace.getBoundingClientRect().height,
             dockFit: dock.scrollWidth <= dock.clientWidth + 1 && dock.getBoundingClientRect().height <= 48,
             tabs: [...document.querySelectorAll('[data-inspector-tabs] > button')].map(button => button.textContent.trim()),
+            singleRow: [...document.querySelectorAll('[data-inspector-tabs] > button')].every(button => {
+              const label = document.createRange();
+              label.selectNodeContents(button.querySelector('span'));
+              return label.getClientRects().length === 1 && button.scrollWidth <= button.clientWidth + 1;
+            }),
           };
         });
         assert.ok(measurements.vertical && measurements.dockFit, label + ' ' + JSON.stringify(measurements));
         assert.ok(measurements.share >= .55, label + ' canvas share ' + measurements.share);
-        assert.deepEqual(measurements.tabs, ['Marco', 'Lienzo', 'Elementos', 'Marca', 'Exportar']);
+        assert.deepEqual(measurements.tabs, expectedTabs);
+        assert.ok(measurements.singleRow, label + ' tab labels fit');
         assert.equal(await page.$('[data-studio-lang-trigger]'), null);
         await page.click('[data-mobile-more-trigger]');
         const buttons = '[data-mobile-more-menu] [data-mobile-lang-option]';
         await page.waitForSelector(buttons, { visible: true });
-        assert.ok(await page.$$eval(buttons, nodes => nodes.every(button => button.getBoundingClientRect().height >= 44)));
-        await page.click(buttons + '[data-mobile-lang-option="en"]');
+        const cells = await page.$$eval(buttons, nodes => nodes.map(button => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return { x, y, width, height };
+        }));
+        assert.equal(cells.length, 4);
+        assert.ok(cells.every(cell => cell.height >= 44 && cell.width === cells[0].width));
+        assert.equal(cells[0].x, cells[2].x);
+        assert.equal(cells[1].x, cells[3].x);
+        assert.equal(cells[0].y, cells[1].y);
+        assert.equal(cells[2].y, cells[3].y);
+        assert.ok(cells[0].x < cells[1].x && cells[0].y < cells[2].y);
+        await page.click('[data-mobile-more-menu] [data-mobile-lang-option="en"]');
         await page.waitForFunction(() => document.documentElement.lang === 'en');
         assert.equal(await page.$('[data-mobile-more-menu]'), null);
       } else {
@@ -381,7 +557,9 @@ test('Spanish Studio and landings fit 360×800, 390×844 and 1440×1100 in both 
           assert.ok(Math.abs(bar.picker.top - bar.ai.top) <= 8, `${label} ${w}x${h} top bar wrapped unexpectedly`);
         }
         const anglesText = await page.$eval('[data-3d-angles]', el => el.textContent);
-        assert.ok(anglesText.includes('Frontal plano') && anglesText.includes('Horizonte 3D'), label + ' Spanish 3D angles');
+        for (const key of ['angleFlatName', 'angleTiltLeftName', 'angleTiltRightName', 'angleDramaticName', 'angleFloatName', 'angleHorizonName']) {
+          assert.ok(anglesText.includes(messages[locale][key]), `${label} ${locale} ${key}`);
+        }
         assert.ok(!anglesText.includes('Front Flat'), label + ' English angle leak');
         if (theme === 'light') {
           const colors = await page.evaluate(() => {
