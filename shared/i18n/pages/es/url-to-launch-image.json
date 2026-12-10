@@ -1,0 +1,112 @@
+{
+  "meta": {
+    "title": "Crea una imagen de lanzamiento desde una URL | DevSnapKit",
+    "description": "Pega una URL pública y genera un borrador con una captura y texto de tu sitio. Edita y exporta tu imagen para Product Hunt, X, LinkedIn u Open Graph.",
+    "image": "/seo/examples/lp-url-launch.webp",
+    "imageAlt": "Imagen de lanzamiento generada a partir de una página pública, con una captura y un titular extraído del sitio"
+  },
+  "navigation": {
+    "features": "Tamaños",
+    "workflow": "Guía",
+    "faq": "Preguntas frecuentes"
+  },
+  "hero": {
+    "eyebrow": "IMÁGENES DE LANZAMIENTO DESDE UNA URL",
+    "title": "Crea una imagen de lanzamiento desde tu sitio web",
+    "description": "Pega una URL pública para capturar la sección principal y extraer su texto. Revisa el borrador en Studio y exporta una imagen para Product Hunt, X, LinkedIn u Open Graph.",
+    "cta": "Abrir Studio",
+    "facts": "3 capturas gratuitas con IA, sin cuenta. Pro ofrece 20 al día por un pago único de $9.9 USD."
+  },
+  "form": {
+    "eyebrow": "CREA DESDE LA URL DE TU PRODUCTO",
+    "placeholder": "Pega una URL (p. ej., tuproducto.com)",
+    "label": "URL pública del sitio web",
+    "submit": "Crear desde URL con IA",
+    "alternative": "O",
+    "upload": "sube una captura en Studio"
+  },
+  "image": {
+    "src": "/seo/examples/lp-url-launch.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Composición Editorial de habitquests.org con marco inclinado, titular extraído y color de marca",
+    "caption": "Ejemplo de composición Editorial generado a partir de habitquests.org."
+  },
+  "benefits": [
+    [
+      "Captura de páginas públicas",
+      "Studio abre un borrador con la imagen y el texto extraídos de la página."
+    ],
+    [
+      "Cinco composiciones editables",
+      "Elige Editorial, Centro, Oscuro, Dividido o Dúo."
+    ],
+    [
+      "Tamaños para compartir",
+      "Adapta la imagen a las dimensiones de cada plataforma."
+    ]
+  ],
+  "features": {
+    "eyebrow": "TAMAÑOS DE LANZAMIENTO",
+    "title": "Una captura, varios destinos",
+    "items": [
+      [
+        "Product Hunt",
+        "1270×760 px para la galería. Usa Editorial o Dúo para mostrar la interfaz."
+      ],
+      [
+        "X y LinkedIn",
+        "1600×900 px para X o 1200×627 px para LinkedIn. Revisa que el titular se lea en el tamaño final."
+      ],
+      [
+        "Open Graph",
+        "1200×630 px para la vista previa de tu enlace."
+      ]
+    ]
+  },
+  "workflow": {
+    "title": "Cómo pasar de la URL a la imagen",
+    "intro": "Envía una página pública. Studio inicia la captura automáticamente.",
+    "steps": [
+      [
+        "Pega la URL pública de tu producto",
+        "Usa una página accesible sin iniciar sesión, como la página principal de tu producto."
+      ],
+      [
+        "Revisa lo que se capturó",
+        "Comprueba la captura, el titular y la descripción que se extrajeron de la página. Puedes ajustar el texto antes de aplicar el borrador."
+      ],
+      [
+        "Elige una composición y exporta",
+        "Prueba Editorial, Centro, Oscuro, Dividido o Dúo. Aplica el diseño al lienzo, ajusta las dimensiones y descarga el resultado."
+      ],
+      [
+        "Usa tu propia captura si el sitio bloquea el acceso",
+        "Si el sitio exige iniciar sesión, bloquea la captura o no responde, sube una imagen desde tu dispositivo y edítala en Studio."
+      ]
+    ]
+  },
+  "faq": [
+    [
+      "¿Cómo convierto una URL en una imagen de lanzamiento?",
+      "Pega una URL pública para iniciar la captura. Studio prepara un borrador editable con la captura de la página y el texto que pudo extraer. Revisa el resultado, elige una composición y expórtala."
+    ],
+    [
+      "¿Qué pasa si la página exige iniciar sesión o bloquea la captura?",
+      "Solo se capturan páginas públicas que permiten el acceso automatizado. Si la captura falla, puedes subir una imagen desde tu dispositivo y seguir editando en el navegador."
+    ],
+    [
+      "¿Cuántas capturas con IA puedo hacer?",
+      "El plan gratuito incluye 3 capturas sin iniciar sesión. Pro cuesta $9.9 USD en un solo pago e incluye 20 capturas al día."
+    ],
+    [
+      "¿Puedo modificar el borrador antes de exportar?",
+      "Sí. Puedes revisar y editar el texto, cambiar la composición y sustituir la captura antes de exportar un PNG, WebP o JPEG."
+    ]
+  ],
+  "closing": {
+    "title": "Prepara la imagen de tu próximo lanzamiento",
+    "description": "Pega la URL de tu producto y revisa el borrador en Studio.",
+    "cta": "Crear una imagen desde URL"
+  }
+}

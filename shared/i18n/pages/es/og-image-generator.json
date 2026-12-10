@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "title": "Generador de imágenes OG gratis (1200×630) | DevSnapKit",
+    "description": "Crea una imagen Open Graph de 1200×630 a partir de tu captura. Añade un titular, fondo y logotipo y exporta el resultado en tu navegador.",
+    "image": "/seo/examples/og-styled.png",
+    "imageAlt": "Captura de Vite en GitHub con titular y fondo en una imagen Open Graph de 1200×630"
+  },
+  "navigation": {
+    "features": "Detalles",
+    "workflow": "Cómo funciona",
+    "faq": "Preguntas frecuentes"
+  },
+  "hero": {
+    "eyebrow": "GENERADOR DE IMÁGENES OG",
+    "title": "Generador de imágenes OG gratis",
+    "accent": "Open Graph 1200×630 desde tu captura",
+    "description": "Prepara la vista previa de tu enlace. Sube una captura de pantalla, añade un titular y un fondo, y exporta una imagen Open Graph sin salir del navegador.",
+    "cta": "Crear imagen OG de 1200×630"
+  },
+  "upload": {
+    "label": "Sube tu captura",
+    "title": "Arrastra tu captura o haz clic para subirla",
+    "hint": "PNG, WebP o JPEG. El archivo se queda en tu navegador."
+  },
+  "image": {
+    "src": "/seo/examples/og-styled.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "Imagen Open Graph de 1200×630 creada en DevSnapKit con una captura del repositorio público de Vite"
+  },
+  "original": {
+    "src": "/seo/examples/og-original.png",
+    "width": 1280,
+    "height": 800,
+    "alt": "Captura original del repositorio público de Vite en GitHub",
+    "caption": "Captura original"
+  },
+  "comparison": {
+    "title": "De captura a vista previa para compartir",
+    "description": "Desliza para comparar la captura original con la imagen final, que añade un titular y un fondo.",
+    "original": "Captura original",
+    "styled": "Imagen de DevSnapKit",
+    "label": "Desliza para comparar",
+    "rangeLabel": "Mostrar la imagen Open Graph editada",
+    "valueText": "50% del resultado con estilo visible",
+    "caption": "Ejemplo realizado con una captura del repositorio público de Vite en GitHub."
+  },
+  "benefits": [
+    [
+      "Ajuste de 1200×630 incluido",
+      "Selecciona Facebook / OG en el selector de tamaños."
+    ],
+    [
+      "Edición local",
+      "La captura que subes se queda en tu navegador."
+    ],
+    [
+      "Texto, fondo y marca",
+      "Añade un titular, un logotipo y un código QR con el plan gratuito."
+    ]
+  ],
+  "features": {
+    "title": "Cuida los detalles de la vista previa",
+    "eyebrow": "DE CAPTURA A IMAGEN OPEN GRAPH",
+    "image": {
+      "src": "/seo/examples/og-styled.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "La imagen Open Graph final con el titular y la captura a tamaño completo"
+    },
+    "items": [
+      [
+        "Edita el texto en el lienzo",
+        "Ajusta la fuente, el tamaño y la alineación del titular o subtítulo. Comprueba que se lea cuando la vista previa sea pequeña."
+      ],
+      [
+        "Usa el fondo de tu marca",
+        "Elige un color sólido, un degradado o tu propia imagen. El logotipo y el código QR están incluidos en el plan gratuito."
+      ],
+      [
+        "Exporta en tu navegador",
+        "Guarda la imagen final sin enviar tu captura a un servidor de renderizado."
+      ]
+    ]
+  },
+  "workflow": {
+    "title": "Cómo crear y publicar una imagen OG",
+    "intro": "Prepara una imagen de 1200×630 para que acompañe el enlace de tu página.",
+    "steps": [
+      [
+        "Sube una captura",
+        "Captura la página o la aplicación que quieras compartir y arrastra la imagen al generador."
+      ],
+      [
+        "Añade un titular y un fondo",
+        "Pulsa Añadir texto para escribir el titular y ajusta el fondo y el marco al estilo de tu marca."
+      ],
+      [
+        "Exporta la imagen en 1200×630",
+        "Selecciona Facebook / OG y descarga un PNG, WebP o JPEG compatible con tu sitio."
+      ],
+      [
+        "Publica la vista previa",
+        "En tu CMS, selecciona el archivo como imagen para redes sociales. Si editas el HTML, usa la URL pública HTTPS de la imagen en la etiqueta og:image del encabezado. Publica la página y verifica cómo se ve el enlace."
+      ]
+    ]
+  },
+  "faq": [
+    [
+      "¿Qué es una imagen Open Graph?",
+      "Es la imagen que acompaña un enlace cuando una plataforma genera una vista previa. Agrégala a tu sitio mediante la opción de compartir de tu CMS o la etiqueta og:image."
+    ],
+    [
+      "¿Puedo exportar a 1200×630 y al doble de tamaño?",
+      "Sí. El ajuste Facebook / OG ofrece 1200×630 a 1x y 2400×1260 a 2x. Ambos están disponibles gratis. Comprueba los requisitos del sitio donde vas a publicar."
+    ],
+    [
+      "¿Puedo añadir texto y un logotipo sin pagar?",
+      "Sí. Puedes añadir un titular, un subtítulo, tu logotipo y un código QR con el plan gratuito, sin iniciar sesión."
+    ]
+  ],
+  "closing": {
+    "title": "Crea la imagen que acompañará tu enlace",
+    "description": "Sube una captura y prepárala para compartir en Open Graph.",
+    "cta": "Crear imagen OG de 1200×630"
+  }
+}

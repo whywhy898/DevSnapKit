@@ -6,8 +6,31 @@
     "es": { "code": "es", "nativeName": "Español", "shortLabel": "ES", "ogLocale": "es_ES", "prefix": "/es" }
   },
   "pairedPages": [
-    { "id": "home", "paths": { "en": "/", "es": "/es/" } },
-    { "id": "og-image-generator", "paths": { "en": "/og-image-generator/", "es": "/es/og-image-generator/" } },
-    { "id": "url-to-launch-image", "paths": { "en": "/url-to-launch-image/", "es": "/es/url-to-launch-image/" } }
+    { "id": "home", "paths": { "en": "/", "es": "/es/" }, "lastmod": { "en": "2026-12-01", "es": "2026-12-10" } },
+    { "id": "og-image-generator", "paths": { "en": "/og-image-generator/", "es": "/es/og-image-generator/" }, "lastmod": { "en": "2026-11-03", "es": "2026-12-10" } },
+    { "id": "url-to-launch-image", "paths": { "en": "/url-to-launch-image/", "es": "/es/url-to-launch-image/" }, "lastmod": { "en": "2026-12-01", "es": "2026-12-10" } }
+  ],
+  "additionalSitemapPages": [
+    { "path": "/website-to-promo-image/", "lastmod": "2026-12-01" },
+    { "path": "/screenshot-beautifier/", "lastmod": "2026-11-03" },
+    { "path": "/product-hunt-image-maker/", "lastmod": "2026-12-07" },
+    { "path": "/add-text-to-image/", "lastmod": "2026-12-07" },
+    { "path": "/terms/", "lastmod": "2026-11-03" },
+    { "path": "/privacy/", "lastmod": "2026-11-03" },
+    { "path": "/iphone-mockup-generator/", "lastmod": "2026-11-03" },
+    { "path": "/macbook-mockup-generator/", "lastmod": "2026-11-03" },
+    { "path": "/browser-mockup-generator/", "lastmod": "2026-11-03" },
+    { "path": "/screenshot-background-generator/", "lastmod": "2026-11-03" },
+    { "path": "/product-hunt-gallery-image-size/", "lastmod": "2026-12-07" },
+    { "path": "/app-store-screenshot-generator/", "lastmod": "2026-11-03" },
+    { "path": "/twitter-x-post-image-size/", "lastmod": "2026-11-03" },
+    { "path": "/linkedin-post-image-size/", "lastmod": "2026-12-07" },
+    { "path": "/before-after-screenshot/", "lastmod": "2026-11-03" },
+    { "path": "/shots-so-alternative/", "lastmod": "2026-11-03" },
+    { "path": "/xnapper-alternative/", "lastmod": "2026-11-03" },
+    { "path": "/pika-style-alternative/", "lastmod": "2026-11-03" },
+    { "path": "/screely-alternative/", "lastmod": "2026-11-03" },
+    { "path": "/cleanshot-alternative/", "lastmod": "2026-11-03" },
+    { "path": "/shotgenio-alternative/", "lastmod": "2026-11-03" }
   ]
 }

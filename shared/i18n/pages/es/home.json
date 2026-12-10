@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "title": "Crea imágenes de lanzamiento y mockups | DevSnapKit",
+    "description": "Convierte una URL pública en una imagen de lanzamiento con IA o añade marcos, fondos y texto a tus capturas de pantalla. Empieza gratis.",
+    "image": "/og-image.png",
+    "imageAlt": "DevSnapKit convierte sitios web y capturas en imágenes de lanzamiento"
+  },
+  "navigation": {
+    "features": "Funciones",
+    "workflow": "Cómo funciona",
+    "faq": "Preguntas frecuentes"
+  },
+  "hero": {
+    "eyebrow": "IMÁGENES DE LANZAMIENTO Y MOCKUPS",
+    "title": "Convierte una URL o captura en",
+    "accent": "una imagen lista para compartir",
+    "description": "Pega la URL pública de tu producto para capturar su página con IA, o sube tus propias capturas y añade marcos, fondos y títulos desde el navegador.",
+    "cta": "Abre Studio",
+    "facts": "Empieza gratis, sin cuenta. Pro cuesta $9.9 USD en un pago único."
+  },
+  "form": {
+    "eyebrow": "CREA DESDE LA URL DE TU PRODUCTO",
+    "placeholder": "Pega una URL (p. ej., tuproducto.com)",
+    "label": "URL pública del sitio web",
+    "submit": "Crear desde URL con IA",
+    "alternative": "O",
+    "upload": "sube una captura en Studio"
+  },
+  "video": {
+    "label": "Demostración de cómo capturar un sitio, elegir una composición y exportar en Studio",
+    "pause": "Pausar",
+    "pauseLabel": "Pausar el video de demostración"
+  },
+  "benefits": [
+    [
+      "Parte de una URL o de tus capturas",
+      "Captura un sitio público con IA o edita imágenes locales."
+    ],
+    [
+      "Tu marca en el plan gratuito",
+      "Añade títulos, un logotipo y un código QR sin pagar."
+    ],
+    [
+      "Dimensiones listas para publicar",
+      "Exporta en PNG, WebP o JPEG para tus redes y vistas previas."
+    ]
+  ],
+  "features": {
+    "title": "Diseña con tus propias capturas",
+    "eyebrow": "FUNCIONES DE STUDIO",
+    "image": {
+      "src": "/welcome/feature-mockup.webp",
+      "width": 1562,
+      "height": 1108,
+      "alt": "Captura de un producto con marco de ventana y fondo personalizado"
+    },
+    "items": [
+      [
+        "Marcos, fondos y texto",
+        "Personaliza la composición y combina dos capturas si quieres mostrar más de una pantalla."
+      ],
+      [
+        "Formatos para compartir",
+        "Elige las dimensiones para Open Graph, Product Hunt, X, LinkedIn y otras plataformas."
+      ],
+      [
+        "Edición local",
+        "Las capturas que cargas en Studio se procesan en tu navegador. La captura de una URL pública usa el servicio de captura web."
+      ]
+    ]
+  },
+  "workflow": {
+    "title": "De la primera captura al archivo final",
+    "intro": "Empieza con una imagen de tu dispositivo o con la página pública de tu producto.",
+    "steps": [
+      [
+        "Elige el material de partida",
+        "Pega una URL pública para crear un borrador o sube una captura desde tu dispositivo."
+      ],
+      [
+        "Revisa el diseño en Studio",
+        "Añade texto y ajusta el fondo, el marco y el tamaño. Si empiezas con una URL, revisa el contenido extraído antes de aplicar el borrador."
+      ],
+      [
+        "Descarga la imagen",
+        "Elige el formato y el tamaño de salida y exporta tu imagen."
+      ]
+    ]
+  },
+  "faq": [
+    [
+      "¿Qué incluye el plan gratuito?",
+      "Incluye texto, logotipos, códigos QR, exportación 1x y 2x y 3 capturas web con IA. Puedes empezar sin crear una cuenta."
+    ],
+    [
+      "¿Qué incluye DevSnapKit Pro?",
+      "Por $9.9 USD en un solo pago, desbloqueas plantillas premium, la opción de exportar en 4K, exportación por lotes, degradados premium y 20 capturas web al día."
+    ],
+    [
+      "¿Mis capturas de pantalla se suben a un servidor?",
+      "Los archivos que cargas desde tu dispositivo se procesan en tu navegador. Si pegas una URL pública, el servicio de captura visita ese sitio para generar el borrador."
+    ]
+  ],
+  "closing": {
+    "title": "Prepara tu próxima imagen de lanzamiento",
+    "description": "Empieza con una captura de pantalla o con la URL pública de tu producto.",
+    "cta": "Abrir Studio"
+  },
+  "application": {
+    "description": "Estudio para crear imágenes de lanzamiento desde sitios públicos y editar capturas con marcos, texto, logotipos y códigos QR.",
+    "free": "DevSnapKit Gratis",
+    "pro": "DevSnapKit Pro (acceso de por vida)",
+    "proDescription": "Pago único de 9.90 USD para acceder a Pro de por vida, sin suscripción."
+  },
+  "site": {
+    "home": "Inicio de DevSnapKit",
+    "skip": "Saltar al contenido",
+    "nav": "Navegación principal",
+    "language": "Idioma",
+    "theme": "Tema",
+    "themeAria": "Cambiar el tema de color",
+    "tools": "Herramientas en español",
+    "guides": "Guías en inglés",
+    "englishGuides": [
+      {
+        "path": "/product-hunt-image-maker/",
+        "label": "Imágenes para Product Hunt"
+      },
+      {
+        "path": "/add-text-to-image/",
+        "label": "Añadir texto a una imagen"
+      }
+    ],
+    "pages": {
+      "home": "Inicio",
+      "og-image-generator": "Generador de imágenes OG",
+      "url-to-launch-image": "Imágenes de lanzamiento desde URL"
+    },
+    "footerText": "Capturas y mockups en tu navegador.",
+    "footerStudio": "Abrir Studio",
+    "terms": "Términos del servicio (en inglés)",
+    "privacy": "Política de privacidad (en inglés)",
+    "contact": "Contacto"
+  }
+}

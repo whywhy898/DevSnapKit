@@ -87,7 +87,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   for (const [rel, html] of Object.entries(renderLegalPages())) {
     const file = path.join(root, rel);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, html);
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== html) {
+      fs.writeFileSync(file, html);
+    }
     console.log('legal page:', rel);
   }
 }

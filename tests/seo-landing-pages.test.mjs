@@ -96,10 +96,14 @@ test('text page uses one sparse source and the actual export throughout the firs
   assert.match(html, /class="compare-before"><img src="\/seo\/examples\/text-before-caption\.png" width="2400" height="1376"/);
 });
 
-test('sitemap publishes exactly the homepage, four canonical tools, the guides and the legal pages', () => {
+test('sitemap publishes all canonical English and localized pages', () => {
   const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
   const guides = JSON.parse(read('../tests/fixtures/seo-guides.json')).map(guide => guide.slug);
-  assert.deepEqual(urls.sort(), ['https://devsnapkit.com/', ...slugs.map(slug => `https://devsnapkit.com/${slug}/`), ...guides.map(slug => `https://devsnapkit.com/${slug}/`), 'https://devsnapkit.com/terms/', 'https://devsnapkit.com/privacy/'].sort());
+  const { siteUrl, defaultLocale, pairedPages } = JSON.parse(read('../shared/i18n/locales.json'));
+  const localized = pairedPages.flatMap(page => Object.entries(page.paths)
+    .filter(([locale]) => locale !== defaultLocale)
+    .map(([, pathname]) => new URL(pathname, siteUrl).href));
+  assert.deepEqual(urls.sort(), ['https://devsnapkit.com/', ...slugs.map(slug => `https://devsnapkit.com/${slug}/`), ...guides.map(slug => `https://devsnapkit.com/${slug}/`), 'https://devsnapkit.com/terms/', 'https://devsnapkit.com/privacy/', ...localized].sort());
 });
 
 test('shared presentation keeps new image ratios intrinsic and reduced-motion content visible', () => {

@@ -98,3 +98,17 @@ html.no-url-kit .hero-alt-row{display:none}
 .hero-drop.is-dragging{outline:3px solid var(--accent);outline-offset:2px}
 .hero-actions .button{white-space:normal;text-align:center;max-width:100%}
 @media(max-width:767px){.hero-actions{max-width:none}.hero-drop{min-height:84px;padding:14px 16px}}
+/* Native language switcher shared by paired landing pages. */
+.lang-menu{position:relative;flex:none}
+.lang-toggle{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:999px;background:var(--raised);color:var(--ink);cursor:pointer;list-style:none;white-space:nowrap}
+.lang-toggle::-webkit-details-marker{display:none}
+.lang-toggle:hover,.lang-menu[open] .lang-toggle{background:var(--surface)}
+.lang-menu-list{position:absolute;inset:calc(100% + 6px) 0 auto auto;z-index:20;min-width:9rem;max-width:calc(100vw - 36px);list-style:none;margin:0;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--ink);box-shadow:0 8px 24px var(--shadow)}
+.lang-menu-list a{display:flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:8px}
+.lang-menu-list a:hover,.lang-menu-list a[aria-current="page"]{background:var(--surface)}
+.lang-menu-list a[aria-current="page"]{color:var(--accent)}
+.localized-landing .hero-copy,.localized-landing .hero-url-kit__input-wrap,.localized-landing .compare-control input{min-width:0}
+.localized-landing .button{white-space:normal;text-align:center}
+.localized-landing .site-footer>div{flex-wrap:wrap}
+@media(max-width:767px){.lang-toggle{min-height:38px;font-size:10px}.localized-landing .guide-figure{min-width:0}}
+@media(max-width:360px){.lang-toggle{min-height:36px;padding-inline:7px}}

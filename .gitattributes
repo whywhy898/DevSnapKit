@@ -5,3 +5,10 @@ public/designed/examples/collection/premium-trio-samples.json text eol=lf
 public/designed/examples/next-stage/*.svg text eol=lf
 public/designed/examples/next-stage/samples.json text eol=lf
 public/designed/examples/next-stage/album-cover-provenance.json text eol=lf
+
+# The locale generator verifies the exact source bytes on every platform.
+/index.html text eol=lf
+public/es/**/*.html text eol=lf
+public/og-image-generator/index.html text eol=lf
+public/url-to-launch-image/index.html text eol=lf
+public/sitemap.xml text eol=lf

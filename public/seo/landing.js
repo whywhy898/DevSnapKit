@@ -1,23 +1,86 @@
+const root = document.documentElement;
+const STRINGS = {
+  en: {
+    themeLight: "Light",
+    themeDark: "Dark",
+    themeLightAria: "Switch to light theme",
+    themeDarkAria: "Switch to dark theme",
+    reveal: "{percent}% of the styled export revealed",
+    videoPlay: "Play",
+    videoPause: "Pause",
+    videoPlayAria: "Play demo video",
+    videoPauseAria: "Pause demo video",
+    ctaLabel: "Open the Studio",
+    ctaEyebrow: "DEVSNAPKIT STUDIO",
+    ctaTitle: "Turn screenshots into polished mockups",
+    ctaText: "Add a frame, background and headline, then export, right in your browser.",
+    ctaMini: "Free • No uploads",
+    ctaMeta: "Free • 100% in-browser • No uploads",
+    ctaCloseAria: "Dismiss the studio card",
+    urlEmpty: "Enter your public website URL (e.g. honeywerank.com).",
+    urlInvalid: "Enter a valid http:// or https:// website URL.",
+    urlProtocol: "Only http:// and https:// websites are supported.",
+    urlPrivate: "Localhost and raw IP addresses are not allowed.",
+    uploadTooLarge: "That image is over 15MB. Choose a smaller screenshot."
+  },
+  es: {
+    themeLight: "Claro",
+    themeDark: "Oscuro",
+    themeLightAria: "Cambiar al tema claro",
+    themeDarkAria: "Cambiar al tema oscuro",
+    reveal: "{percent}% del resultado con estilo visible",
+    videoPlay: "Reproducir",
+    videoPause: "Pausar",
+    videoPlayAria: "Reproducir el video de demostración",
+    videoPauseAria: "Pausar el video de demostración",
+    ctaLabel: "Abrir Studio",
+    ctaEyebrow: "DEVSNAPKIT STUDIO",
+    ctaTitle: "Convierte tus capturas en mockups",
+    ctaText: "Añade un marco, un fondo y un titular, y exporta la imagen desde tu navegador.",
+    ctaMini: "Gratis • Sin subir archivos",
+    ctaMeta: "Gratis • En tu navegador • Sin subir archivos",
+    ctaCloseAria: "Cerrar la tarjeta de Studio",
+    urlEmpty: "Introduce la URL pública de tu sitio web (p. ej., tuproducto.com).",
+    urlInvalid: "Introduce una URL válida con http:// o https://.",
+    urlProtocol: "Solo se admiten sitios web con http:// o https://.",
+    urlPrivate: "No se admiten localhost ni direcciones IP directas.",
+    uploadTooLarge: "Esa imagen supera los 15 MB. Elige una captura más ligera."
+  }
+};
+const strings = STRINGS[root.lang?.toLowerCase().split('-')[0]] ?? STRINGS.en;
+
+for (const menu of document.querySelectorAll('.lang-menu')) {
+  document.addEventListener('click', event => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  });
+  menu.addEventListener('keydown', event => {
+    if (menu.open && event.key === 'Escape') {
+      event.preventDefault();
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
+}
+
 const comparison = document.querySelector('[data-comparison]');
 const reveal = document.querySelector('#reveal');
 if (comparison && reveal) {
   const updateReveal = () => {
     const position = Number(reveal.value);
     comparison.style.setProperty('--reveal', `${position}%`);
-    reveal.setAttribute('aria-valuetext', `${100 - position}% of the styled export revealed`);
+    reveal.setAttribute('aria-valuetext', strings.reveal.replace('{percent}', String(100 - position)));
   };
   reveal.addEventListener('input', updateReveal);
   updateReveal();
 }
 
-const root = document.documentElement;
 const themeToggle = document.querySelector('.theme-toggle');
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : systemTheme.matches;
 const syncThemeLabel = () => {
   if (!themeToggle) return;
-  themeToggle.textContent = isDark() ? 'Light' : 'Dark';
-  themeToggle.setAttribute('aria-label', `Switch to ${isDark() ? 'light' : 'dark'} theme`);
+  themeToggle.textContent = isDark() ? strings.themeLight : strings.themeDark;
+  themeToggle.setAttribute('aria-label', isDark() ? strings.themeLightAria : strings.themeDarkAria);
 };
 themeToggle?.addEventListener('click', () => {
   root.dataset.theme = isDark() ? 'light' : 'dark';
@@ -66,7 +129,7 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   try { if (Number(localStorage.getItem(KEY)) > Date.now()) return; } catch {}
   const body = document.body;
   const href = body.dataset.studioCta || '/?editor=1';
-  const label = body.dataset.studioCtaLabel || 'Open the Studio';
+  const label = body.dataset.studioCtaLabel || strings.ctaLabel;
   const primary = document.querySelector('.hero-copy a.button');
   if (!primary) return;
   let started = false;
@@ -106,14 +169,14 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     card = document.createElement('aside');
     card.className = 'studio-cta';
     card.setAttribute('aria-label', 'DevSnapKit Studio');
-    card.innerHTML = '<button class="studio-cta__close" type="button" aria-label="Dismiss the studio card"><span aria-hidden="true">×</span></button>'
-      + '<div class="studio-cta__top"><div><p class="studio-cta__eyebrow"><span aria-hidden="true">✦</span> DEVSNAPKIT STUDIO</p>'
-      + '<p class="studio-cta__title">Turn screenshots into polished mockups</p>'
-      + '<p class="studio-cta__text">Add a frame, background and headline, then export, right in your browser.</p></div>'
+    card.innerHTML = '<button class="studio-cta__close" type="button" aria-label="' + strings.ctaCloseAria + '"><span aria-hidden="true">×</span></button>'
+      + '<div class="studio-cta__top"><div><p class="studio-cta__eyebrow"><span aria-hidden="true">✦</span> ' + strings.ctaEyebrow + '</p>'
+      + '<p class="studio-cta__title">' + strings.ctaTitle + '</p>'
+      + '<p class="studio-cta__text">' + strings.ctaText + '</p></div>'
       + '<img class="studio-cta__visual" src="/seo/examples/cta-thumb.webp" width="336" height="237" alt="" loading="lazy" decoding="async"></div>'
-      + '<p class="studio-cta__mini"><strong>DevSnapKit Studio</strong>Free • No uploads</p>'
+      + '<p class="studio-cta__mini"><strong>DevSnapKit Studio</strong>' + strings.ctaMini + '</p>'
       + '<a class="studio-cta__button"><span></span><span aria-hidden="true">↗</span></a>'
-      + '<p class="studio-cta__meta">Free • 100% in-browser • No uploads</p>';
+      + '<p class="studio-cta__meta">' + strings.ctaMeta + '</p>';
     const link = card.querySelector('.studio-cta__button');
     link.setAttribute('href', href);
     link.firstChild.textContent = label;
@@ -145,8 +208,8 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
   if (!video || !toggle) return;
   const sync = () => {
     const paused = video.paused;
-    toggle.textContent = paused ? 'Play' : 'Pause';
-    toggle.setAttribute('aria-label', paused ? 'Play demo video' : 'Pause demo video');
+    toggle.textContent = paused ? strings.videoPlay : strings.videoPause;
+    toggle.setAttribute('aria-label', paused ? strings.videoPlayAria : strings.videoPauseAria);
     toggle.setAttribute('aria-pressed', String(paused));
   };
   if (reducedMotion.matches) {
@@ -197,7 +260,7 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     showError('');
     const raw = (input?.value || '').trim();
     if (!raw) {
-      showError('Enter your public website URL (e.g. honeywerank.com).');
+      showError(strings.urlEmpty);
       input?.focus();
       return;
     }
@@ -206,11 +269,11 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     try {
       parsed = new URL(withScheme);
     } catch {
-      showError('Enter a valid http:// or https:// website URL.');
+      showError(strings.urlInvalid);
       return;
     }
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      showError('Only http:// and https:// websites are supported.');
+      showError(strings.urlProtocol);
       return;
     }
     const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
@@ -223,10 +286,12 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
       /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ||
       host.includes(':')
     ) {
-      showError('Localhost and raw IP addresses are not allowed.');
+      showError(strings.urlPrivate);
       return;
     }
-    location.assign(`/?editor=1#from_url=${encodeURIComponent(parsed.toString())}`);
+    const target = form.dataset.studioTarget || '/?editor=1';
+    window.DevSnapKitAnalytics?.track('seo_editor_open', { method: 'landing_url_form' });
+    location.assign(`${target}#from_url=${encodeURIComponent(parsed.toString())}`);
   });
 })();
 
@@ -241,7 +306,7 @@ if (!reducedMotion.matches && 'IntersectionObserver' in window) {
     if (!main) return;
     if (main.size > 15 * 1024 * 1024 || images[1]?.size > 15 * 1024 * 1024) {
       const error = zone?.querySelector('[data-seo-upload-error]');
-      if (error) error.textContent = 'That image is over 15MB. Choose a smaller screenshot.';
+      if (error) error.textContent = strings.uploadTooLarge;
       return;
     }
     const api = window.DevSnapKitPendingImage;

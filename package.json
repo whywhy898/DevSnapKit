@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-legal-pages.mjs && tsc && vite build && node scripts/version-seo-assets.mjs",
+    "build": "node scripts/build-legal-pages.mjs && node scripts/build-i18n-pages.mjs && tsc && vite build && node scripts/version-seo-assets.mjs",
     "preview": "vite preview",
     "test:security": "node --test tests/security*.test.mjs",
     "test:pricing": "node --test tests/pricing.test.mjs",

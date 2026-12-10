@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://devsnapkit.com/</loc>
     <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://devsnapkit.com/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://devsnapkit.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://devsnapkit.com/"/>
+  </url>
+  <url>
+    <loc>https://devsnapkit.com/og-image-generator/</loc>
+    <lastmod>2026-11-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://devsnapkit.com/og-image-generator/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://devsnapkit.com/es/og-image-generator/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://devsnapkit.com/og-image-generator/"/>
   </url>
   <url>
     <loc>https://devsnapkit.com/url-to-launch-image/</loc>
     <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://devsnapkit.com/url-to-launch-image/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://devsnapkit.com/es/url-to-launch-image/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://devsnapkit.com/url-to-launch-image/"/>
   </url>
   <url>
     <loc>https://devsnapkit.com/website-to-promo-image/</loc>
@@ -14,10 +27,6 @@
   </url>
   <url>
     <loc>https://devsnapkit.com/screenshot-beautifier/</loc>
-    <lastmod>2026-11-03</lastmod>
-  </url>
-  <url>
-    <loc>https://devsnapkit.com/og-image-generator/</loc>
     <lastmod>2026-11-03</lastmod>
   </url>
   <url>
@@ -95,5 +104,26 @@
   <url>
     <loc>https://devsnapkit.com/shotgenio-alternative/</loc>
     <lastmod>2026-11-03</lastmod>
+  </url>
+  <url>
+    <loc>https://devsnapkit.com/es/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://devsnapkit.com/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://devsnapkit.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://devsnapkit.com/"/>
+  </url>
+  <url>
+    <loc>https://devsnapkit.com/es/og-image-generator/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://devsnapkit.com/og-image-generator/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://devsnapkit.com/es/og-image-generator/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://devsnapkit.com/og-image-generator/"/>
+  </url>
+  <url>
+    <loc>https://devsnapkit.com/es/url-to-launch-image/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://devsnapkit.com/url-to-launch-image/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://devsnapkit.com/es/url-to-launch-image/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://devsnapkit.com/url-to-launch-image/"/>
   </url>
 </urlset>
