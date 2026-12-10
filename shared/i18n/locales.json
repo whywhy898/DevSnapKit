@@ -1,0 +1,13 @@
+{
+  "siteUrl": "https://devsnapkit.com",
+  "defaultLocale": "en",
+  "locales": {
+    "en": { "code": "en", "nativeName": "English", "shortLabel": "EN", "ogLocale": "en_US", "prefix": "" },
+    "es": { "code": "es", "nativeName": "Español", "shortLabel": "ES", "ogLocale": "es_ES", "prefix": "/es" }
+  },
+  "pairedPages": [
+    { "id": "home", "paths": { "en": "/", "es": "/es/" } },
+    { "id": "og-image-generator", "paths": { "en": "/og-image-generator/", "es": "/es/og-image-generator/" } },
+    { "id": "url-to-launch-image", "paths": { "en": "/url-to-launch-image/", "es": "/es/url-to-launch-image/" } }
+  ]
+}

@@ -1,4 +1,5 @@
 import { isProductHuntGalleryEntry } from './templates/collection/scenes';
+import { stripLocalePrefix } from './i18n/config';
 
 export type SeoFunnel = 'beautifier' | 'og' | 'producthunt' | 'text';
 
@@ -22,7 +23,8 @@ export function seoFunnelFromParams(params: { get(name: string): string | null }
   try {
     const url = new URL(referrer);
     if (origin && url.origin !== origin) return null;
-    const path = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
+    const pathname = stripLocalePrefix(url.pathname);
+    const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
     return PATHS[path] ?? null;
   } catch {
     return null;

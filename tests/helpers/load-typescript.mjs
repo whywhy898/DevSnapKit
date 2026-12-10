@@ -20,6 +20,7 @@ export function createTypeScriptLoader(root) {
     let resolved=path.resolve(root,file);
     if(!path.extname(resolved))resolved=['.ts','.tsx'].map(ext=>resolved+ext).find(p=>fs.existsSync(p))||resolved;
     if(resolved.endsWith('.css'))return {};
+    if(resolved.endsWith('.json'))return nodeRequire(resolved);
     if(cache.has(resolved))return cache.get(resolved).exports;
     const mod={exports:{}};cache.set(resolved,mod);
     const source=ts.transpileModule(fs.readFileSync(resolved,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
