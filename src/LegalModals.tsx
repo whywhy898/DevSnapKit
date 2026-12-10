@@ -67,25 +67,25 @@ export const LegalModals: React.FC<LegalModalsProps> = ({ activeModal, onClose }
               <CheckCircle2 className="w-6 h-6" />
               <h2 className="text-xl font-black text-white">{t('refundTitle')}</h2>
             </div>
-            <p className="text-xs text-slate-400">Zero Risk • 100% Satisfaction Guarantee</p>
+            <p className="text-xs text-slate-400">{t('refundSubtitle')}</p>
 
             <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
-              <p className="font-semibold text-white">We want you to be 100% delighted with DevSnapKit.</p>
+              <p className="font-semibold text-white">{t('refundHeadline')}</p>
               <p>
-                If DevSnapKit does not save you hours of design time or make your product look significantly more professional, simply email us within <strong>30 days of purchase</strong> and we will issue a full 100% refund to your original payment method via Creem.
+                {t('refundBodyPrefix')} <strong>{t('refundBodyWindow')}</strong> {t('refundBodySuffix')}
               </p>
             </div>
 
             <h3 className="text-base font-bold text-white pt-2">{t('refundRequest')}</h3>
             <p>
-              Send an email to <a href="mailto:support@devsnapkit.com" className="text-indigo-400 underline font-mono">support@devsnapkit.com</a> with:
+              {t('refundEmailIntro')} <a href="mailto:support@devsnapkit.com" className="text-indigo-400 underline font-mono">support@devsnapkit.com</a> {t('refundEmailWith')}
             </p>
             <ul className="list-disc list-inside space-y-1 text-slate-400 pl-2">
-              <li>Your Creem Order ID or Payer Email</li>
-              <li>Optional: A brief sentence on how we can improve (appreciated, but not required)</li>
+              <li>{t('refundOrderItem')}</li>
+              <li>{t('refundFeedbackItem')}</li>
             </ul>
             <p className="text-xs text-slate-400">
-              Refunds are processed within 12 business hours.
+              {t('refundProcessingTime')}
             </p>
           </div>
         )}

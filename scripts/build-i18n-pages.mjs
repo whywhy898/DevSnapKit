@@ -146,10 +146,10 @@ function renderPage(page, locale, content, site, englishHome) {
   const faq = content.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`);
   const brand = (width, withStudio = false) => `<a class="brand" href="${esc(home)}" aria-label="${esc(site.home)}"><img src="/favicon.svg" alt="" width="${width}" height="${width}">DevSnap<span>Kit</span>${withStudio ? '<small>STUDIO</small>' : ''}</a>`;
   const sectionLink = (section, label) => `<a href="#${section}">${esc(label)}</a>`;
-  const cta = label => `<a class="button" href="${esc(target)}">${esc(label)} <span aria-hidden="true">↗</span></a>`;
+  const cta = (label, id = '') => `<a${id ? ` id="${id}"` : ''} class="button" href="${esc(target)}">${esc(label)} <span aria-hidden="true">↗</span></a>`;
   const isGuide = page.id === 'url-to-launch-image';
   const bodyStyle = content.original ? ' style="--case-ratio:1200/630"' : '';
-  const bodyClass = `localized-landing${content.video ? '' : ' task-page'}${isGuide ? ' guide-page' : ''}`;
+  const bodyClass = `localized-landing${content.video ? ' localized-home' : ' task-page'}${isGuide ? ' guide-page' : ''}`;
   const siteLinks = pairedPages.filter(item => item.paths[locale]).map(item =>
     `<a href="${esc(item.paths[locale])}"${item.id === page.id ? ' aria-current="page"' : ''}>${esc(site.pages[item.id])}</a>`,
   );
@@ -169,13 +169,14 @@ function renderPage(page, locale, content, site, englishHome) {
   <meta property="og:description" content="${esc(meta.description)}">
   <meta property="og:url" content="${esc(canonical)}">
   <meta property="og:image" content="${esc(url(meta.image))}">
-  <meta property="og:image:alt" content="${esc(meta.imageAlt)}">
+  ${meta.imageWidth ? `<meta property="og:image:width" content="${esc(meta.imageWidth)}">\n  ` : ''}${meta.imageHeight ? `<meta property="og:image:height" content="${esc(meta.imageHeight)}">\n  ` : ''}<meta property="og:image:alt" content="${esc(meta.imageAlt)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${esc(meta.title)}">
   <meta name="twitter:description" content="${esc(meta.description)}">
   <meta name="twitter:image" content="${esc(url(meta.image))}">
   <meta name="twitter:image:alt" content="${esc(meta.imageAlt)}">
   ${headAlternates(page.paths, locale).replaceAll('\n', '\n  ')}
+  <link rel="preload" href="/seo/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>${content.video ? '\n  <link rel="preload" href="/welcome/url-to-kit-hero-poster.webp" as="image" fetchpriority="high">' : ''}
   <link rel="stylesheet" href="/seo/landing.css">${isGuide ? '\n  <link rel="stylesheet" href="/seo/guide.css">' : ''}
   <script>try{const t=localStorage.getItem('devsnapkit_landing_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <script type="application/ld+json">${ld}</script>
@@ -201,7 +202,7 @@ function renderPage(page, locale, content, site, englishHome) {
         <p class="hero-description">${esc(hero.description)}</p>
         <div class="hero-actions">
           ${content.upload ? renderUpload(content.upload) : ''}
-          ${cta(hero.cta)}
+          ${cta(hero.cta, content.form ? 'landing-default-cta' : '')}
           ${content.form ? renderForm(content.form, target) : ''}
         </div>${hero.facts ? `\n        <p class="hero-meta">${esc(hero.facts)}</p>` : ''}
       </div>

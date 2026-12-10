@@ -326,6 +326,9 @@ test('Spanish Studio and landings fit 360×800, 390×844 and 1440×1100 in both 
         await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
         assert.equal(await page.$eval('html', html => html.dataset.theme), theme);
         assert.ok(await horizontalFit(), label + ' ' + route);
+        if (route === '/es/' || route === '/es/url-to-launch-image/') {
+          assert.equal(await page.$eval('#landing-default-cta', el => getComputedStyle(el).display), 'none', label + ' ' + route);
+        }
         await page.click('.lang-menu summary');
         assert.ok(await horizontalFit(), label + ' open menu ' + route);
       }

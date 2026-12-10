@@ -13,6 +13,8 @@
   <meta property="og:description" content="Convierte una URL pública en una imagen de lanzamiento con IA o añade marcos, fondos y texto a tus capturas de pantalla. Empieza gratis.">
   <meta property="og:url" content="https://devsnapkit.com/es/">
   <meta property="og:image" content="https://devsnapkit.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="DevSnapKit convierte sitios web y capturas en imágenes de lanzamiento">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Crea imágenes de lanzamiento y mockups | DevSnapKit">
@@ -24,6 +26,8 @@
   <link rel="alternate" hreflang="x-default" href="https://devsnapkit.com/">
   <meta property="og:locale" content="es_ES">
   <meta property="og:locale:alternate" content="en_US">
+  <link rel="preload" href="/seo/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/welcome/url-to-kit-hero-poster.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="/seo/landing.css">
   <script>try{const t=localStorage.getItem('devsnapkit_landing_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"DevSnapKit Studio","url":"https://devsnapkit.com/es/","description":"Estudio para crear imágenes de lanzamiento desde sitios públicos y editar capturas con marcos, texto, logotipos y códigos QR.","applicationCategory":"DesignApplication","operatingSystem":"All","isAccessibleForFree":true,"offers":[{"@type":"Offer","name":"DevSnapKit Gratis","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},{"@type":"Offer","name":"DevSnapKit Pro (acceso de por vida)","description":"Pago único de 9.90 USD para acceder a Pro de por vida, sin suscripción.","price":"9.90","priceCurrency":"USD","availability":"https://schema.org/InStock","priceValidUntil":"2027-12-31","url":"https://devsnapkit.com/es/"}],"creator":{"@type":"Organization","name":"DevSnapKit","email":"support@devsnapkit.com","url":"https://devsnapkit.com/"},"inLanguage":"es"}</script>
@@ -31,7 +35,7 @@
   <script src="/seo/attribution.js" defer></script>
   <script src="/seo/landing.js" defer></script>
 </head>
-<body class="localized-landing" data-studio-cta="/?editor=1&amp;lang=es" data-studio-cta-label="Abre Studio" data-studio-cta-disabled="true">
+<body class="localized-landing localized-home" data-studio-cta="/?editor=1&amp;lang=es" data-studio-cta-label="Abre Studio" data-studio-cta-disabled="true">
   <a class="skip-link" href="#main">Saltar al contenido</a>
   <header class="site-header wrap">
     <a class="brand" href="/es/" aria-label="Inicio de DevSnapKit"><img src="/favicon.svg" alt="" width="30" height="30">DevSnap<span>Kit</span><small>STUDIO</small></a>
@@ -55,7 +59,7 @@
         <p class="hero-description">Pega la URL pública de tu producto para capturar su página con IA, o sube tus propias capturas y añade marcos, fondos y títulos desde el navegador.</p>
         <div class="hero-actions">
 
-          <a class="button" href="/?editor=1&amp;lang=es">Abre Studio <span aria-hidden="true">↗</span></a>
+          <a id="landing-default-cta" class="button" href="/?editor=1&amp;lang=es">Abre Studio <span aria-hidden="true">↗</span></a>
           <form id="landing-url-kit-form" class="hero-url-kit" data-landing-url-kit data-studio-target="/?editor=1&amp;lang=es" novalidate>
   <div class="hero-url-kit__kicker">CREA DESDE LA URL DE TU PRODUCTO</div>
   <div class="hero-url-kit__shell">

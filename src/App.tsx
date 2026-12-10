@@ -2688,7 +2688,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <summary
                   data-studio-lang-trigger
                   aria-label={t('languageMenu', { language: SUPPORTED_LOCALES[locale].nativeName })}
-                  className="h-8 px-2 rounded-lg border border-slate-200/80 dark:border-white/10 flex items-center gap-1.5 text-xs font-semibold cursor-pointer list-none"
+                  className="h-8 px-2 rounded-lg border border-slate-200/80 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer list-none [&::-webkit-details-marker]:hidden"
                 >
                   <Globe className="w-3.5 h-3.5" aria-hidden="true" />
                   {SUPPORTED_LOCALES[locale].shortLabel}
@@ -2703,7 +2703,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       lang={option.code}
                       aria-current={locale === option.code ? 'true' : undefined}
                       disabled={isLoadingLocale}
-                      className="w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/10 aria-[current=true]:font-bold"
+                      className="w-full rounded-lg px-3 py-2 text-left text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 aria-[current=true]:font-bold cursor-pointer"
                       onClick={event => {
                         const menu = event.currentTarget.closest('details');
                         if (menu) {
@@ -2912,7 +2912,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       <span>{t('resetStyling')}</span>
                     </button>
 
-                    <div className="border-t border-white/10 pt-2" role="group" aria-label={t('language')}>
+                    <div className="border-t border-slate-200 dark:border-white/10 pt-2" role="group" aria-label={t('language')}>
                       <div className="px-3 text-[11px] font-semibold">{t('language')}</div>
                       <div className="flex flex-wrap gap-1">
                         {Object.values(SUPPORTED_LOCALES).map(option => (
@@ -2935,7 +2935,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       </div>
                     </div>
 
-                    <div className="pt-1 mt-1 border-t border-white/10 flex items-center justify-between px-2 py-1 text-[11px] opacity-75">
+                    <div className="pt-1 mt-1 border-t border-slate-200 dark:border-white/10 flex items-center justify-between px-2 py-1 text-[11px] opacity-75">
                       <a href="/privacy/" target="_blank" rel="noopener" className="hover:underline">{t('privacy')}</a>
                       <a href="/terms/" target="_blank" rel="noopener" className="hover:underline">{t('terms')}</a>
                       <button

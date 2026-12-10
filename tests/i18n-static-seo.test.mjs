@@ -82,11 +82,18 @@ test('the Spanish pages publish usable Spanish entry content and matching struct
   assert.deepEqual(schema(launch).mainEntity.map(item => [item.name, item.acceptedAnswer.text]), visible);
   for (const html of [home, launch]) {
     assert.equal(decode(html.match(/data-studio-target="([^"]+)"/)[1]), '/?editor=1&lang=es');
+    assert.match(html, /id="landing-default-cta"/);
     assert.match(html, /Crear desde URL con IA/);
     assert.match(html, /placeholder="Pega una URL/);
   }
+  assert.doesNotMatch(tool, /id="landing-default-cta"/);
+  assert.match(home, /class="localized-landing localized-home"/);
+  assert.match(home, /<link rel="preload" href="\/welcome\/url-to-kit-hero-poster\.webp" as="image" fetchpriority="high">/);
   assert.equal(decode(tool.match(/data-studio-cta="([^"]+)"/)[1]), '/?editor=1&aspect=og&scene=og&from=og-image-generator&lang=es');
   for (const html of [home, tool, launch]) {
+    assert.match(html, /<link rel="preload" href="\/seo\/manrope-latin\.woff2" as="font" type="font\/woff2" crossorigin>/);
+    assert.match(html, /<meta property="og:image:width" content="\d+">/);
+    assert.match(html, /<meta property="og:image:height" content="\d+">/);
     assert.doesNotMatch(html, />\s*(?:Open the Studio|Upload your screenshot|AI Launch from URL|Main navigation)\s*</);
     assert.match(html, /href="\/terms\/" hreflang="en"[^>]*>[^<]+en inglés/);
     assert.match(html, /href="\/privacy\/" hreflang="en"[^>]*>[^<]+en inglés/);

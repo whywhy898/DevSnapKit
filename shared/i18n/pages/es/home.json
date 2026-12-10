@@ -3,6 +3,8 @@
     "title": "Crea imágenes de lanzamiento y mockups | DevSnapKit",
     "description": "Convierte una URL pública en una imagen de lanzamiento con IA o añade marcos, fondos y texto a tus capturas de pantalla. Empieza gratis.",
     "image": "/og-image.png",
+    "imageWidth": 1200,
+    "imageHeight": 630,
     "imageAlt": "DevSnapKit convierte sitios web y capturas en imágenes de lanzamiento"
   },
   "navigation": {

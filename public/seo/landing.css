@@ -47,11 +47,11 @@
 .guides-nav{border-top:0;padding-top:0;font-weight:600}
 /* Keep caption boxes on a solid theme surface in dark mode. */
 .hero-stage{background:var(--surface) var(--studio-backdrop) center/cover}
-#landing .hero{padding-block:40px 56px;gap:48px}
-#landing .hero .eyebrow{margin-bottom:14px}
-#landing .hero h1{font-size:clamp(40px,4.4vw,58px);letter-spacing:-2.4px;line-height:1.07;margin-bottom:16px}
-#landing .hero-description{max-width:472px;line-height:1.65;margin:0 0 24px}
-#landing .hero-art{padding-bottom:0}
+#landing .hero,.localized-home .hero{padding-block:40px 56px;gap:48px}
+#landing .hero .eyebrow,.localized-home .hero .eyebrow{margin-bottom:14px}
+#landing .hero h1,.localized-home .hero h1{font-size:clamp(40px,4.4vw,58px);letter-spacing:-2.4px;line-height:1.07;margin-bottom:16px}
+#landing .hero-description,.localized-home .hero-description{max-width:472px;line-height:1.65;margin:0 0 24px}
+#landing .hero-art,.localized-home .hero-art{padding-bottom:0}
 .hero-stage--video{padding:14px}
 .hero-demo-frame{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--raised);box-shadow:0 14px 32px rgba(15,23,42,.16)}
 .hero-demo-video{display:block;width:100%;height:100%;object-fit:cover}
@@ -88,8 +88,8 @@ html.no-url-kit .hero-alt-row{display:none}
 .hero-alt-link:hover{color:var(--accent);text-decoration-color:var(--accent)}
 .hero-meta{margin:20px 0 0;font-size:12px;line-height:1.6;color:var(--muted);font-weight:500}
 .hero-meta small{display:inline-block;margin-left:5px;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.3px}
-@media(max-width:1024px){#landing .hero{padding-block:32px 48px;gap:32px}}
-@media(max-width:767px){#landing .hero{padding-block:26px 34px;gap:28px}#landing .hero h1{font-size:clamp(34px,9vw,50px);letter-spacing:-1.8px}.hero-stage--video{padding:10px}.hero-url-kit__shell{border-radius:18px;padding:8px;flex-direction:column;align-items:stretch;gap:8px}.hero-url-kit__input-wrap{padding:2px 8px}.hero-url-kit__btn{width:100%}}
+@media(max-width:1024px){#landing .hero,.localized-home .hero{padding-block:32px 48px;gap:32px}}
+@media(max-width:767px){#landing .hero,.localized-home .hero{padding-block:26px 34px;gap:28px}#landing .hero h1,.localized-home .hero h1{font-size:clamp(34px,9vw,50px);letter-spacing:-1.8px}.hero-stage--video{padding:10px}.hero-url-kit__shell{border-radius:18px;padding:8px;flex-direction:column;align-items:stretch;gap:8px}.hero-url-kit__input-wrap{padding:2px 8px}.hero-url-kit__btn{width:100%}}
 .hero-drop{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;width:100%;min-height:96px;padding:16px 18px;border:1.5px dashed var(--accent);border-radius:16px;background:var(--tint);cursor:pointer}
 .hero-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .hero-drop-title{font-size:14px;font-weight:800;letter-spacing:-.2px}

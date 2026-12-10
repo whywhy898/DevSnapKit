@@ -30,7 +30,7 @@ export function TextControls({ document, editor, disabled, onDuplicateText, expo
     <button type="button" aria-label={t('addAnotherText')} disabled={disabled || document.layers.length >= 20} onClick={() => { editor.add(); revealCanvasEditor(); }} className="elements-add"><Plus size={16} aria-hidden="true" />{' ' + t('addText')}</button>
     <label className="elements-select-label">{t('selectedText')}
     <select aria-label={t('currentText')} className={field + ' w-full'} value={editor.activeId ?? ''} onChange={event => editor.select(event.target.value || null)}>
-      <option value="">{t('noTextSelected')}</option>{document.layers.map((layer, i) => <option value={layer.id} key={layer.id}>{i + 1}. {layer.content.trim().slice(0, 24) || '(empty)'}</option>)}
+      <option value="">{t('noTextSelected')}</option>{document.layers.map((layer, i) => <option value={layer.id} key={layer.id}>{i + 1}. {layer.content.trim().slice(0, 24) || t('emptyTextLabel')}</option>)}
     </select></label>
     {active && <section data-text-properties className="element-text-properties">
       <div className="element-object-title"><h3>{t('text')}</h3><div className="element-actions"><button type="button" className="element-action element-duplicate" aria-label={t('duplicateText')} title={t('duplicateText')} disabled={disabled || document.layers.length >= 20} onClick={() => onDuplicateText(active.id)}><Copy size={16} aria-hidden="true" /><span className="sr-only">{t('duplicateText')}</span></button><button type="button" aria-label={t('deleteText')} title={t('deleteText')} className="element-action element-delete" onClick={editor.remove}><Trash2 size={16} aria-hidden="true" /><span className="sr-only">{t('deleteText')}</span></button></div></div>

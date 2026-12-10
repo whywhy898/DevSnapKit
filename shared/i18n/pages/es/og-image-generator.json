@@ -3,6 +3,8 @@
     "title": "Generador de imágenes OG gratis (1200×630) | DevSnapKit",
     "description": "Crea una imagen Open Graph de 1200×630 a partir de tu captura. Añade un titular, fondo y logotipo y exporta el resultado en tu navegador.",
     "image": "/seo/examples/og-styled.png",
+    "imageWidth": 1200,
+    "imageHeight": 630,
     "imageAlt": "Captura de Vite en GitHub con titular y fondo en una imagen Open Graph de 1200×630"
   },
   "navigation": {
