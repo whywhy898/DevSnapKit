@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const { siteUrl, defaultLocale, locales, pairedPages, additionalSitemapPages } = JSON.parse(read('shared/i18n/locales.json'));
+const { siteUrl, defaultLocale, locales, pairedPages, additionalSitemapPages, seoEntryLabels } = JSON.parse(read('shared/i18n/locales.json'));
 
 const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const url = pathname => new URL(pathname, siteUrl).href;
@@ -248,6 +248,26 @@ ${entries.map(entry => `  <url>
 `;
 }
 
+function renderAttribution() {
+  const defaultPaths = Object.keys(seoEntryLabels).map(id =>
+    pairedPages.find(page => page.id === id)?.paths[defaultLocale] ?? `/${id}/`,
+  );
+  const localizedPaths = Object.keys(locales).filter(locale => locale !== defaultLocale).flatMap(locale =>
+    pairedPages.flatMap(page => page.paths[locale] ? [page.paths[locale]] : []),
+  );
+  const localePrefixes = Object.fromEntries(Object.entries(locales).map(([locale, { prefix }]) => [locale, prefix]));
+  const source = read('public/seo/attribution.js').replace(/\r\n/g, '\n');
+  const block = /  \/\* i18n:attribution:start \*\/[\s\S]*?  \/\* i18n:attribution:end \*\//;
+  if (!block.test(source)) throw new Error('Missing locale registry marker in attribution.js');
+  return source.replace(block, () => [
+    '  /* i18n:attribution:start */',
+    `  const defaultLocale = ${JSON.stringify(defaultLocale)};`,
+    `  const localePrefixes = ${JSON.stringify(localePrefixes)};`,
+    `  const paths = ${JSON.stringify([...defaultPaths, ...localizedPaths])};`,
+    '  /* i18n:attribution:end */',
+  ].join('\n'));
+}
+
 export function renderI18nPages() {
   const outputs = new Map();
   const englishHome = read('index.html');
@@ -261,6 +281,7 @@ export function renderI18nPages() {
     }
   }
   outputs.set('public/sitemap.xml', renderSitemap());
+  outputs.set('public/seo/attribution.js', renderAttribution());
   return outputs;
 }
 

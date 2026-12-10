@@ -12,3 +12,4 @@ public/es/**/*.html text eol=lf
 public/og-image-generator/index.html text eol=lf
 public/url-to-launch-image/index.html text eol=lf
 public/sitemap.xml text eol=lf
+public/seo/attribution.js text eol=lf

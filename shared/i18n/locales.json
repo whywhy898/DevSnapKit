@@ -10,6 +10,13 @@
     { "id": "og-image-generator", "paths": { "en": "/og-image-generator/", "es": "/es/og-image-generator/" }, "lastmod": { "en": "2026-11-03", "es": "2026-12-10" } },
     { "id": "url-to-launch-image", "paths": { "en": "/url-to-launch-image/", "es": "/es/url-to-launch-image/" }, "lastmod": { "en": "2026-12-01", "es": "2026-12-10" } }
   ],
+  "seoEntryLabels": {
+    "screenshot-beautifier": "Screenshot beautifier",
+    "og-image-generator": "OG image generator",
+    "product-hunt-image-maker": "Product Hunt images",
+    "add-text-to-image": "Text on screenshots",
+    "url-to-launch-image": "URL to launch image"
+  },
   "additionalSitemapPages": [
     { "path": "/website-to-promo-image/", "lastmod": "2026-12-01" },
     { "path": "/screenshot-beautifier/", "lastmod": "2026-11-03" },

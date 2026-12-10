@@ -11,6 +11,11 @@ const URL_KIT_TELEMETRY_KEYS = new Set([
   'replacedImage',
   'canvasAspect',
   'method',
+  'locale',
+  'seo_entry',
+  'entry_referrer',
+  'attribution_storage',
+  'event_sequence',
 ]);
 
 function sanitizeUrlKitMetadata(metadata: unknown): Record<string, string | number | boolean> | undefined {
@@ -18,7 +23,17 @@ function sanitizeUrlKitMetadata(metadata: unknown): Record<string, string | numb
   const clean: Record<string, string | number | boolean> = {};
   for (const [key, value] of Object.entries(metadata as Record<string, unknown>)) {
     if (!URL_KIT_TELEMETRY_KEYS.has(key)) continue;
-    if (typeof value === 'boolean') clean[key] = value;
+    if (key === 'locale') {
+      if (typeof value === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(value) && value.length <= 16) clean[key] = value;
+    } else if (key === 'seo_entry') {
+      if (typeof value === 'string' && value.length <= 128 && /^\/(?:[a-z0-9-]+\/)+$/.test(value)) clean[key] = value;
+    } else if (key === 'entry_referrer') {
+      if (typeof value === 'string' && /^[a-z0-9.-]{1,253}$/i.test(value)) clean[key] = value;
+    } else if (key === 'attribution_storage') {
+      if (value === 'session' || value === 'memory') clean[key] = value;
+    } else if (key === 'event_sequence') {
+      if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= 999999999) clean[key] = value;
+    } else if (typeof value === 'boolean') clean[key] = value;
     else if (typeof value === 'number' && Number.isFinite(value)) clean[key] = value;
     else if (typeof value === 'string') clean[key] = value.slice(0, 48);
   }

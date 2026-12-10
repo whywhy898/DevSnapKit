@@ -7,21 +7,21 @@ const file = new URL('../public/seo/attribution.js', import.meta.url);
 const source = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
 const KEY = 'dsk_attribution_v1';
 let sessionSequence = 0;
-function browser({ path = '/screenshot-beautifier/', referrer = 'https://www.google.com/search?q=private', storage = new Map(), denied = false, beacon = true, now = 1_000_000 } = {}) {
+function browser({ path = '/screenshot-beautifier/', referrer = 'https://www.google.com/search?q=private', storage = new Map(), denied = false, beacon = true, now = 1_000_000, language } = {}) {
   const sent = [], fetched = [], listeners = {};
   let clock = now;
   const sessionStorage = {
     getItem(key) { if (denied) throw Error('denied'); return storage.get(key) ?? null; },
     setItem(key, value) { if (denied) throw Error('denied'); storage.set(key, value); },
   };
-  const document = { referrer, addEventListener(name, listener) { listeners[name] = listener; } };
+  const document = { referrer, documentElement: { lang: language }, addEventListener(name, listener) { listeners[name] = listener; } };
   const location = new URL('https://devsnapkit.com' + path);
   const navigator = { userAgent: 'Chrome desktop', sendBeacon(url, blob) { if (beacon === 'throw') throw Error('offline'); if (beacon) sent.push({ url, blob }); return beacon; } };
   const window = { location, sessionStorage, navigator, innerWidth: 1440, crypto: { randomUUID: () => 'abcdefgh-1234-5678-9012-' + String(++sessionSequence).padStart(12, '0') }, fetch: async (url, options) => fetched.push({ url, body: options.body }) };
   const context = vm.createContext({ window, document, navigator, URL, Blob, Math, Date: class extends Date { static now() { return clock; } } });
   vm.runInContext(source, context);
   assert.equal(typeof window.DevSnapKitAnalytics?.track, 'function', 'shared attribution runtime must be available');
-  return { window, storage, listeners, sent, fetched, advance(ms) { clock += ms; }, async payloads() { return Promise.all(sent.map(async x => JSON.parse(await x.blob.text()))); } };
+  return { window, document, storage, listeners, sent, fetched, advance(ms) { clock += ms; }, async payloads() { return Promise.all(sent.map(async x => JSON.parse(await x.blob.text()))); } };
 }
 
 test('landing emits anonymous first-entry context without full referrer or URL queries', async () => {
@@ -143,4 +143,33 @@ test('serialization and synchronous transport errors cannot break editor code', 
   b.window.fetch = () => { throw Error('blocked'); };
   b.window.navigator.sendBeacon = () => false;
   assert.doesNotThrow(() => b.window.DevSnapKitAnalytics.track('page_view'));
+});
+
+test('localized landings and English URL-to-Launch record locale on first entry', async () => {
+  for (const path of ['/es/', '/es/og-image-generator/', '/es/url-to-launch-image/', '/url-to-launch-image/']) {
+    const page = browser({ path });
+    const [event] = await page.payloads();
+    const locale = path.startsWith('/es/') ? 'es' : 'en';
+    assert.equal(event.metadata.seo_entry, path);
+    assert.equal(event.metadata.locale, locale);
+    assert.equal(JSON.parse(page.storage.get(KEY)).entry_locale, locale);
+  }
+});
+
+test('static and live Studio language changes keep the first SEO entry', async () => {
+  const entry = '/es/url-to-launch-image/';
+  const landing = browser({ path: entry });
+  const alternate = browser({ path: '/url-to-launch-image/', storage: landing.storage });
+  alternate.window.DevSnapKitAnalytics.track('seo_editor_open', { method: 'landing_url_form', locale: 'es' });
+  const editor = browser({ path: '/?editor=1&lang=es', storage: landing.storage, language: 'en' });
+  editor.window.DevSnapKitAnalytics.track('url_kit_applied', { hasImage: true });
+  editor.window.location.searchParams.delete('lang');
+  editor.document.documentElement.lang = 'en';
+  editor.window.DevSnapKitAnalytics.track('url_kit_exported', { method: 'download' });
+  const events = [...await landing.payloads(), ...await alternate.payloads(), ...await editor.payloads()];
+  assert.deepEqual(events.map(event => event.metadata.locale), ['es', 'en', 'en', 'es', 'en']);
+  assert.deepEqual(events.map(event => event.metadata.event_sequence), [1, 2, 3, 4, 5]);
+  assert.ok(events.every(event => event.metadata.seo_entry === entry && event.sessionId === events[0].sessionId));
+  assert.equal(events[2].metadata.method, 'landing_url_form');
+  assert.equal(JSON.parse(landing.storage.get(KEY)).entry_locale, 'es');
 });

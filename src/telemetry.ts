@@ -71,6 +71,7 @@ const URL_KIT_SAFE_KEYS = new Set([
   'replacedImage',
   'canvasAspect',
   'method',
+  'locale',
 ]);
 
 function sanitizeUrlKitMetadata(metadata?: Record<string, any>): Record<string, string | number | boolean> | undefined {

@@ -2,10 +2,27 @@
 (function () {
   'use strict';
   if (window.DevSnapKitAnalytics) return;
-  const paths = ['/screenshot-beautifier/', '/og-image-generator/', '/product-hunt-image-maker/', '/add-text-to-image/'];
+  /* i18n:attribution:start */
+  const defaultLocale = "en";
+  const localePrefixes = {"en":"","es":"/es"};
+  const paths = ["/screenshot-beautifier/","/og-image-generator/","/product-hunt-image-maker/","/add-text-to-image/","/url-to-launch-image/","/es/","/es/og-image-generator/","/es/url-to-launch-image/"];
+  /* i18n:attribution:end */
   const key = 'dsk_attribution_v1';
   const timeout = 30 * 60 * 1000;
   const entryPath = path => paths.find(value => value === path || value.slice(0, -1) === path);
+  const registeredLocales = Object.keys(localePrefixes);
+  const prefixes = Object.entries(localePrefixes).filter(([, prefix]) => prefix)
+    .sort((a, b) => b[1].length - a[1].length);
+  const pathLocale = path => prefixes.find(([, prefix]) => path === prefix || path?.startsWith(prefix + '/'))?.[0] ?? defaultLocale;
+  const matchLocale = value => {
+    const code = value?.toLowerCase();
+    return registeredLocales.find(locale => locale.toLowerCase() === code)
+      ?? registeredLocales.find(locale => locale.toLowerCase() === code?.split('-')[0]);
+  };
+  const runtimeLocale = () => {
+    const requested = window.location.pathname === '/' ? new URL(window.location.href).searchParams.get('lang') : null;
+    return matchLocale(requested) ?? matchLocale(document.documentElement?.lang) ?? pathLocale(window.location.pathname);
+  };
   const hostname = value => {
     try {
       const url = new URL(value);
@@ -15,6 +32,7 @@
   const newSession = () => ({
     sid: 's_' + (window.crypto?.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)),
     entry: null,
+    entry_locale: null,
     referrer: hostname(document.referrer),
     sequence: 0,
     lastSeen: Date.now(),
@@ -42,6 +60,7 @@
     }
   }
   const save = () => {
+    state.entry_locale = state.entry ? pathLocale(state.entry) : null;
     try { window.sessionStorage.setItem(key, JSON.stringify(state)); persistent = true; }
     catch { persistent = false; }
   };
@@ -64,6 +83,8 @@
       delete meta.seo_entry;
       delete meta.entry_referrer;
       delete meta.attribution_storage;
+      delete meta.entry_locale;
+      meta.locale = runtimeLocale();
       meta.event_sequence = state.sequence;
       if (state.entry) {
         meta.seo_entry = state.entry;

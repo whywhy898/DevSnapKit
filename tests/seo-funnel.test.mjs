@@ -2,16 +2,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
-const file = new URL('../functions/lib/seo-funnel.ts', import.meta.url);
-const module = { exports: {} };
-if (fs.existsSync(file)) new Function('exports', ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-}).outputText)(module.exports);
-const read = (...args) => { assert.equal(typeof module.exports.readSeoFunnel, 'function', 'SEO cohort report must exist'); return module.exports.readSeoFunnel(...args); };
+function load(relative) {
+  const file = new URL(relative, import.meta.url);
+  const exports = {};
+  const localRequire = name => name.startsWith('.') ? { default: require(fileURLToPath(new URL(name, file))) } : require(name);
+  new Function('exports', 'require', ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText)(exports, localRequire);
+  return exports;
+}
+const { readSeoFunnel: read } = load('../functions/lib/seo-funnel.ts');
 const entry = '/screenshot-beautifier/';
 function fixture() {
   const db = new DatabaseSync(':memory:');
@@ -45,7 +50,10 @@ test('funnel deduplicates sessions and requires landing, editor, own-image uploa
     const result = await read(f.binding);
     assert.equal(result.available, true);
     assert.equal(result.windowDays, 30);
-    assert.equal(result.rows.length, 4);
+    assert.deepEqual(result.rows.map(row => row.entry), [
+      '/screenshot-beautifier/', '/og-image-generator/', '/product-hunt-image-maker/', '/add-text-to-image/',
+      '/url-to-launch-image/', '/es/', '/es/og-image-generator/', '/es/url-to-launch-image/',
+    ]);
     const row = result.rows.find(x => x.entry === entry);
     assert.deepEqual({ ...row, label: undefined }, { entry, label: undefined, landings: 4, editorOpens: 3, uploads: 2, exports: 2, proOpens: 1, checkoutClicks: 1 });
     assert.ok(row.exports <= row.uploads && row.uploads <= row.editorOpens && row.editorOpens <= row.landings);
@@ -96,15 +104,12 @@ test('a real secondary-image upload also completes the upload stage', async () =
 });
 
 test('the real ingestion handler preserves journey metadata for the SQLite cohort report', async () => {
-  const handler = { exports: {} };
-  new Function('exports', ts.transpileModule(fs.readFileSync(new URL('../functions/api/telemetry/event.ts', import.meta.url), 'utf8'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText)(handler.exports);
+  const handler = load('../functions/api/telemetry/event.ts');
   const f = fixture();
   try {
     let sequence = 0;
     for (const event of ['seo_landing_view', 'seo_editor_open', 'upload_image', 'export_image']) {
-      const response = await handler.exports.onRequestPost({ request: new Request('https://devsnapkit.com/api/telemetry/event', {
+      const response = await handler.onRequestPost({ request: new Request('https://devsnapkit.com/api/telemetry/event', {
         method: 'POST', body: JSON.stringify({ event, sessionId: 's_ingest_12345678', path: '/', referrer: 'www.google.com',
           metadata: { seo_entry: entry, entry_referrer: 'www.google.com', attribution_storage: 'session', format: 'png', event_sequence: ++sequence } }),
       }), env: { DB: f.binding } });
@@ -113,5 +118,48 @@ test('the real ingestion handler preserves journey metadata for the SQLite cohor
     const row = (await read(f.binding)).rows.find(x => x.entry === entry);
     assert.equal(row.landings, 1); assert.equal(row.exports, 1);
     assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM events').get().count, 4);
+  } finally { f.db.close(); }
+});
+
+test('both Spanish funnels complete through real ingestion with ordered URL-kit events', async () => {
+  const { onRequestPost } = load('../functions/api/telemetry/event.ts');
+  const f = fixture();
+  try {
+    const flows = [
+      ['/es/og-image-generator/', 'upload_image', 'export_image'],
+      ['/es/url-to-launch-image/', 'url_kit_applied', 'url_kit_exported'],
+    ];
+    for (const [entry, ready, exported] of flows) {
+      let sequence = 0;
+      for (const event of ['seo_landing_view', 'seo_editor_open', exported, ready, exported, 'export_image']) {
+        const response = await onRequestPost({ request: new Request('https://devsnapkit.com/api/telemetry/event', {
+          method: 'POST',
+          body: JSON.stringify({
+            event, sessionId: `s_ingest_spanish_${ready}`, path: event.startsWith('seo_') ? entry : '/',
+            metadata: {
+              seo_entry: entry, locale: 'es', entry_referrer: 'www.google.com', attribution_storage: 'session',
+              event_sequence: ++sequence, url: 'https://example.test/sensitive', name: 'sensitive.png',
+            },
+          }),
+        }), env: { DB: f.binding } });
+        assert.equal(response.status, 200);
+      }
+    }
+    const data = await read(f.binding);
+    assert.ok(data.available);
+    for (const [entry] of flows) {
+      const { landings, editorOpens, uploads, exports } = data.rows.find(row => row.entry === entry);
+      assert.deepEqual([landings, editorOpens, uploads, exports], [1, 1, 1, 1]);
+    }
+    const metadata = f.db.prepare("SELECT metadata FROM events WHERE event_type = 'url_kit_applied'").get().metadata;
+    assert.deepEqual(JSON.parse(metadata), {
+      seo_entry: '/es/url-to-launch-image/', locale: 'es', entry_referrer: 'www.google.com',
+      attribution_storage: 'session', event_sequence: 4,
+    });
+    const urlEvents = f.db.prepare(
+      "DELETE FROM events WHERE event_type = 'export_image' AND json_extract(metadata, '$.seo_entry') = '/es/url-to-launch-image/'",
+    );
+    urlEvents.run();
+    assert.equal((await read(f.binding)).rows.find(row => row.entry === '/es/url-to-launch-image/').exports, 1);
   } finally { f.db.close(); }
 });

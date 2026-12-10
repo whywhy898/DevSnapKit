@@ -1,9 +1,22 @@
-const entries = [
-  ['/screenshot-beautifier/', 'Screenshot beautifier'],
-  ['/og-image-generator/', 'OG image generator'],
-  ['/product-hunt-image-maker/', 'Product Hunt images'],
-  ['/add-text-to-image/', 'Text on screenshots'],
-] as const;
+import localesConfig from '../../shared/i18n/locales.json';
+
+const { defaultLocale, locales, pairedPages, seoEntryLabels } = localesConfig;
+const labels: Record<string, string> = seoEntryLabels;
+const entries: Array<[string, string]> = [
+  ...Object.entries(labels).map(([id, label]): [string, string] => {
+    const paths: Record<string, string> | undefined = pairedPages.find(page => page.id === id)?.paths;
+    return [paths?.[defaultLocale] ?? `/${id}/`, label];
+  }),
+  ...Object.entries(locales).filter(([locale]) => locale !== defaultLocale).flatMap(([locale, { shortLabel }]) =>
+    pairedPages.flatMap((page): Array<[string, string]> => {
+      const paths: Record<string, string> = page.paths;
+      return paths[locale] ? [[paths[locale], `${labels[page.id] ?? 'Homepage'} (${shortLabel})`]] : [];
+    }),
+  ),
+];
+const assetReady = new Set(['upload_image', 'media_slot_add', 'media_slot_replace', 'url_kit_applied']);
+const exported = new Set(['export_image', 'copy_image', 'url_kit_exported']);
+const sqlValues = (values: Iterable<string>) => Array.from(values, value => `'${value.replace(/'/g, "''")}'`).join(', ');
 
 export interface SeoFunnelRow {
   entry: string;
@@ -35,17 +48,15 @@ WHERE created_at >= datetime('now', '-30 days')
   AND +session_id LIKE 's_%'
   AND +session_id != 's_anon'
   AND +event_type IN (
-    'seo_landing_view', 'seo_editor_open', 'upload_image',
-    'media_slot_add', 'media_slot_replace',
-    'export_image', 'copy_image', 'pro_modal_open', 'checkout_click'
+    'seo_landing_view', 'seo_editor_open', 'pro_modal_open', 'checkout_click',
+    ${sqlValues(assetReady)}, ${sqlValues(exported)}
   )
   AND json_valid(metadata)
   AND json_extract(metadata, '$.attribution_storage') = 'session'
   AND json_type(metadata, '$.event_sequence') = 'integer'
   AND json_extract(metadata, '$.event_sequence') BETWEEN 1 AND 999999999
   AND json_extract(metadata, '$.seo_entry') IN (
-    '/screenshot-beautifier/', '/og-image-generator/',
-    '/product-hunt-image-maker/', '/add-text-to-image/'
+    ${sqlValues(entries.map(([entry]) => entry))}
   )
   AND (
     +event_type NOT IN ('media_slot_add', 'media_slot_replace')
@@ -109,7 +120,7 @@ export async function readSeoFunnel(db?: { prepare(sql: string): { all(): Promis
       let uploadedAt: number | undefined;
       for (const e of events) {
         if (
-          (e.type === 'upload_image' || e.type === 'media_slot_add' || e.type === 'media_slot_replace') &&
+          assetReady.has(e.type) &&
           e.order > openedAt &&
           (uploadedAt === undefined || e.order < uploadedAt)
         ) {
@@ -119,7 +130,7 @@ export async function readSeoFunnel(db?: { prepare(sql: string): { all(): Promis
       if (uploadedAt === undefined) continue;
       targetRow.uploads += 1;
 
-      if (events.some(e => (e.type === 'export_image' || e.type === 'copy_image') && e.order > uploadedAt)) {
+      if (events.some(e => exported.has(e.type) && e.order > uploadedAt)) {
         targetRow.exports += 1;
       }
     }

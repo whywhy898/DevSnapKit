@@ -20,6 +20,7 @@ function createTsLoader(extraGlobals = {}) {
       filename = ['.ts', '.tsx'].map(ext => filename + ext).find(fs.existsSync);
     }
     assert.ok(filename && fs.existsSync(filename), `Missing module: ${relative}`);
+    if (filename.endsWith('.json')) return { default: require(filename) };
     if (cache.has(filename)) return cache.get(filename).exports;
 
     const mod = { exports: {} };
