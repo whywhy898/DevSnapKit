@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/context';
+import type { MessageKey } from '../i18n/messages/en';
 import { DEFAULT_LOCALE } from '../i18n/config';
 import { localizeUrlKitError, urlKitLayoutCopy } from '../i18n/urlKitErrors';
 import React, { useEffect, useRef, useState } from 'react';
@@ -9,6 +10,13 @@ import { AiLaunchIcon } from './AiLaunchIcon';
 import { resolveUrlKitPalette, URL_KIT_STYLE_OPTIONS } from './applyDraft';
 import { latencyBucket, normalizeClientUrl, requestUrlKitDraft } from './client';
 import type { UrlKitConfig, UrlKitDraft, UrlKitQuotaInfo, UrlKitStylePreset } from './types';
+
+const sourceLabels: Record<string, MessageKey> = {
+  None: 'urlSourceNone', 'From <h1>': 'urlSourceH1', 'From og:title': 'urlSourceOgTitle',
+  'From <title>': 'urlSourceTitle', 'From hostname': 'urlSourceHost', 'From hero subtitle': 'urlSourceHeroSubtitle',
+  'From og:description': 'urlSourceOgDescription', 'From <meta description>': 'urlSourceMetaDescription',
+};
+const candidateLabels = { hero_top: 'websiteHero', product_ui: 'urlCandidateProduct', feature_section: 'urlCandidateFeature' } as const;
 
 declare global {
   interface Window {
@@ -106,6 +114,8 @@ export function FromUrlModal({
   onApplyDraft,
 }: FromUrlModalProps) {
   const { locale, t } = useI18n();
+  const sourceLabel = (source: string) => locale === DEFAULT_LOCALE ? source
+    : t(Object.prototype.hasOwnProperty.call(sourceLabels, source) ? sourceLabels[source] : 'urlSourceOther');
   const hasProCredential = isProUnlocked && Boolean(storedLicenseKey.trim());
   const [urlInput, setUrlInput] = useState(() => initialUrl || '');
   useEffect(() => {
@@ -1417,7 +1427,7 @@ export function FromUrlModal({
                         }`}
                       >
                         <div className="relative h-12 bg-slate-950 overflow-hidden">
-                          <img src={cand.dataUrl} alt={cand.label} className="w-full h-full object-cover object-top" />
+                          <img src={cand.dataUrl} alt={locale === DEFAULT_LOCALE ? cand.label : t(candidateLabels[cand.kind])} className="w-full h-full object-cover object-top" />
                           {isAiPick && (
                             <span className="absolute top-1 left-1 px-1 py-[1px] rounded bg-emerald-500/90 text-[8px] font-extrabold text-slate-950 leading-none">
                               {t('ai')}
@@ -1425,7 +1435,7 @@ export function FromUrlModal({
                           )}
                         </div>
                         <div className="px-1.5 py-1 text-[9px] font-semibold text-slate-200 truncate">
-                          {cand.label}
+                          {locale === DEFAULT_LOCALE ? cand.label : t(candidateLabels[cand.kind])}
                         </div>
                       </button>
                     );
@@ -1442,7 +1452,7 @@ export function FromUrlModal({
                     {t('headline')}
                   </label>
                   <span data-url-kit-headline-source className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-indigo-300 border border-slate-700">
-                    {draft.headlineSource}
+                    {sourceLabel(draft.headlineSource)}
                   </span>
                 </div>
                 <input
@@ -1462,7 +1472,7 @@ export function FromUrlModal({
                     {t('description')}
                   </label>
                   <span data-url-kit-description-source className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                    {draft.descriptionSource}
+                    {sourceLabel(draft.descriptionSource)}
                   </span>
                 </div>
                 <textarea

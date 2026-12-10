@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../i18n/context';
 import { createPortal } from 'react-dom';
 import { X, Layers3, Lock, Sparkles } from 'lucide-react';
 import { CURATED_TEMPLATE_CATALOG } from './collection/catalog';
@@ -16,6 +17,7 @@ export function TemplateMenu({ canvasSize, onDesignedApply, onClose, suspended =
   onDesignedApply?: (id: CuratedTemplateId) => void;
   onClose?: () => void; suspended?: boolean; isProUnlocked?: boolean; disabled: boolean; busy: boolean; error?: string;
 }) {
+  const { t } = useI18n();
   const [preview, setPreview] = useState<Template | null>(null);
   const [filter, setFilter] = useState('all');
   const [matchingGroup] = useState(() => matchCanvasGroup(groups, canvasSize));
@@ -40,7 +42,7 @@ export function TemplateMenu({ canvasSize, onDesignedApply, onClose, suspended =
     if (!element) return;
     if (suspended) {
       if (element.open) element.close();
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-pro-modal] button[title="Close"]')?.focus());
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-pro-modal] [data-modal-close]')?.focus());
       return;
     }
     if (!element.open) element.showModal();
@@ -54,47 +56,47 @@ export function TemplateMenu({ canvasSize, onDesignedApply, onClose, suspended =
     className="template-gallery">
     <div className="template-gallery-shell">
       <header className="template-gallery-header">
-        <div className="template-gallery-heading"><span className="template-gallery-icon"><Layers3 size={21} /></span><div><h2 id="template-gallery-title">Templates</h2><p>Find a starting point for your next visual.</p></div></div>
-        <button type="button" className="template-gallery-close" aria-label="Close template gallery" onClick={onClose}><X size={19} /></button>
+        <div className="template-gallery-heading"><span className="template-gallery-icon"><Layers3 size={21} /></span><div><h2 id="template-gallery-title">{t('templates')}</h2><p>{t('galleryIntro')}</p></div></div>
+        <button type="button" className="template-gallery-close" aria-label={t('galleryClose')} onClick={onClose}><X size={19} /></button>
       </header>
-      <div className="template-filters" aria-label="Filter templates by aspect ratio">
-        <button type="button" data-template-filter="all" aria-pressed={filter === 'all'} onClick={() => chooseFilter('all')}>All</button>
-        <button type="button" data-template-filter="scenes" aria-pressed={filter === 'scenes'} onClick={() => chooseFilter('scenes')}>Scenes · Free</button>
+      <div className="template-filters" aria-label={t('galleryFilter')}>
+        <button type="button" data-template-filter="all" aria-pressed={filter === 'all'} onClick={() => chooseFilter('all')}>{t('galleryAll')}</button>
+        <button type="button" data-template-filter="scenes" aria-pressed={filter === 'scenes'} onClick={() => chooseFilter('scenes')}>{t('galleryScenes')}</button>
         {groups.map(group => <button key={group.key} type="button" data-template-filter={group.key} aria-pressed={filter === group.key} onClick={() => chooseFilter(group.key)}>{group.key}</button>)}
       </div>
       {matchingGroup && <div className="template-recommendation" data-template-recommendation>
         <span className="template-recommendation-icon" aria-hidden="true"><Sparkles size={18} /></span>
         <div className="template-recommendation-copy">
-          <strong>Matches your canvas ratio · {matchingGroup.key}</strong>
-          <span>{matchingGroup.items.length} matching {matchingGroup.items.length === 1 ? 'template' : 'templates'}</span>
+          <strong>{t('galleryMatch', { ratio: matchingGroup.key })}</strong>
+          <span>{t(matchingGroup.items.length === 1 ? 'galleryOneMatch' : 'galleryManyMatches', { count: matchingGroup.items.length })}</span>
         </div>
-        <button type="button" data-show-matching disabled={filter === matchingGroup.key} onClick={() => chooseFilter(matchingGroup.key)}>{filter === matchingGroup.key ? 'Showing matches' : 'Show matching'}</button>
+        <button type="button" data-show-matching disabled={filter === matchingGroup.key} onClick={() => chooseFilter(matchingGroup.key)}>{filter === matchingGroup.key ? t('galleryShowingMatches') : t('galleryShowMatches')}</button>
       </div>}
-      {busy && <p role="status" className="template-gallery-status">Preparing artwork…</p>}
+      {busy && <p role="status" className="template-gallery-status">{t('galleryPreparing')}</p>}
       {error && <p role="alert" className="template-gallery-error">{error}</p>}
       <div ref={galleryScroll} className="template-gallery-scroll">
-        {!visibleGroups.length && <p className="template-gallery-note">No templates in this size yet. <button type="button" onClick={() => chooseFilter('all')}>View all templates</button></p>}
+        {!visibleGroups.length && <p className="template-gallery-note">{t('galleryEmpty') + ' '}<button type="button" onClick={() => chooseFilter('all')}>{t('galleryViewAll')}</button></p>}
         {visibleGroups.map(group => <section className="template-group" key={group.key}>
-          <div className="template-group-heading"><h3>{group.key}</h3><span>{group.items.length} {group.items.length === 1 ? 'template' : 'templates'}</span></div>
+          <div className="template-group-heading"><h3>{group.key}</h3><span>{t(group.items.length === 1 ? 'galleryTemplate' : 'galleryTemplates', { count: group.items.length })}</span></div>
           <div className="template-gallery-grid">{group.items.map(template => <article className="template-card" key={template.id} data-scene={getSceneTemplate(template.id)?.scene}>
-            <button type="button" aria-label={`Preview ${template.name} template`} onClick={() => setPreview(template)} className={`template-card-image ${template.height > template.width ? 'is-portrait' : template.height === template.width ? 'is-square' : 'is-landscape'}`}>
-              {getSceneTemplate(template.id) ? <SceneArtwork id={template.id} /> : <img className="object-contain" src={template.thumbnail} width={template.width} height={template.height} alt={`${template.name} exported in DevSnapKit`} loading="lazy" />}
+            <button type="button" aria-label={t('galleryPreviewTemplate', { name: template.name })} onClick={() => setPreview(template)} className={`template-card-image ${template.height > template.width ? 'is-portrait' : template.height === template.width ? 'is-square' : 'is-landscape'}`}>
+              {getSceneTemplate(template.id) ? <SceneArtwork id={template.id} /> : <img className="object-contain" src={template.thumbnail} width={template.width} height={template.height} alt={t('galleryExportAlt', { name: template.name })} loading="lazy" />}
             </button>
             <div className="template-card-body">
-              <div className="flex justify-between gap-2 text-sm font-semibold"><span>{template.name}</span><span className={template.tier === 'free' ? 'template-tier-free' : 'template-tier-pro'}>{template.tier === 'free' ? 'Free' : 'Pro'}</span></div>
+              <div className="flex justify-between gap-2 text-sm font-semibold"><span>{template.name}</span><span className={template.tier === 'free' ? 'template-tier-free' : 'template-tier-pro'}>{template.tier === 'free' ? t('free') : 'Pro'}</span></div>
               <p className="template-card-meta">{template.width} × {template.height}</p>
               <p className="template-card-description">{template.description}</p>
               <div className="template-card-actions">
-                <button type="button" onClick={() => setPreview(template)}>Preview</button>
-                <button type="button" disabled={disabled || !onDesignedApply} aria-label={`Apply ${template.name} template`} onClick={event => { lastCard.current = event.currentTarget; onDesignedApply?.(template.id); }}>
-                  {template.tier === 'pro' && !isProUnlocked ? <><Lock size={13} /> Unlock with Pro</> : 'Use template'}
+                <button type="button" onClick={() => setPreview(template)}>{t('galleryPreview')}</button>
+                <button type="button" disabled={disabled || !onDesignedApply} aria-label={t('galleryApply', { name: template.name })} onClick={event => { lastCard.current = event.currentTarget; onDesignedApply?.(template.id); }}>
+                  {template.tier === 'pro' && !isProUnlocked ? <><Lock size={13} /> {t('galleryUnlock')}</> : t('galleryUse')}
                 </button>
               </div>
             </div>
           </article>)}</div>
         </section>)}
       </div>
-      <p className="template-gallery-note">Keeps your screenshots, replaces styling and text. Undo to return to your previous canvas.</p>
+      <p className="template-gallery-note">{t('galleryPreservesImages')}</p>
     </div>
     {preview && <TemplatePreview template={preview} onClose={() => setPreview(null)} />}
   </dialog>;

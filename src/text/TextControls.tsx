@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/context';
+import { DEFAULT_LOCALE } from '../i18n/config';
 import type { CanvasTextDocument } from './types';
 import { AlignLeft, AlignCenter, AlignRight, Copy, Palette, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { useCanvasTextEditor } from './useCanvasTextEditor';
@@ -6,7 +7,7 @@ type Editor = ReturnType<typeof useCanvasTextEditor>;
 const field = 'canvas-text-field min-w-0 rounded-lg border border-white/10 bg-white/[0.04] text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/60';
 const button = field + ' text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 export function TextControls({ document, editor, disabled, onDuplicateText, exportError }: { document: CanvasTextDocument; editor: Editor; disabled: boolean; onDuplicateText: (id: string) => void; exportError?: string }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { active, session } = editor;
   const revealCanvasEditor = () => requestAnimationFrame(() => {
     const input = window.document.querySelector<HTMLTextAreaElement>('[data-text-edit-layout] textarea[data-text-content]');
@@ -71,7 +72,7 @@ export function TextControls({ document, editor, disabled, onDuplicateText, expo
           <label className="flex flex-col gap-1.5 text-xs text-white/60">{t('highlight')}<input type="color" aria-label={t('selectionHighlight')} disabled={editor.editingId !== active.id} defaultValue="#FFE08A" className={field + ' h-10 w-full'} onChange={event => editor.emphasize({ highlightColor: event.target.value })} /></label>
         </div>
       </fieldset>
-      <fieldset className="space-y-3"><legend className="mb-3 text-[11px] font-bold uppercase tracking-wider text-white/50">Color</legend>
+      <fieldset className="space-y-3"><legend className="mb-3 text-[11px] font-bold uppercase tracking-wider text-white/50">{t('color')}</legend>
       <label data-text-color-control className="canvas-text-color-control relative flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 focus-within:ring-2 focus-within:ring-indigo-400">
         <span aria-hidden="true" className="h-8 w-8 shrink-0 rounded-lg border-2 border-slate-400" style={{ backgroundColor: active.color }} />
         <span className="min-w-0 flex-1 text-sm font-semibold">{t('chooseColor')}<span className="block text-[11px] font-normal opacity-70">{t('openColorPalette')}</span></span>
@@ -92,7 +93,7 @@ export function TextControls({ document, editor, disabled, onDuplicateText, expo
     </section>}
     {!active && <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm leading-relaxed text-white/60">{t('useAddTextToCreateATitleOr')}</p>}
     {document.layers.length >= 20 && <p className="w-full text-xs text-amber-300">{t('maximum20TextBoxesDeleteABoxBefore')}</p>}
-    {editor.message && <p role={session?.error || session?.composing ? 'alert' : 'status'} className="w-full text-xs text-amber-300 whitespace-pre-wrap">{editor.message}</p>}
+    {editor.message && <p role={session?.error || session?.composing ? 'alert' : 'status'} className="w-full text-xs text-amber-300 whitespace-pre-wrap">{locale === DEFAULT_LOCALE ? editor.message : t(session?.composing ? 'finishComposingText' : 'textIssueGeneric')}</p>}
     {exportError && <p role="alert" className="w-full text-xs text-red-400 whitespace-pre-wrap">{exportError}</p>}
   </div>;
 }

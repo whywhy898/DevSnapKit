@@ -823,7 +823,12 @@ export default function App() {
   const frozenArtwork = useRef<MockupArtworkProps | null>(null);
   const [assetBusy, setAssetBusy] = useState(false);
   const artworkTasks = useRef<ArtworkTasks>();
-  artworkTasks.current ??= new ArtworkTasks(message => setTextError(message), setAssetBusy);
+  const artworkErrorLocale = useRef({ locale, t });
+  artworkErrorLocale.current = { locale, t };
+  artworkTasks.current ??= new ArtworkTasks(message => {
+    const current = artworkErrorLocale.current;
+    setTextError(current.locale === DEFAULT_LOCALE ? message : current.t('artworkCouldNotBePreparedPleaseTryAgain'));
+  }, setAssetBusy);
   const latestExportInputs = useRef<{ artwork: MockupArtworkProps; snapshot: EditorSnapshot; auto: SceneSize; custom: SceneSize } | null>(null);
   useEffect(() => {
     // Changing away from image background is newer intent than an unfinished
@@ -2291,7 +2296,7 @@ export default function App() {
       }
       if (options?.galleryDuo) next = openProductHuntGallerySlots(next);
       if (editorHistory.applyCommand(next)) { textEditor.select(null); setSelectedObject(null); setSidebarTab('style'); setShowDemoTemplatesMenu(false); }
-    } catch (error) { if (request === templateRequest.current) setTextError(error instanceof Error ? error.message : t('couldNotPrepareDesignedTemplate')); }
+    } catch (error) { if (request === templateRequest.current) setTextError(locale === DEFAULT_LOCALE && error instanceof Error ? error.message : t('couldNotPrepareDesignedTemplate')); }
     finally { if (request === templateRequest.current) { applyingTemplate.current = false; setPreparingTemplate(false); } }
   };
 
@@ -5776,7 +5781,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               </div>
               <div className="flex items-center justify-between py-2.5 last:pb-0">
                 <span className="text-slate-300 font-medium">{t('clearSlot2Image')}</span>
-                <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">Delete / Backspace</kbd>
+                <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">{t('textDeleteKeys')}</kbd>
               </div>
             </div>
 

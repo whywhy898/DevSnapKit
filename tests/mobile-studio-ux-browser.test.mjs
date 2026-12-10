@@ -29,7 +29,7 @@ async function openStudioPage(browser, url, viewport = { width: 1440, height: 11
     localStorage.setItem('devsnapkit_welcome_seen', '1');
     sessionStorage.setItem('dsk_session_id', 'qa_mobile_ux_' + crypto.randomUUID());
   });
-  await page.goto(url, { waitUntil: 'networkidle0' });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#studio-canvas');
   return page;
 }

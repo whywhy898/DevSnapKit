@@ -14,7 +14,7 @@ function dependency(name){
   vm.runInNewContext('(function(module,exports,require){'+fs.readFileSync(nodeRequire.resolve(name),'utf8')+'\n})(module,exports,require)',{module:mod,exports:mod.exports,require:nodeRequire});
   packages.set(name,mod.exports);return mod.exports;
 }
-export function createTypeScriptLoader(root) {
+export function createTypeScriptLoader(root, globals = {}) {
   const cache=new Map();
   const load=file=>{
     let resolved=path.resolve(root,file);
@@ -24,7 +24,7 @@ export function createTypeScriptLoader(root) {
     if(cache.has(resolved))return cache.get(resolved).exports;
     const mod={exports:{}};cache.set(resolved,mod);
     const source=ts.transpileModule(fs.readFileSync(resolved,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-    vm.runInNewContext(source,{module:mod,exports:mod.exports,require:name=>name.startsWith('.')?load(path.resolve(path.dirname(resolved),name)):dependency(name),structuredClone,crypto:globalThis.crypto,console,URL,Math,Number,Set,Map,JSON,Intl});
+    vm.runInNewContext(source,{module:mod,exports:mod.exports,require:name=>name.startsWith('.')?load(path.resolve(path.dirname(resolved),name)):dependency(name),structuredClone,crypto:globalThis.crypto,console,URL,URLSearchParams,Math,Number,Set,Map,JSON,Intl,setTimeout,clearTimeout,...globals});
     return mod.exports;
   };
   return load;

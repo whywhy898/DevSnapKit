@@ -17,10 +17,13 @@ export function SelectionControls({ document: doc, selected, size, tab, layoutMo
   const slots = resolveImageSlots(doc, layoutMode, imageSrc, secondarySrc), image = selected === 'secondary' ? 'secondary' : 'main';
   return <div className="inspector-selection">
     {tab === 'style' && <><section className="inspector-images"><h3>{t('images') + ' '}<span>{slots.filter(slot => slot.loaded).length} / {slots.length}{' ' + t('loaded')}</span></h3>
-      {slots.map(slot => <div key={slot.id} className="inspector-image-row" data-selected={image === slot.id}>
-        <button type="button" className="inspector-image-pick" aria-label={`Select ${slot.label}`} onClick={() => onSelect(slot.id)}><span className="inspector-image-thumb">{(slot.id === 'main' ? imageSrc : secondarySrc) && <img src={(slot.id === 'main' ? imageSrc : secondarySrc)!} alt="" />}</span><span><strong>{slot.label}</strong><small>{(slot.id === 'main' ? imageName : secondaryName) || t('noImageLoaded')}</small></span></button>
-        <button type="button" aria-label={`Replace ${slot.label}`} onClick={() => onReplace(slot.id)}>{t('replace')}</button>
-      </div>)}
+      {slots.map(slot => {
+        const label = t(slot.id === 'main' ? 'image1' : 'image2');
+        return <div key={slot.id} className="inspector-image-row" data-selected={image === slot.id}>
+        <button type="button" className="inspector-image-pick" aria-label={t('selectElement', { label })} onClick={() => onSelect(slot.id)}><span className="inspector-image-thumb">{(slot.id === 'main' ? imageSrc : secondarySrc) && <img src={(slot.id === 'main' ? imageSrc : secondarySrc)!} alt="" />}</span><span><strong>{label}</strong><small>{(slot.id === 'main' ? imageName : secondaryName) || t('noImageLoaded')}</small></span></button>
+        <button type="button" aria-label={t('replaceElement', { label })} onClick={() => onReplace(slot.id)}>{t('replace')}</button>
+        </div>;
+      })}
       {doc && <button type="button" className="inspector-quiet" onClick={() => onChange({ ...doc, detailVisible: !doc.detailVisible, ...(doc.detailVisible ? {} : { hiddenIds: doc.hiddenIds.filter(id => id !== 'secondary') }) })}>{doc.detailVisible ? t('hideImage2') : t('enableImage2')}</button>}
     </section>
     {image === 'main' && (!selected || selected === 'main') && doc?.mediaLayout !== 'independent' && angleControls}

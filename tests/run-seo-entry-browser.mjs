@@ -19,10 +19,22 @@ try {
   await page.setViewport({ width: 1440, height: 1100, deviceScaleFactor: 1 });
   page.setDefaultNavigationTimeout(60000);
   page.on('pageerror', error => results.errors.push(error.message));
+  page.on('dialog', dialog => {
+    if (dialog.type() === 'beforeunload') {
+      void dialog.accept();
+      return;
+    }
+    results.errors.push(`Unexpected ${dialog.type()} dialog: ${dialog.message()}`);
+    void dialog.dismiss();
+  });
   await page.evaluateOnNewDocument(() => localStorage.setItem('devsnapkit_welcome_seen', '1'));
   const open = async search => {
-    await page.goto(`${origin}/${search}`, { waitUntil: 'networkidle0' });
-    await page.waitForSelector('#studio-canvas');
+    await page.goto(`${origin}/${search}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => {
+      const image = document.querySelector('#studio-canvas img');
+      return image?.complete && image.naturalWidth > 0;
+    });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   };
   const size = () => page.$eval('#studio-canvas', node => ({ width: node.offsetWidth, height: node.offsetHeight }));
   const selected = title => page.$eval(`button[title="${title}"]`, node => node.className.includes('bg-white/15'));
@@ -46,14 +58,15 @@ try {
   }
   await open('?editor=1&aspect=og');
   assert.equal(await page.$eval('button[title^="Undo ("]', node => node.disabled), true, 'entry is the history baseline');
-  await clickButton(page, '1:1');
+  await page.click('[data-platform-size-trigger]');
+  await page.click('[data-platform-option="1-1"]');
   await waitSize(1080, 1080);
   await page.waitForFunction(() => !document.querySelector('button[title^="Undo ("]').disabled);
   await clickButton(page, 'Undo');
   await waitSize(1200, 630);
   await clickButton(page, 'Redo');
   await waitSize(1080, 1080);
-  await page.reload({ waitUntil: 'networkidle0' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await waitSize(1200, 630);
   results.cases.push({ case: 'manual changes, undo/redo, refresh', passed: true });
   await open('?editor=1&tool=text');
@@ -71,7 +84,7 @@ try {
   for (const width of [1440, 390]) {
     await page.setViewport({ width, height: 1100, deviceScaleFactor: 1 });
     for (const [slug, expected, canvas] of entries) {
-      await page.goto(`${origin}/${slug}/`, { waitUntil: 'networkidle0' });
+      await page.goto(`${origin}/${slug}/`, { waitUntil: 'domcontentloaded' });
       const targets = await page.$$eval('a[href^="/?"]', nodes => nodes.map(node => new URL(node.href).search));
       assert.ok(targets.length >= 3 && targets.every(target => target === expected), `${slug}: all CTAs`);
       assert.ok(await page.$('[data-seo-upload]'), `${slug}: hero file input`);
@@ -115,7 +128,7 @@ try {
   const bytes = await fs.readFile(downloaded.path);
   assert.deepEqual({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }, { width: 2400, height: 1260 });
   results.cases.push({ case: 'real OG entry PNG export', width: 2400, height: 1260 });
-  await page.goto(legacyPosterUrl(origin + '/?editor=1'), { waitUntil: 'networkidle0' });
+  await page.goto(legacyPosterUrl(origin + '/?editor=1'), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-poster-editor]');
   assert.ok(await page.$('[data-poster-artwork]'));
   assert.equal(await page.$('nav[aria-label="Studio mode"]'), null);

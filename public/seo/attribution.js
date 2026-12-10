@@ -46,7 +46,8 @@
         (saved.referrer === 'direct' || /^[a-z0-9.-]{1,253}$/i.test(saved.referrer)) &&
         Number.isSafeInteger(saved.sequence) && saved.sequence >= 0 && saved.sequence < 999999999 &&
         Number.isFinite(saved.lastSeen) && saved.lastSeen <= Date.now() && Date.now() - saved.lastSeen < timeout) {
-      state = saved;
+      const { sid, entry, referrer, sequence, lastSeen } = saved;
+      state = { sid, entry, referrer, sequence, lastSeen, entry_locale: null };
     }
   } catch {}
   const currentEntry = entryPath(window.location.pathname);

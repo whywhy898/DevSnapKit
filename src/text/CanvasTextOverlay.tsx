@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '../i18n/context';
+import { DEFAULT_LOCALE } from '../i18n/config';
 import type { CanvasTextDocument, CanvasTextLayer, TextCanvasSize, TextReplacementRange } from './types';
 import { textLayoutStyle, TextRunContent } from './textPresentation';
 import { replaceTextContent } from './document';
@@ -193,5 +195,3 @@ function InlineText({ layer, size, draft, light, onChange, onDone, onCancel }: P
       }} />
   </div>;
 }
-import { useI18n } from '../i18n/context';
-import { DEFAULT_LOCALE } from '../i18n/config';
