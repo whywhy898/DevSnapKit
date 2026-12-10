@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
+const registry = require('../shared/i18n/locales.json');
 function load(relative) {
   const file = new URL(relative, import.meta.url);
   const exports = {};
@@ -50,10 +51,13 @@ test('funnel deduplicates sessions and requires landing, editor, own-image uploa
     const result = await read(f.binding);
     assert.equal(result.available, true);
     assert.equal(result.windowDays, 30);
-    assert.deepEqual(result.rows.map(row => row.entry), [
-      '/screenshot-beautifier/', '/og-image-generator/', '/product-hunt-image-maker/', '/add-text-to-image/',
-      '/url-to-launch-image/', '/es/', '/es/og-image-generator/', '/es/url-to-launch-image/',
-    ]);
+    const expected = [
+      ...Object.keys(registry.seoEntryLabels).map(id => `/${id}/`),
+      ...Object.keys(registry.locales).filter(locale => locale !== registry.defaultLocale)
+        .flatMap(locale => registry.pairedPages.map(page => page.paths[locale]).filter(Boolean)),
+    ];
+    assert.equal(expected.length, 23);
+    assert.deepEqual(result.rows.map(row => row.entry), expected);
     const row = result.rows.find(x => x.entry === entry);
     assert.deepEqual({ ...row, label: undefined }, { entry, label: undefined, landings: 4, editorOpens: 3, uploads: 2, exports: 2, proOpens: 1, checkoutClicks: 1 });
     assert.ok(row.exports <= row.uploads && row.uploads <= row.editorOpens && row.editorOpens <= row.landings);
@@ -121,13 +125,14 @@ test('the real ingestion handler preserves journey metadata for the SQLite cohor
   } finally { f.db.close(); }
 });
 
-test('both Spanish funnels complete through real ingestion with ordered URL-kit events', async () => {
+for (const locale of ['es', 'fr', 'de']) test(`${locale} upload, dual-slot and URL-kit funnels complete through real ingestion`, async () => {
   const { onRequestPost } = load('../functions/api/telemetry/event.ts');
   const f = fixture();
   try {
     const flows = [
-      ['/es/og-image-generator/', 'upload_image', 'export_image'],
-      ['/es/url-to-launch-image/', 'url_kit_applied', 'url_kit_exported'],
+      [`/${locale}/og-image-generator/`, 'upload_image', 'export_image'],
+      [`/${locale}/product-hunt-image-maker/`, 'media_slot_replace', 'export_image'],
+      [`/${locale}/url-to-launch-image/`, 'url_kit_applied', 'url_kit_exported'],
     ];
     for (const [entry, ready, exported] of flows) {
       let sequence = 0;
@@ -135,9 +140,10 @@ test('both Spanish funnels complete through real ingestion with ordered URL-kit 
         const response = await onRequestPost({ request: new Request('https://devsnapkit.com/api/telemetry/event', {
           method: 'POST',
           body: JSON.stringify({
-            event, sessionId: `s_ingest_spanish_${ready}`, path: event.startsWith('seo_') ? entry : '/',
+            event, sessionId: `s_ingest_${locale}_${ready}`, path: event.startsWith('seo_') ? entry : '/',
             metadata: {
-              seo_entry: entry, locale: 'es', entry_referrer: 'www.google.com', attribution_storage: 'session',
+              seo_entry: entry, locale, entry_referrer: 'www.google.com', attribution_storage: 'session',
+              ...(ready === 'media_slot_replace' && event === ready ? { slot: 2, size: 1234 } : {}),
               event_sequence: ++sequence, url: 'https://example.test/sensitive', name: 'sensitive.png',
             },
           }),
@@ -149,17 +155,17 @@ test('both Spanish funnels complete through real ingestion with ordered URL-kit 
     assert.ok(data.available);
     for (const [entry] of flows) {
       const { landings, editorOpens, uploads, exports } = data.rows.find(row => row.entry === entry);
-      assert.deepEqual([landings, editorOpens, uploads, exports], [1, 1, 1, 1]);
+      assert.deepEqual([landings, editorOpens, uploads, exports], [1, 1, 1, 1], entry);
     }
     const metadata = f.db.prepare("SELECT metadata FROM events WHERE event_type = 'url_kit_applied'").get().metadata;
     assert.deepEqual(JSON.parse(metadata), {
-      seo_entry: '/es/url-to-launch-image/', locale: 'es', entry_referrer: 'www.google.com',
+      seo_entry: `/${locale}/url-to-launch-image/`, locale, entry_referrer: 'www.google.com',
       attribution_storage: 'session', event_sequence: 4,
     });
     const urlEvents = f.db.prepare(
-      "DELETE FROM events WHERE event_type = 'export_image' AND json_extract(metadata, '$.seo_entry') = '/es/url-to-launch-image/'",
+      "DELETE FROM events WHERE event_type = 'export_image' AND json_extract(metadata, '$.seo_entry') = ?",
     );
-    urlEvents.run();
-    assert.equal((await read(f.binding)).rows.find(row => row.entry === '/es/url-to-launch-image/').exports, 1);
+    urlEvents.run(`/${locale}/url-to-launch-image/`);
+    assert.equal((await read(f.binding)).rows.find(row => row.entry === `/${locale}/url-to-launch-image/`).exports, 1);
   } finally { f.db.close(); }
 });

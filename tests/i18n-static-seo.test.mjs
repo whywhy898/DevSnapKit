@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../', import.meta.url);
 const read = file => readFileSync(new URL(file, root), 'utf8');
 const registry = JSON.parse(read('shared/i18n/locales.json'));
+const translated = Object.keys(registry.locales).filter(locale => locale !== registry.defaultLocale);
 const absolute = path => new URL(path, registry.siteUrl).href;
 const pageFile = path => path === '/' ? 'index.html' : 'public' + path + 'index.html';
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
@@ -22,9 +23,13 @@ test('the generator agrees byte-for-byte and a normal build leaves the source st
   execFileSync(npm, args, { cwd, timeout: 150_000 });
   assert.equal(gitStatus(), before);
   for (const page of registry.pairedPages) {
-    const html = read(pageFile(page.paths.es).replace(/^public/, 'dist'));
-    for (const asset of ['landing.css', 'landing.js', 'attribution.js', 'pending-image.js']) {
-      assert.match(html, new RegExp('/seo/' + asset.replace('.', '\\.') + '\\?v=[a-f0-9]{10}'));
+    for (const locale of translated) {
+      const html = read(pageFile(page.paths[locale]).replace(/^public/, 'dist'));
+      const assets = ['landing.css', 'landing.js', 'attribution.js', 'pending-image.js'];
+      if (page.id === 'add-text-to-image') assets.push('text-guide.css', 'text-demo.js');
+      for (const asset of assets) {
+        assert.match(html, new RegExp('/seo/' + asset.replace('.', '\\.') + '\\?v=[a-f0-9]{10}'));
+      }
     }
   }
 });
@@ -33,7 +38,9 @@ test('exactly the translated page pairs expose reciprocal alternates and matchin
   const sitemap = read('public/sitemap.xml');
   assert.match(sitemap, /xmlns:xhtml="http:\/\/www.w3.org\/1999\/xhtml"/);
   const rows = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, xml]) => [xml.match(/<loc>([^<]+)<\/loc>/)[1], xml]);
-  assert.equal(rows.length, 27);
+  assert.equal(rows.length, 42);
+  assert.equal((sitemap.match(/<xhtml:link\b/g) ?? []).length, 120);
+  assert.equal(registry.additionalSitemapPages.length, 18);
   assert.equal(new Set(rows.map(([url]) => url)).size, rows.length);
   const pairedUrls = new Set(registry.pairedPages.flatMap(page => Object.values(page.paths).map(absolute)));
   for (const page of registry.pairedPages) {
@@ -50,7 +57,7 @@ test('exactly the translated page pairs expose reciprocal alternates and matchin
       const xml = rows.find(([url]) => url === absolute(path))[1];
       assert.deepEqual([...xml.matchAll(/<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/>/g)].map(match => match.slice(1)), expected);
       const menu = html.match(/<details class="lang-menu">([\s\S]*?)<\/details>/)[1];
-      assert.doesNotMatch(menu, /<p\b/);
+      assert.doesNotMatch(menu, /<p\b|button-small|href="\/\?editor/);
       assert.equal((menu.match(/aria-current="page"/g) || []).length, 1);
       for (const [lang, target] of Object.entries(page.paths)) {
         assert.ok(menu.includes('href="' + target + '" hreflang="' + lang + '" lang="' + lang + '"'));
@@ -63,7 +70,43 @@ test('exactly the translated page pairs expose reciprocal alternates and matchin
     assert.doesNotMatch(html, /rel="alternate" hreflang=/, url);
     assert.doesNotMatch(xml, /<xhtml:link\b/, url);
   }
-  assert.equal(readdirSync(new URL('public/es', root), { recursive: true }).filter(name => /\.html$/.test(name)).length, 3);
+  for (const locale of translated) {
+    assert.equal(readdirSync(new URL(`public/${locale}`, root), { recursive: true }).filter(name => /\.html$/.test(name)).length, 6);
+  }
+});
+
+test('localized tool pages wire their entry options, case studies and text walkthroughs', () => {
+  const timing = locale => read(`public/seo/video/add-text-flow.${locale}.vtt`).match(/^\d\d:.* --> .*$/gm);
+  const englishTiming = timing('en');
+  assert.equal(englishTiming.length, 11);
+  for (const locale of translated) {
+    const tool = name => read(pageFile(`/${locale}/${name}/`));
+    const beautifier = tool('screenshot-beautifier');
+    const gallery = tool('product-hunt-image-maker');
+    const text = tool('add-text-to-image');
+    const target = html => decode(html.match(/data-studio-cta="([^"]+)"/)[1]);
+    assert.equal(target(beautifier), `/?editor=1&from=screenshot-beautifier&lang=${locale}`);
+    assert.equal(target(gallery), `/?editor=1&mode=duo&scene=producthunt&slots=2&from=product-hunt-image-maker&lang=${locale}`);
+    assert.equal(target(text), `/?editor=1&tool=text&from=add-text-to-image&lang=${locale}`);
+    for (const name of ['github', 'mdn', 'astro']) assert.ok(beautifier.includes(`/seo/examples/${name}-styled.webp`));
+    assert.ok(beautifier.includes(`href="/${locale}/url-to-launch-image/"`));
+    assert.match(gallery, /data-seo-upload[^>]+\bmultiple\b/);
+    assert.match(gallery, /class="compare-before compare-source-pair"><img[^>]+ph-original\.png[^>]*><img[^>]+ph-secondary-original\.png/);
+    assert.match(gallery, /1270×760/);
+    assert.match(gallery, /\$9\.9 USD/);
+    for (const html of [gallery, text]) assert.equal((html.match(/<article data-scenario>/g) ?? []).length, 3);
+    assert.match(text, /class="hero-demo"/);
+    assert.match(text, /class="demo-dialog"/);
+    assert.ok(text.includes(`src="/seo/video/add-text-flow.${locale}.vtt" srclang="${locale}"`));
+    assert.deepEqual(timing(locale), englishTiming);
+    const steps = text.match(/<ol class="guide-steps">([\s\S]+?)<\/ol>/)[1];
+    assert.equal((steps.match(/<li>/g) ?? []).length, 4);
+    assert.match(steps, /<kbd>Win<\/kbd>.*<kbd>Shift<\/kbd>.*<kbd>S<\/kbd>/);
+    assert.doesNotMatch(text, /aria-label="(?:Play walkthrough|Expand walkthrough|Close expanded walkthrough)"/);
+    for (const html of [read(pageFile(`/${locale}/`)), tool('url-to-launch-image')]) {
+      assert.equal(decode(html.match(/data-studio-target="([^"]+)"/)[1]), `/?editor=1&lang=${locale}`);
+    }
+  }
 });
 
 test('the Spanish pages publish usable Spanish entry content and matching structured data', () => {

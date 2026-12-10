@@ -146,10 +146,10 @@ test('serialization and synchronous transport errors cannot break editor code', 
 });
 
 test('localized landings and English URL-to-Launch record locale on first entry', async () => {
-  for (const path of ['/es/', '/es/og-image-generator/', '/es/url-to-launch-image/', '/url-to-launch-image/']) {
+  for (const path of ['/es/', '/es/og-image-generator/', '/es/url-to-launch-image/', '/fr/product-hunt-image-maker/', '/de/add-text-to-image/', '/url-to-launch-image/']) {
     const page = browser({ path });
     const [event] = await page.payloads();
-    const locale = path.startsWith('/es/') ? 'es' : 'en';
+    const locale = path.match(/^\/(es|fr|de)\//)?.[1] ?? 'en';
     assert.equal(event.metadata.seo_entry, path);
     assert.equal(event.metadata.locale, locale);
     assert.equal(JSON.parse(page.storage.get(KEY)).entry_locale, locale);
@@ -172,4 +172,17 @@ test('static and live Studio language changes keep the first SEO entry', async (
   assert.ok(events.every(event => event.metadata.seo_entry === entry && event.sessionId === events[0].sessionId));
   assert.equal(events[2].metadata.method, 'landing_url_form');
   assert.equal(JSON.parse(landing.storage.get(KEY)).entry_locale, 'es');
+});
+
+test('all four language versions preserve the French gallery as the first entry', async () => {
+  const paths = ['fr', 'de', 'es', 'en'].map(locale => `${locale === 'en' ? '' : '/' + locale}/product-hunt-image-maker/`);
+  const first = browser({ path: paths[0] });
+  const events = [];
+  for (const path of paths) {
+    const page = path === paths[0] ? first : browser({ path, storage: first.storage });
+    events.push(...await page.payloads());
+  }
+  assert.deepEqual(events.map(event => event.metadata.locale), ['fr', 'de', 'es', 'en']);
+  assert.ok(events.every(event => event.metadata.seo_entry === paths[0] && event.sessionId === events[0].sessionId));
+  assert.equal(JSON.parse(first.storage.get(KEY)).entry_locale, 'fr');
 });
