@@ -24,7 +24,9 @@ function loader() {
     }).outputText;
     const localRequire = name =>
       name.startsWith('.')
-        ? load(path.relative(root, path.resolve(path.dirname(filename), name + '.ts')))
+        ? name.endsWith('.json')
+          ? require(path.resolve(path.dirname(filename), name))
+          : load(path.relative(root, path.resolve(path.dirname(filename), name + '.ts')))
         : require(name);
     new Function('require', 'module', 'exports', 'crypto', code)(localRequire, module, module.exports, webcrypto);
     return module.exports;

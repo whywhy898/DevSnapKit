@@ -1,3 +1,6 @@
+import { useI18n } from '../i18n/context';
+import { DEFAULT_LOCALE } from '../i18n/config';
+import { localizeUrlKitError, urlKitLayoutCopy } from '../i18n/urlKitErrors';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, KeyRound, Loader2, RefreshCw, ShieldAlert, Sparkles, Upload, X } from 'lucide-react';
 import { Modal } from '../Modal';
@@ -102,6 +105,7 @@ export function FromUrlModal({
   isRequestActive,
   onApplyDraft,
 }: FromUrlModalProps) {
+  const { locale, t } = useI18n();
   const hasProCredential = isProUnlocked && Boolean(storedLicenseKey.trim());
   const [urlInput, setUrlInput] = useState(() => initialUrl || '');
   useEffect(() => {
@@ -164,6 +168,11 @@ export function FromUrlModal({
   const [errorMessage, setErrorMessage] = useState('');
   const [lastErrorCode, setLastErrorCode] = useState('');
   const [quotaInfo, setQuotaInfo] = useState<UrlKitQuotaInfo | null>(null);
+  const displayedError = lastErrorCode && errorMessage ? localizeUrlKitError(lastErrorCode, errorMessage, t) : errorMessage;
+  const quotaText = quotaInfo && t(quotaInfo.tier === 'pro' || quotaInfo.period === 'daily'
+    ? 'urlProQuota' : quotaInfo.tier === 'free' ? 'urlFreeQuota' : 'urlRemainingQuota', {
+    remaining: quotaInfo.userRemaining, total: quotaInfo.userLimit,
+  });
 
   const [draft, setDraft] = useState<UrlKitDraft | null>(null);
   const [editedHeadline, setEditedHeadline] = useState('');
@@ -215,6 +224,7 @@ export function FromUrlModal({
           sitekey: config.turnstileSiteKey,
           appearance: turnstileAppearanceRef.current,
           theme: document.documentElement.classList.contains('theme-light') ? 'light' : 'dark',
+          language: locale,
           callback: (token: string) => {
             if (!cancelled) {
               turnstileTokenRef.current = token;
@@ -237,7 +247,7 @@ export function FromUrlModal({
               setTurnstileToken('');
               setTurnstileStatus('error');
               turnstileAppearanceRef.current = 'always';
-              setTurnstileError('Security check did not complete. Retry verification or upload a local screenshot.');
+              setTurnstileError(t('securityCheckDidNotCompleteRetryVerificationOr'));
               flushTurnstileWaiters('');
             }
           },
@@ -247,7 +257,7 @@ export function FromUrlModal({
         if (!cancelled) {
           setTurnstileStatus('error');
           turnstileAppearanceRef.current = 'always';
-          setTurnstileError('Could not load security check on a slow connection. Retry verification or upload a local screenshot.');
+          setTurnstileError(t('couldNotLoadSecurityCheckOnASlow'));
           flushTurnstileWaiters('');
         }
       }
@@ -297,6 +307,7 @@ export function FromUrlModal({
     const normalized = normalizeClientUrl(rawUrl);
     if (!normalized.ok) {
       setAutoStartConsumed(true);
+      setLastErrorCode(normalized.errorCode);
       setErrorMessage(normalized.error);
       return;
     }
@@ -304,7 +315,7 @@ export function FromUrlModal({
     const cleanInvite = inviteInput.trim();
     if (!usingPro && config.inviteRequired && !cleanInvite) {
       setAutoStartConsumed(true);
-      setErrorMessage('Enter a preview invite code to continue.');
+      setErrorMessage(t('enterAPreviewInviteCodeToContinue'));
       return;
     }
     let resolvedTurnstileToken = '';
@@ -323,7 +334,7 @@ export function FromUrlModal({
         setAutoStartConsumed(true);
         setTurnstileStatus(prev => (prev === 'error' ? 'error' : 'timed_out'));
         turnstileAppearanceRef.current = 'always';
-        setErrorMessage('Security check is taking longer than usual. Click Retry verification or upload a local screenshot.');
+        setErrorMessage(t('securityCheckIsTakingLongerThanUsualClick'));
         return;
       }
     }
@@ -403,7 +414,7 @@ export function FromUrlModal({
       if (controller.signal.aborted || err?.name === 'AbortError' || activeSerialRef.current !== serial) {
         return;
       }
-      setErrorMessage('Network error while capturing website draft. Please retry or upload locally.');
+      setErrorMessage(t('networkErrorWhileCapturingWebsiteDraftPleaseRetry'));
       setPhase('error');
       trackEvent('url_kit_failed', {
         errorCode: 'network_error',
@@ -499,10 +510,12 @@ export function FromUrlModal({
       if (outcome.applied) {
         onClose();
       } else if (outcome.error) {
+        setLastErrorCode('');
         setErrorMessage(outcome.error);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Could not decode screenshot or apply draft to canvas.');
+      setLastErrorCode('');
+      setErrorMessage((locale === DEFAULT_LOCALE ? err?.message : '') || t('couldNotDecodeScreenshotOrApplyDraftTo'));
     } finally {
       setIsApplying(false);
     }
@@ -515,7 +528,7 @@ export function FromUrlModal({
         onClose();
       }}
       data-url-kit-modal
-      aria-label="AI Launch from URL"
+      aria-label={t('aiLaunchFromUrl')}
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
       <div
@@ -530,7 +543,7 @@ export function FromUrlModal({
             onClose();
           }}
           data-modal-close
-          aria-label="Close AI Launch from URL dialog"
+          aria-label={t('closeAiLaunchFromUrlDialog')}
           className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -539,12 +552,12 @@ export function FromUrlModal({
         <div className="space-y-1.5 pr-8">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-bold">
             <AiLaunchIcon className="w-3.5 h-3.5" />
-            <span>AI Launch from URL</span>
+            <span>{t('aiLaunchFromUrl')}</span>
           </div>
-          <h3 className="text-lg font-extrabold text-white">Turn your website into a launch visual with AI</h3>
+          <h3 className="text-lg font-extrabold text-white">{t('turnYourWebsiteIntoALaunchVisualWith')}</h3>
           {phase !== 'preview' && (
             <p className="text-xs text-slate-300 leading-relaxed">
-              Captures the public website hero screenshot and extracts verifiable heading &amp; description copy into the free Product Hunt template. Private or login-gated pages are never scraped.
+              {t('capturesThePublicWebsiteHeroScreenshotAndExtracts')}
             </p>
           )}
         </div>
@@ -553,7 +566,7 @@ export function FromUrlModal({
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="url-kit-input" className="block text-xs font-semibold text-slate-300">
-                Public website URL
+                {t('publicWebsiteUrl')}
               </label>
               <input
                 id="url-kit-input"
@@ -569,17 +582,17 @@ export function FromUrlModal({
                   setUrlInput(e.target.value);
                   setErrorMessage('');
                 }}
-                placeholder={config.allowAnyPublicDomain ? 'yourproduct.com or https://yourproduct.com' : 'https://habitquests.org'}
+                placeholder={config.allowAnyPublicDomain ? t('yourproductComOrHttpsYourproductCom') : 'https://habitquests.org'}
                 className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
               />
               {config.allowAnyPublicDomain ? (
                 <p className="text-[11px] text-slate-400">
-                  Supports any public http/https website (private IPs, login walls &amp; robots-disallowed paths are blocked).
+                  {t('supportsAnyPublicHttpHttpsWebsitePrivateIps')}
                 </p>
               ) : (
                 config.allowedDomains.length > 0 && (
                   <p className="text-[11px] text-slate-400">
-                    Preview allowlist: <span className="font-mono text-slate-300">{config.allowedDomains.join(', ')}</span>
+                    {t('previewAllowlist') + ' '}<span className="font-mono text-slate-300">{config.allowedDomains.join(', ')}</span>
                   </p>
                 )
               )}
@@ -589,14 +602,14 @@ export function FromUrlModal({
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
                 <span className="flex items-center gap-1.5 text-emerald-300 font-semibold">
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Using verified Pro license · {config.proDailyLimit ?? 20}/day · No verification</span>
+                  <span>{t('urlVerifiedLicense', { count: config.proDailyLimit ?? 20 })}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setUseInviteInsteadOfPro(true)}
                   className="text-slate-300 hover:text-white underline text-[11px] cursor-pointer"
                 >
-                  Use invite code
+                  {t('useInviteCode')}
                 </button>
               </div>
             ) : (
@@ -605,7 +618,7 @@ export function FromUrlModal({
                   <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-400/25 text-xs">
                     <span className="flex items-center gap-1.5 text-indigo-200 font-semibold">
                       <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
-                      <span>Free AI trial · {config.freeTrialLimit ?? 3} captures included (no login needed)</span>
+                      <span>{t('urlFreeTrial', { count: config.freeTrialLimit ?? 3 })}</span>
                     </span>
                     <div className="flex items-center gap-2 shrink-0">
                       <button
@@ -613,7 +626,7 @@ export function FromUrlModal({
                         onClick={() => setShowInviteField(v => !v)}
                         className="text-slate-300 hover:text-white underline text-[11px] cursor-pointer"
                       >
-                        {showInviteField ? 'Hide invite' : 'Invite code'}
+                        {showInviteField ? t('hideInvite') : t('inviteCode')}
                       </button>
                       {hasProCredential && (
                         <button
@@ -621,7 +634,7 @@ export function FromUrlModal({
                           onClick={() => setUseInviteInsteadOfPro(false)}
                           className="text-[11px] text-indigo-300 hover:underline cursor-pointer"
                         >
-                          Use Pro license instead
+                          {t('useProLicenseInstead')}
                         </button>
                       )}
                     </div>
@@ -632,7 +645,7 @@ export function FromUrlModal({
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <label htmlFor="url-kit-invite" className="block text-xs font-semibold text-slate-300">
-                        {config.inviteRequired ? 'Preview invite code' : 'Optional invite code'}
+                        {config.inviteRequired ? t('previewInviteCode') : t('optionalInviteCode')}
                       </label>
                       {hasProCredential && config.inviteRequired && (
                         <button
@@ -640,7 +653,7 @@ export function FromUrlModal({
                           onClick={() => setUseInviteInsteadOfPro(false)}
                           className="text-[11px] text-indigo-300 hover:underline cursor-pointer"
                         >
-                          Use Pro license instead
+                          {t('useProLicenseInstead')}
                         </button>
                       )}
                     </div>
@@ -653,7 +666,7 @@ export function FromUrlModal({
                         setInviteInput(e.target.value);
                         setErrorMessage('');
                       }}
-                      placeholder="Enter invite code (optional)"
+                      placeholder={t('enterInviteCodeOptional')}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
                     />
                   </div>
@@ -667,12 +680,12 @@ export function FromUrlModal({
                 {isWaitingForTurnstile && !turnstileError && (
                   <p data-url-kit-turnstile-status className="text-[11px] text-indigo-300 flex items-center gap-1.5">
                     <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-                    <span>Completing quick security check…</span>
+                    <span>{t('completingQuickSecurityCheck')}</span>
                   </p>
                 )}
                 {(turnstileError || turnstileStatus === 'timed_out') && (
                   <div className="flex items-center justify-between gap-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
-                    <span>{turnstileError || 'Security check is still loading.'}</span>
+                    <span>{turnstileError || t('securityCheckIsStillLoading')}</span>
                     <button
                       type="button"
                       data-url-kit-turnstile-retry
@@ -680,7 +693,7 @@ export function FromUrlModal({
                       className="shrink-0 inline-flex items-center gap-1 font-semibold underline hover:text-amber-100 cursor-pointer"
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>Retry verification</span>
+                      <span>{t('retryVerification')}</span>
                     </button>
                   </div>
                 )}
@@ -689,19 +702,13 @@ export function FromUrlModal({
 
             {quotaInfo && (
               <p className="text-[11px] text-slate-300" data-url-kit-quota>
-                {quotaInfo.tier === 'pro' || quotaInfo.period === 'daily' ? (
-                  <>Pro daily quota: <strong className="text-white">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} left today</>
-                ) : quotaInfo.tier === 'free' ? (
-                  <>Free trial: <strong className="text-white">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} left</>
-                ) : (
-                  <>Remaining captures: <strong className="text-white">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit}</>
-                )}
+                {quotaText}
               </p>
             )}
 
             {errorMessage && (
               <p role="alert" data-url-kit-error className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
-                {errorMessage}
+                {displayedError}
               </p>
             )}
 
@@ -714,7 +721,7 @@ export function FromUrlModal({
                 }}
                 className="text-xs text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer"
               >
-                Upload local screenshot instead
+                {t('uploadLocalScreenshotInstead')}
               </button>
               {(() => {
                 const isAutoStartPending =
@@ -729,7 +736,7 @@ export function FromUrlModal({
                     disabled={Boolean(isWaitingForTurnstile || isAutoStartPending)}
                     className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
                   >
-                    {isWaitingForTurnstile ? 'Verifying security check…' : isAutoStartPending ? 'Starting capture…' : 'Capture draft'}
+                    {isWaitingForTurnstile ? t('verifyingSecurityCheck') : isAutoStartPending ? t('startingCapture') : t('captureDraft')}
                   </button>
                 );
               })()}
@@ -741,8 +748,8 @@ export function FromUrlModal({
           <div className="py-8 text-center space-y-4" data-url-kit-loading>
             <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mx-auto" />
             <div className="space-y-1">
-              <p className="text-sm font-bold text-white">Capturing website hero &amp; extracting copy…</p>
-              <p className="text-xs text-slate-400">Your current canvas remains safe until you review and apply the draft.</p>
+              <p className="text-sm font-bold text-white">{t('capturingWebsiteHeroExtractingCopy')}</p>
+              <p className="text-xs text-slate-400">{t('yourCurrentCanvasRemainsSafeUntilYouReview')}</p>
             </div>
             <button
               type="button"
@@ -750,7 +757,7 @@ export function FromUrlModal({
               onClick={handleCancelCapture}
               className="px-4 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
             >
-              Cancel
+              {t('cancel')}
             </button>
           </div>
         )}
@@ -799,9 +806,9 @@ export function FromUrlModal({
           const activeMainSrc = activeMainShot?.dataUrl ?? draft.screenshotDataUrl;
           const activeMainLabel = activeMainShot
             ? activeMainShot.kind === 'hero_top'
-              ? 'Website hero'
-              : 'Product UI preview'
-            : draft.screenshotLabel;
+              ? t('websiteHero')
+              : t('productUiPreview')
+            : draft.captureKind === 'product_ui' ? t('productUiPreview') : t('websiteHero');
           const activeDetailShot =
             selectedDetailShotId === 'none'
               ? null
@@ -818,7 +825,7 @@ export function FromUrlModal({
 
           const baseModelLabel =
             draft.extractor === 'rules'
-              ? 'Rules baseline'
+              ? t('rulesBaseline')
               : draft.extractor === 'gemini-4-hydrogen'
                 ? 'Gemini 4 Hydrogen'
                 : draft.extractor === 'gemini-3.8-flash'
@@ -837,8 +844,8 @@ export function FromUrlModal({
               <div data-url-kit-degraded-banner className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
                 <div>
-                  <strong className="block font-bold">Text-only draft (website screenshot unavailable)</strong>
-                  <span>{draft.degradedReason || 'Verified page copy was extracted. You can apply the copy and drop your own product screenshot on the canvas.'}</span>
+                  <strong className="block font-bold">{t('textOnlyDraftWebsiteScreenshotUnavailable')}</strong>
+                  <span>{draft.degradedReason || t('verifiedPageCopyWasExtractedYouCanApply')}</span>
                 </div>
               </div>
             )}
@@ -847,7 +854,7 @@ export function FromUrlModal({
               <div className="lg:col-span-7 space-y-3 min-w-0">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                <span className="font-bold uppercase tracking-wider text-slate-300">Choose layout archetype</span>
+                <span className="font-bold uppercase tracking-wider text-slate-300">{t('chooseLayoutArchetype')}</span>
                 <div className="flex items-center gap-1.5">
                   <span data-url-kit-hero-badge className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 font-bold">
                     <CheckCircle2 className="w-3 h-3" />
@@ -867,7 +874,7 @@ export function FromUrlModal({
                       key={opt.id}
                       type="button"
                       data-url-kit-style={opt.id}
-                      title={opt.hint}
+                      title={urlKitLayoutCopy(opt.id, t).hint}
                       onClick={() => setSelectedStyle(opt.id)}
                       className={`group rounded-xl p-1.5 border text-left transition-all cursor-pointer ${
                         active
@@ -929,18 +936,18 @@ export function FromUrlModal({
                         )}
                       </div>
                       <div className={`text-[10px] font-bold truncate ${active ? 'text-white' : 'text-slate-200'}`}>
-                        {opt.label}
+                        {urlKitLayoutCopy(opt.id, t).label}
                       </div>
                       <div className="text-[8px] text-slate-400 truncate leading-tight">
                         {opt.shortLabel === 'Editorial'
-                          ? 'Tilt + detail'
+                          ? t('tiltDetail')
                           : opt.shortLabel === 'Center'
-                            ? 'Hero wide'
+                            ? t('heroWide')
                             : opt.shortLabel === 'Dark'
-                              ? 'Glow stage'
+                              ? t('glowStage')
                               : opt.shortLabel === 'Split'
-                                ? 'Color panel'
-                                : '2-up square'}
+                                ? t('colorPanel')
+                                : t('label2UpSquare')}
                       </div>
                     </button>
                   );
@@ -965,7 +972,7 @@ export function FromUrlModal({
                         className="text-[8px] font-bold uppercase tracking-wider truncate"
                         style={{ color: previewPalette.highlightBgColor }}
                       >
-                        {(draft.topBadge || editedEyebrow.trim() || 'LAUNCH PREVIEW').slice(0, 22)}
+                        {(draft.topBadge || editedEyebrow.trim() || t('launchPreview')).slice(0, 22)}
                       </div>
                       <div className="text-sm font-extrabold leading-tight line-clamp-3 text-[#FFFDF7]">
                         {hasItalicHighlight ? (
@@ -993,11 +1000,11 @@ export function FromUrlModal({
                         </div>
                       )}
                     </div>
-                    <div className="text-[8px] opacity-70 text-[#FFFDF7] truncate">Product preview · {draft.hostname}</div>
+                    <div className="text-[8px] opacity-70 text-[#FFFDF7] truncate">{t('productPreview') + ' '}{draft.hostname}</div>
                   </div>
                   <div className="col-span-7 p-3 flex flex-col justify-between gap-2">
                     <div className="flex items-center justify-between text-[8px] font-bold uppercase tracking-wider text-slate-600">
-                      <span className="truncate">{editedEyebrow.trim() || 'PRODUCT LAUNCH'}</span>
+                      <span className="truncate">{editedEyebrow.trim() || t('productLaunch')}</span>
                       <span className="text-slate-900 normal-case font-semibold">{draft.hostname}</span>
                     </div>
                     <div className="relative pb-1">
@@ -1012,7 +1019,7 @@ export function FromUrlModal({
                         </div>
                         <img
                           src={activeMainSrc}
-                          alt="Captured preview"
+                          alt={t('capturedPreview')}
                           className="w-full h-32 object-cover object-top block"
                         />
                       </div>
@@ -1075,7 +1082,7 @@ export function FromUrlModal({
                     </div>
                     <img
                       src={activeMainSrc}
-                      alt="Captured preview"
+                      alt={t('capturedPreview')}
                       className="w-full h-32 object-cover object-top block"
                     />
                   </div>
@@ -1094,7 +1101,7 @@ export function FromUrlModal({
                       <span>{draft.brandName}</span>
                     </div>
                     <span className="font-bold uppercase tracking-wider" style={{ color: previewPalette.eyebrowColor }}>
-                      {editedEyebrow.trim() || 'DUO SHOWCASE'}
+                      {editedEyebrow.trim() || t('duoShowcase')}
                     </span>
                   </div>
                   <div
@@ -1128,7 +1135,7 @@ export function FromUrlModal({
                         <span className="w-1 h-1 rounded-full bg-amber-400/80" />
                         <span className="w-1 h-1 rounded-full bg-emerald-400/80" />
                       </div>
-                      <img src={activeMainSrc} alt="Captured primary" className="w-full h-24 object-cover object-top block" />
+                      <img src={activeMainSrc} alt={t('capturedPrimary')} className="w-full h-24 object-cover object-top block" />
                     </div>
                     {activeDetailSrc && (
                       <div className="rounded-lg overflow-hidden shadow-md border border-black/10 bg-white">
@@ -1137,7 +1144,7 @@ export function FromUrlModal({
                           <span className="w-1 h-1 rounded-full bg-amber-400/80" />
                           <span className="w-1 h-1 rounded-full bg-emerald-400/80" />
                         </div>
-                        <img src={activeDetailSrc} alt="Captured detail" className="w-full h-24 object-cover object-top block" />
+                        <img src={activeDetailSrc} alt={t('capturedDetail')} className="w-full h-24 object-cover object-top block" />
                       </div>
                     )}
                   </div>
@@ -1146,7 +1153,7 @@ export function FromUrlModal({
                       className="inline-flex items-center gap-1 font-bold px-2.5 py-0.5 rounded"
                       style={{ backgroundColor: previewPalette.ctaFill, color: previewPalette.ctaTextColor }}
                     >
-                      {(editedCtaText.trim() || 'Explore product').slice(0, 22)}
+                      {(editedCtaText.trim() || t('exploreProduct')).slice(0, 22)}
                     </span>
                     <span className="font-semibold" style={{ color: previewPalette.descriptionColor }}>
                       {draft.hostname} ↗
@@ -1167,7 +1174,7 @@ export function FromUrlModal({
                       <span>{draft.brandName}</span>
                     </div>
                     <span className="font-bold uppercase tracking-wider" style={{ color: previewPalette.eyebrowColor }}>
-                      {editedEyebrow.trim() || 'LAUNCH PREVIEW'}
+                      {editedEyebrow.trim() || t('launchPreview')}
                     </span>
                   </div>
                   <div className="space-y-1">
@@ -1207,11 +1214,11 @@ export function FromUrlModal({
                         <span className="w-1 h-1 rounded-full bg-amber-400/80" />
                         <span className="w-1 h-1 rounded-full bg-emerald-400/80" />
                       </div>
-                      <img src={activeMainSrc} alt="Captured preview" className="w-full h-28 object-cover object-top block" />
+                      <img src={activeMainSrc} alt={t('capturedPreview')} className="w-full h-28 object-cover object-top block" />
                     </div>
                     {activeDetailSrc && (
                       <div className="absolute right-0 bottom-0 w-[34%] rounded-md overflow-hidden shadow-2xl border border-slate-600 bg-slate-900">
-                        <img src={activeDetailSrc} alt="Product detail preview" className="w-full h-14 object-cover object-top block" />
+                        <img src={activeDetailSrc} alt={t('productDetailPreview')} className="w-full h-14 object-cover object-top block" />
                       </div>
                     )}
                   </div>
@@ -1236,7 +1243,7 @@ export function FromUrlModal({
                     className="text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
                     style={{ color: previewPalette.eyebrowColor, borderColor: previewPalette.ruleColor }}
                   >
-                    {(draft.topBadge || editedCtaText.trim() || 'LAUNCH PREVIEW').slice(0, 22)}
+                    {(draft.topBadge || editedCtaText.trim() || t('launchPreview')).slice(0, 22)}
                   </span>
                 </div>
 
@@ -1287,7 +1294,7 @@ export function FromUrlModal({
                         className="inline-flex items-center gap-1 text-[9px] font-bold px-2.5 py-1 rounded-md shadow-xs"
                         style={{ backgroundColor: previewPalette.ctaFill, color: previewPalette.ctaTextColor }}
                       >
-                        <span>{(editedCtaText.trim() || 'Explore product').slice(0, 22)}</span>
+                        <span>{(editedCtaText.trim() || t('exploreProduct')).slice(0, 22)}</span>
                         <span>↗</span>
                       </span>
                     </div>
@@ -1295,7 +1302,7 @@ export function FromUrlModal({
                       <div className="pt-1">
                         <img
                           src={activeDetailSrc}
-                          alt="Product detail preview"
+                          alt={t('productDetailPreview')}
                           className="w-28 h-14 object-cover object-top rounded-md shadow-md border border-black/10"
                         />
                       </div>
@@ -1330,7 +1337,7 @@ export function FromUrlModal({
                       </div>
                       <img
                         src={activeMainSrc}
-                        alt="Captured preview"
+                        alt={t('capturedPreview')}
                         className="w-full h-36 object-cover object-top block"
                       />
                     </div>
@@ -1344,10 +1351,10 @@ export function FromUrlModal({
                 className="rounded-xl border border-dashed border-slate-700 bg-slate-950/70 p-4 text-center space-y-1"
               >
                 <span className="text-xs font-semibold text-slate-200 block">
-                  No hero screenshot captured
+                  {t('noHeroScreenshotCaptured')}
                 </span>
                 <span className="text-[11px] text-slate-400 block">
-                  A styled poster + clean upload placeholder will appear so you can drop your real product screenshot.
+                  {t('aStyledPosterCleanUploadPlaceholderWillAppear')}
                 </span>
               </div>
             )}
@@ -1356,7 +1363,7 @@ export function FromUrlModal({
               <div data-url-kit-shots className="rounded-xl border border-slate-700/80 bg-slate-950/60 p-2.5 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-bold text-slate-200 shrink-0">Captured sections</span>
+                    <span className="font-bold text-slate-200 shrink-0">{t('capturedSections')}</span>
                     {draft.visualReason && (
                       <span data-url-kit-visual-reason className="text-slate-400 truncate" title={draft.visualReason}>
                         · {draft.visualReason}
@@ -1384,7 +1391,7 @@ export function FromUrlModal({
                         : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Detail card: {activeDetailSrc ? 'On' : 'Off'}
+                    {t('detailCard') + ' '}{activeDetailSrc ? t('on') : t('off')}
                   </button>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
@@ -1413,7 +1420,7 @@ export function FromUrlModal({
                           <img src={cand.dataUrl} alt={cand.label} className="w-full h-full object-cover object-top" />
                           {isAiPick && (
                             <span className="absolute top-1 left-1 px-1 py-[1px] rounded bg-emerald-500/90 text-[8px] font-extrabold text-slate-950 leading-none">
-                              AI
+                              {t('ai')}
                             </span>
                           )}
                         </div>
@@ -1432,7 +1439,7 @@ export function FromUrlModal({
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <label htmlFor="url-kit-headline" className="text-xs font-semibold text-slate-300">
-                    Headline
+                    {t('headline')}
                   </label>
                   <span data-url-kit-headline-source className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-indigo-300 border border-slate-700">
                     {draft.headlineSource}
@@ -1452,7 +1459,7 @@ export function FromUrlModal({
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <label htmlFor="url-kit-description" className="text-xs font-semibold text-slate-300">
-                    Description
+                    {t('description')}
                   </label>
                   <span data-url-kit-description-source className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
                     {draft.descriptionSource}
@@ -1472,7 +1479,7 @@ export function FromUrlModal({
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label htmlFor="url-kit-eyebrow" className="text-xs font-semibold text-slate-300">
-                    Eyebrow badge
+                    {t('eyebrowBadge')}
                   </label>
                   <input
                     id="url-kit-eyebrow"
@@ -1487,7 +1494,7 @@ export function FromUrlModal({
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="url-kit-cta" className="text-xs font-semibold text-slate-300">
-                    CTA button
+                    {t('ctaButton')}
                   </label>
                   <input
                     id="url-kit-cta"
@@ -1496,7 +1503,7 @@ export function FromUrlModal({
                     maxLength={24}
                     value={editedCtaText}
                     onChange={e => setEditedCtaText(e.target.value)}
-                    placeholder="Explore product"
+                    placeholder={t('exploreProduct')}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
                   />
                 </div>
@@ -1504,7 +1511,7 @@ export function FromUrlModal({
 
               <div className="space-y-1">
                 <label htmlFor="url-kit-highlights" className="text-xs font-semibold text-slate-300">
-                  Feature pills
+                  {t('featurePills')}
                 </label>
                 <input
                   id="url-kit-highlights"
@@ -1513,27 +1520,21 @@ export function FromUrlModal({
                   maxLength={120}
                   value={editedHighlightsText}
                   onChange={e => setEditedHighlightsText(e.target.value)}
-                  placeholder="Fast setup, Privacy-first"
+                  placeholder={t('fastSetupPrivacyFirst')}
                   className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400"
                 />
               </div>
 
             {quotaInfo && (
               <p className="text-[11px] text-slate-400" data-url-kit-quota>
-                {quotaInfo.tier === 'pro' || quotaInfo.period === 'daily' ? (
-                  <>Pro daily quota: <strong className="text-slate-200">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} left today</>
-                ) : quotaInfo.tier === 'free' ? (
-                  <>Free trial: <strong className="text-slate-200">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit} left</>
-                ) : (
-                  <>Remaining captures: <strong className="text-slate-200">{quotaInfo.userRemaining}</strong> of {quotaInfo.userLimit}</>
-                )}
+                {quotaText}
               </p>
             )}
 
             {needsOverwriteConfirm && (
               <div data-url-kit-conflict-warning className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 space-y-2.5 text-xs">
                 <p className="text-amber-100 font-semibold">
-                  Your canvas changed while this draft was being captured. Overwrite your current canvas with this draft? (You can still undo in one step with Ctrl+Z.)
+                  {t('yourCanvasChangedWhileThisDraftWasBeing')}
                 </p>
                 <div className="flex items-center justify-end gap-2">
                   <button
@@ -1542,7 +1543,7 @@ export function FromUrlModal({
                     onClick={onClose}
                     className="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-800 font-semibold cursor-pointer"
                   >
-                    Keep current canvas
+                    {t('keepCurrentCanvas')}
                   </button>
                   <button
                     type="button"
@@ -1551,7 +1552,7 @@ export function FromUrlModal({
                     onClick={() => void commitDraft(true)}
                     className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
                   >
-                    {isApplying ? 'Applying…' : 'Overwrite canvas'}
+                    {isApplying ? t('applying') : t('overwriteCanvas')}
                   </button>
                 </div>
               </div>
@@ -1559,7 +1560,7 @@ export function FromUrlModal({
 
             {errorMessage && (
               <p role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
-                {errorMessage}
+                {displayedError}
               </p>
             )}
 
@@ -1571,7 +1572,7 @@ export function FromUrlModal({
                   onClick={onClose}
                   className="px-4 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
                 >
-                  Discard
+                  {t('discard')}
                 </button>
                 <button
                   type="button"
@@ -1580,7 +1581,7 @@ export function FromUrlModal({
                   onClick={() => void commitDraft(false)}
                   className="flex-1 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-blue-500 disabled:opacity-50 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
                 >
-                  {isApplying ? 'Applying…' : 'Apply to canvas'}
+                  {isApplying ? t('applying') : t('applyToCanvas')}
                 </button>
               </div>
             )}
@@ -1595,12 +1596,12 @@ export function FromUrlModal({
             <div className="flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
               <div className="space-y-1">
-                <strong className="block font-bold">Could not generate URL draft</strong>
-                <p data-url-kit-error className="m-0 leading-relaxed">{errorMessage}</p>
+                <strong className="block font-bold">{t('couldNotGenerateUrlDraft')}</strong>
+                <p data-url-kit-error className="m-0 leading-relaxed">{displayedError}</p>
               </div>
             </div>
             <p className="text-xs text-slate-400">
-              Your existing canvas has not been touched. You can try another URL or upload a screenshot directly from your computer.
+              {t('yourExistingCanvasHasNotBeenTouchedYou')}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
@@ -1614,7 +1615,7 @@ export function FromUrlModal({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Try another URL</span>
+                <span>{t('tryAnotherUrl')}</span>
               </button>
               <div className="flex items-center gap-2">
                 <button
@@ -1627,7 +1628,7 @@ export function FromUrlModal({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  <span>Upload screenshot</span>
+                  <span>{t('uploadScreenshot')}</span>
                 </button>
                 {lastErrorCode === 'quota_exceeded' && !isProUnlocked && onRequestPro && (
                   <button
@@ -1637,7 +1638,7 @@ export function FromUrlModal({
                     className="inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Upgrade to Pro · {config.proDailyLimit ?? 20}/day</span>
+                    <span>{t('urlUpgradeQuota', { count: config.proDailyLimit ?? 20 })}</span>
                   </button>
                 )}
               </div>

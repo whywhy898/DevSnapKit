@@ -20,6 +20,7 @@ interface Props {
   onGestureActive: (token: number) => boolean;
 }
 export function CanvasTextOverlay(props: Props) {
+  const { locale, t } = useI18n();
   const { document, size, editingId, activeId, recoveryMessage } = props;
   const recovery = useRef<HTMLDivElement>(null);
   const [dockTop, setDockTop] = useState<number>();
@@ -37,21 +38,22 @@ export function CanvasTextOverlay(props: Props) {
       {activeId === layer.id && <TextHandles {...props} layer={layer} />}
       </div>)}
     </div>
-    {recoveryMessage && <div ref={recovery} data-text-edit-recovery aria-label="Recover text edit" className="rounded-xl border border-rose-400 bg-slate-900 px-3 py-3 text-white shadow-lg"
+    {recoveryMessage && <div ref={recovery} data-text-edit-recovery aria-label={t('textRecovery')} className="rounded-xl border border-rose-400 bg-slate-900 px-3 py-3 text-white shadow-lg"
       style={{ position: 'fixed', top: dockTop, bottom: dockTop === undefined ? 12 : undefined, left: '50%', transform: 'translateX(-50%)', zIndex: 80, pointerEvents: 'auto', width: 'min(420px, calc(100vw - 24px))', maxWidth: 'calc(100vw - 24px)' }}>
-      <p role="alert" className="text-xs leading-relaxed">{recoveryMessage}</p>
-      <button type="button" data-text-cancel onPointerDown={event => event.preventDefault()} onClick={props.onCancel} className="mt-2 rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-100">Discard changes</button>
+      <p role="alert" className="text-xs leading-relaxed">{locale === DEFAULT_LOCALE ? recoveryMessage : t('textIssueGeneric')}</p>
+      <button type="button" data-text-cancel onPointerDown={event => event.preventDefault()} onClick={props.onCancel} className="mt-2 rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-100">{t('textDiscardChanges')}</button>
     </div>}
   </div>;
 }
 function TextHit(props: Props & { layer: CanvasTextLayer; index: number }) {
+  const { t } = useI18n();
   const { layer, size, activeId, compositionHitTargets } = props;
   const onEdit = useRef(props.onEdit); onEdit.current = props.onEdit;
   const onArtworkHit = useRef(props.onArtworkHit); onArtworkHit.current = props.onArtworkHit;
   const [target, setTarget] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => { setTarget(compositionHitTargets ? window.document.querySelector<HTMLElement>(`[data-composition-text="${CSS.escape(layer.id)}"]`) : null); }, [compositionHitTargets, layer.id]);
   const issue = props.issues[layer.id], selected = activeId === layer.id;
-  const hit = useMemo(() => <button type="button" aria-label={`Edit text ${props.index + 1}`} data-export-ignore="true" data-text-editor-ui data-text-hit={layer.id} onClick={event => {
+  const hit = useMemo(() => <button type="button" aria-label={t('textNumber', { number: props.index + 1 })} data-export-ignore="true" data-text-editor-ui data-text-hit={layer.id} onClick={event => {
       if (!event.detail) { onEdit.current(layer.id); return; }
       const stage = event.currentTarget.closest('[data-canvas-stage]'), candidates = [], seen = new Set<string>();
       const elements = window.document.elementsFromPoint(event.clientX, event.clientY);
@@ -79,12 +81,13 @@ function TextHit(props: Props & { layer: CanvasTextLayer; index: number }) {
       top: `clamp(calc(var(--text-hit-size) / var(--canvas-preview-scale, 1) / 2), ${layer.centerY * size.height}px, calc(${size.height}px - var(--text-hit-size) / var(--canvas-preview-scale, 1) / 2))`,
       width: layer.widthRatio * size.width, minWidth: 'calc(var(--text-hit-size) / var(--canvas-preview-scale, 1))', transform: 'translate(-50%, -50%)', minHeight: `max(${layer.fontSize * Math.max(1.25, layer.lineHeight ?? 1.25)}px, calc(var(--text-hit-size) / var(--canvas-preview-scale, 1)))`, background: 'transparent', color: 'transparent', cursor: 'text', pointerEvents: 'auto', zIndex: 41,
       outline: props.issues[layer.id] ? '3px solid #F87171' : activeId === layer.id ? '2px solid #FFFFFF' : 'none', boxShadow: activeId === layer.id ? '0 0 0 4px #111827' : undefined, textDecoration: 'none' }}>
-      <span style={{ visibility: 'hidden', display: 'block', width: layer.widthRatio * size.width }}><TextRunContent layer={layer} marker /></span></button>, [layer, size.width, size.height, props.index, issue, selected]);
+      <span style={{ visibility: 'hidden', display: 'block', width: layer.widthRatio * size.width }}><TextRunContent layer={layer} marker /></span></button>, [layer, size.width, size.height, props.index, issue, selected, t]);
   // Keep hit testing in the same stacking context as the artwork it edits.
   // Covered text remains accessible through Objects, without blocking media.
   return compositionHitTargets ? target && createPortal(hit, target) : hit;
 }
 function TextHandles(props: Props & { layer: CanvasTextLayer }) {
+  const { t } = useI18n();
   const start = useRef<{ x: number; y: number; pointerId: number; token: number } | null>(null);
   const container = useRef<HTMLDivElement>(null);
   const { layer, size } = props;
@@ -98,7 +101,7 @@ function TextHandles(props: Props & { layer: CanvasTextLayer }) {
     update(); const observer = new ResizeObserver(update); observer.observe(box); return () => observer.disconnect();
   }, [layer.id, layer.content, runMetrics, layer.widthRatio, layer.font, layer.fontSize, layer.weight, layer.italic, layer.lineHeight, layer.letterSpacing, layer.textTransform, size.width, props.editingId]);
   const handle = (kind: 'move' | 'left' | 'right', label: string, left: number, top: string) => <button type="button" data-text-gesture={kind}
-    aria-label={label} title={kind === 'move' ? 'Drag to move. Arrow keys move 1 logical px; Shift moves 10 px.' : 'Drag to reflow text. Use Text width and Text x inputs for keyboard control.'}
+    aria-label={label} title={kind === 'move' ? t('textMoveHelp') : t('textResizeHelp')}
     style={{ position: 'absolute', left, top, transform: 'translate(-50%, -50%)', minWidth: 36, minHeight: 36, padding: '4px 8px', border: '2px solid white', borderRadius: 6, background: '#312E81', color: 'white', font: '16px sans-serif', cursor: kind === 'move' ? 'move' : 'ew-resize', touchAction: 'none', pointerEvents: 'auto' }}
     onPointerDown={event => {
       if (event.button !== 0 || start.current) return;
@@ -120,10 +123,11 @@ function TextHandles(props: Props & { layer: CanvasTextLayer }) {
     return () => { window.removeEventListener('scroll', cancel, true); window.removeEventListener('blur', cancel); };
   });
   return <div ref={container} style={{ position: 'absolute', left: layer.centerX * size.width, top: layer.centerY * size.height, width: layer.widthRatio * size.width, height: 0, pointerEvents: 'none', zIndex: 60 }}>
-    {handle('move', 'Move text', 0, `${-boxHeight / 2 - 24}px`)}{handle('left', 'Text left width handle', -layer.widthRatio * size.width / 2, '0px')}{handle('right', 'Text right width handle', layer.widthRatio * size.width / 2, '0px')}
+    {handle('move', t('textMove'), 0, `${-boxHeight / 2 - 24}px`)}{handle('left', t('textResizeStart'), -layer.widthRatio * size.width / 2, '0px')}{handle('right', t('textResizeEnd'), layer.widthRatio * size.width / 2, '0px')}
   </div>;
 }
 function InlineText({ layer, size, draft, light, onChange, onDone, onCancel }: Props & { layer: CanvasTextLayer }) {
+  const { t } = useI18n();
   const input = useRef<HTMLTextAreaElement>(null), measure = useRef<HTMLDivElement>(null);
   const pendingInput = useRef<{ value: string; start: number; end: number; inputType: string }>();
   const composition = useRef<TextReplacementRange>();
@@ -174,7 +178,7 @@ function InlineText({ layer, size, draft, light, onChange, onDone, onCancel }: P
     <div ref={measure} aria-hidden data-text-rich-mirror={rich ? '' : undefined} style={{ ...style, visibility: rich ? 'visible' : 'hidden', width: '100%', position: 'absolute', pointerEvents: rich ? 'auto' : 'none', userSelect: 'none' }}><TextRunContent layer={visual} marker /></div>
     {rich && selection.selection.map((box, index) => <div key={index} data-text-rich-selection style={{ position: 'absolute', ...box, pointerEvents: 'none', background: '#6366f1', opacity: .35 }} />)}
     {rich && selection.caret && <div data-text-rich-caret style={{ position: 'absolute', ...selection.caret, width: 1.5, minHeight: layer.fontSize, background: layer.color, pointerEvents: 'none' }} />}
-    <textarea ref={input} aria-label="Text content" data-text-rich-input={rich ? '' : undefined} value={draft} rows={1} spellCheck={false}
+    <textarea ref={input} data-text-content aria-label={t('textContent')} data-text-rich-input={rich ? '' : undefined} value={draft} rows={1} spellCheck={false}
       style={{ ...style, display: 'block', width: '100%', height, resize: 'none', overflow: 'hidden', borderRadius: 0,
         background: rich ? 'transparent' : light ? 'rgba(255,255,255,.55)' : 'rgba(15,23,42,.55)', outline: '2px solid #FFFFFF', boxShadow: '0 0 0 4px #111827', caretColor: rich ? 'transparent' : layer.color, color: rich ? 'transparent' : style.color, pointerEvents: rich ? 'none' : 'auto', appearance: 'none' }}
       onSelect={selection.sync}
@@ -189,3 +193,5 @@ function InlineText({ layer, size, draft, light, onChange, onDone, onCancel }: P
       }} />
   </div>;
 }
+import { useI18n } from '../i18n/context';
+import { DEFAULT_LOCALE } from '../i18n/config';

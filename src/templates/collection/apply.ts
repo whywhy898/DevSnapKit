@@ -19,7 +19,8 @@ import { VIOLET_LAUNCH } from './definitions/violet-launch';
 import { ELECTRIC_PAIR } from './definitions/electric-pair';
 import { PEACH_EDITORIAL } from './definitions/peach-editorial';
 import { NEXT_STAGE } from './definitions/next-stage';
-import { SCENE_TEMPLATES } from './scenes';
+import { localizedScenePlaceholder, SCENE_TEMPLATES } from './scenes';
+import type { SupportedLocale } from '../../i18n/config';
 
 const templates: { blueprint: CuratedTemplateBlueprint; background: string; brandMark?: GraphicObject }[] = [
   { blueprint: PAPER_LAUNCH_DUO, brandMark: PAPER_BRAND_MARK, background: '#F6F3EC' },
@@ -46,7 +47,7 @@ export function getCuratedTemplateEntry(id: string | undefined) {
   return templateFor(id) ?? null;
 }
 
-export function buildCuratedSnapshot(before: EditorSnapshot, id: string, prefix: string): EditorSnapshot {
+export function buildCuratedSnapshot(before: EditorSnapshot, id: string, prefix: string, locale?: SupportedLocale): EditorSnapshot {
   if (id === 'editorial-honey') return buildDesignedSnapshot(before, id, prefix);
   const template = templateFor(id);
   if (!template) throw new Error('Unknown or unavailable curated template');
@@ -56,7 +57,10 @@ export function buildCuratedSnapshot(before: EditorSnapshot, id: string, prefix:
   const replaceSecondary = !hiddenSecondary && (before.secondarySrc ? before.secondaryMediaOrigin?.kind === 'builtin' : replaceMain);
   const imageSrc = replaceMain ? paper.examples.main.src : before.imageSrc;
   const secondarySrc = replaceSecondary ? paper.examples.secondary.src : before.secondarySrc;
-  const layers = paper.text.map(({ role, layer }) => validateText({ ...structuredClone(layer), id: `${prefix}-${role}` }));
+  const layers = paper.text.map(({ role, layer }) => {
+    const content = localizedScenePlaceholder(id, role, locale);
+    return validateText({ ...structuredClone(layer), id: `${prefix}-${role}`, ...(content ? { content } : {}) });
+  });
   const roles = Object.fromEntries(paper.text.map(({ role }) => [role, `${prefix}-${role}`]));
   const behind = new Set((paper.textBehindMedia ?? []).map(role => roles[role]));
   return { ...before,

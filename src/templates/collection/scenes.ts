@@ -3,6 +3,7 @@ import type { TextCanvasSize } from '../../text/types';
 import { addText, emptyTextDocument, updateText, validateText } from '../../text/document';
 import { frameFromRect } from './geometry';
 import type { EditorSnapshot } from '../../useHistory';
+import type { SupportedLocale } from '../../i18n/config';
 
 type SceneId = 'producthunt' | 'og' | 'appstore';
 type Rect = { x: number; y: number; width: number; height: number };
@@ -46,6 +47,15 @@ export const SCENE_TEMPLATES = [
 ];
 
 export const getSceneTemplate = (id: string) => SCENE_TEMPLATES.find(item => item.blueprint.id === id);
+
+const scenePlaceholders: Partial<Record<SupportedLocale, Record<'headline' | 'description', string>>> = {
+  es: { headline: 'Tu titular aquí', description: 'Tu subtítulo aquí' },
+};
+
+export function localizedScenePlaceholder(id: string, role: string, locale?: SupportedLocale): string | undefined {
+  if (!locale || (id !== 'scene-og' && id !== 'scene-producthunt')) return undefined;
+  if (role === 'headline' || role === 'description') return scenePlaceholders[locale]?.[role];
+}
 
 /** App Store submissions need native pixels; other scenes retain the free 2x default. */
 export function sceneExportDefaults(id?: string): { scale: number; exactSizeLabel?: string } {

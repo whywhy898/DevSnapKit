@@ -188,7 +188,7 @@ export function useCanvasTextEditor(snapshot: EditorSnapshot, setDocument: (doc:
     if (!current || current.kind !== 'content') { setMessage('Edit text and select a range to emphasize.'); return; }
     if (current.composing || current.error) { setMessage(current.error || 'Finish composing text before applying emphasis.'); return; }
     // The overlay is a sibling of the export artwork, deliberately outside its root.
-    const selector = 'textarea[aria-label="Text content"]';
+    const selector = 'textarea[data-text-content]';
     const input = root.current?.parentElement?.querySelector<HTMLTextAreaElement>(selector) ?? root.current?.querySelector<HTMLTextAreaElement>(selector);
     if (!input || input.selectionStart === input.selectionEnd) { setMessage('Select the text to emphasize first.'); return; }
     try {

@@ -1,6 +1,17 @@
+import { useI18n, type Translate } from './i18n/context';
+import type { MessageKey } from './i18n/messages/en';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Maximize2, SlidersHorizontal } from 'lucide-react';
 import { PICKER_ORDER, PLATFORM_PRESETS, type PlatformIconKind, type PlatformPreset } from './platformPresets';
+
+const platformLabelKeys: Record<string, MessageKey> = {
+  auto: 'platformAuto', 'ig-story': 'platformStory', '16-9': 'platformLandscape', '1-1': 'platformSquare', '4-3': 'platformShowcase',
+};
+
+export function platformLabel(preset: { id: string; label: string }, t: Translate): string {
+  const key = platformLabelKeys[preset.id];
+  return key ? t(key) : preset.label;
+}
 
 export interface PlatformSizePickerProps {
   activeAspectId: string;
@@ -88,6 +99,7 @@ export function PlatformSizePicker({
   onSelectPreset,
   onApplyCustomSize,
 }: PlatformSizePickerProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [widthDraft, setWidthDraft] = useState(String(canvasSize.width));
   const [heightDraft, setHeightDraft] = useState(String(canvasSize.height));
@@ -119,8 +131,8 @@ export function PlatformSizePicker({
 
   const activeLabel =
     activeAspectId === 'custom'
-      ? 'Custom'
-      : activePreset?.label || 'Canvas';
+      ? t('custom')
+      : activePreset ? platformLabel(activePreset, t) : t('canvas');
 
   const activeIcon: PlatformIconKind =
     activeAspectId === 'custom' ? 'custom' : activePreset?.icon || 'auto';
@@ -130,7 +142,7 @@ export function PlatformSizePicker({
     const w = Number(widthDraft);
     const h = Number(heightDraft);
     if (!Number.isFinite(w) || !Number.isFinite(h) || w < 200 || h < 200 || w > 4000 || h > 4000) {
-      setCustomError('Enter 200–4000 px for each side.');
+      setCustomError(t('enter2004000PxForEachSide'));
       return;
     }
     setCustomError('');
@@ -155,7 +167,7 @@ export function PlatformSizePicker({
         aria-haspopup="listbox"
         onClick={() => setOpen(prev => !prev)}
         className={`h-8 max-w-full min-w-0 px-2 sm:px-2.5 rounded-xl border backdrop-blur-md inline-flex items-center gap-1.5 sm:gap-2 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98] ${triggerClasses}`}
-        title="Choose platform canvas size"
+        title={t('choosePlatformCanvasSize')}
       >
         <PlatformIcon kind={activeIcon} className="w-4 h-4 shrink-0" />
         <span className="truncate max-w-[68px] min-[390px]:max-w-[100px] sm:max-w-[130px]">{activeLabel}</span>
@@ -171,14 +183,14 @@ export function PlatformSizePicker({
           <div
             data-platform-size-menu
             role="listbox"
-            aria-label="Platform canvas sizes"
+            aria-label={t('platformCanvasSizes')}
             className={`absolute left-0 top-full mt-2 w-72 max-w-[calc(100vw-24px)] rounded-2xl border p-2 backdrop-blur-xl z-50 ${panelClasses}`}
           >
             <div className="max-h-[430px] overflow-y-auto space-y-0.5 pr-0.5">
               {orderedPresets.map(preset => {
                 const isActive = activeAspectId === preset.id;
-                const displayName = preset.label;
-                const dimText = preset.id === 'auto' ? 'fits the image' : preset.desc.replace(/\s+/g, '');
+                const displayName = platformLabel(preset, t);
+                const dimText = preset.id === 'auto' ? t('fitsTheImage') : preset.desc.replace(/\s+/g, '');
                 return (
                   <button
                     key={preset.id}
@@ -223,7 +235,7 @@ export function PlatformSizePicker({
             <div className={`mt-2 pt-2.5 border-t ${light ? 'border-slate-200' : 'border-white/10'}`}>
               <form noValidate onSubmit={handleSetCustom} className="flex items-center gap-1.5">
                 <input
-                  aria-label="Custom canvas width"
+                  aria-label={t('customCanvasWidth')}
                   type="number"
                   min={200}
                   max={4000}
@@ -238,7 +250,7 @@ export function PlatformSizePicker({
                 />
                 <span className={`text-xs ${light ? 'text-slate-400' : 'text-slate-500'}`}>×</span>
                 <input
-                  aria-label="Custom canvas height"
+                  aria-label={t('customCanvasHeight')}
                   type="number"
                   min={200}
                   max={4000}
@@ -255,14 +267,14 @@ export function PlatformSizePicker({
                   type="submit"
                   className="flex-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-1.5 px-2.5 transition-colors cursor-pointer"
                 >
-                  Set
+                  {t('set')}
                 </button>
               </form>
               {customError ? (
                 <p role="alert" className="mt-1.5 text-[11px] text-rose-400">{customError}</p>
               ) : (
                 <p className={`mt-1.5 text-[10.5px] ${light ? 'text-slate-500' : 'text-slate-400'}`}>
-                  Custom, up to 4000px each side.{activeAspectId === 'auto' ? ` Auto: ${autoSize.width}×${autoSize.height}` : activeAspectId === 'custom' ? ` Active: ${customSize.width}×${customSize.height}` : ''}
+                  {t('customUpTo4000pxEachSide')}{activeAspectId === 'auto' ? ' ' + t('platformAutoSize', autoSize) : activeAspectId === 'custom' ? ' ' + t('platformActiveSize', customSize) : ''}
                 </p>
               )}
             </div>

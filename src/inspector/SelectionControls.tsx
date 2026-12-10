@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/context';
 import type { ReactNode } from 'react';
 import type { CompositionDocument } from '../composition/types';
 import type { TemplateContext } from '../templates/types';
@@ -12,17 +13,18 @@ export function SelectionControls({ document: doc, selected, size, tab, layoutMo
   onIndependent: () => void; onReplace: (slot: 'main' | 'secondary') => void; onRestore: () => void; onRemoveDetail: () => void;
   onResetTemplate: () => void; customLogo?: boolean;
 }) {
+  const { t } = useI18n();
   const slots = resolveImageSlots(doc, layoutMode, imageSrc, secondarySrc), image = selected === 'secondary' ? 'secondary' : 'main';
   return <div className="inspector-selection">
-    {tab === 'style' && <><section className="inspector-images"><h3>Images <span>{slots.filter(slot => slot.loaded).length} / {slots.length} loaded</span></h3>
+    {tab === 'style' && <><section className="inspector-images"><h3>{t('images') + ' '}<span>{slots.filter(slot => slot.loaded).length} / {slots.length}{' ' + t('loaded')}</span></h3>
       {slots.map(slot => <div key={slot.id} className="inspector-image-row" data-selected={image === slot.id}>
-        <button type="button" className="inspector-image-pick" aria-label={`Select ${slot.label}`} onClick={() => onSelect(slot.id)}><span className="inspector-image-thumb">{(slot.id === 'main' ? imageSrc : secondarySrc) && <img src={(slot.id === 'main' ? imageSrc : secondarySrc)!} alt="" />}</span><span><strong>{slot.label}</strong><small>{(slot.id === 'main' ? imageName : secondaryName) || 'No image loaded'}</small></span></button>
-        <button type="button" aria-label={`Replace ${slot.label}`} onClick={() => onReplace(slot.id)}>Replace</button>
+        <button type="button" className="inspector-image-pick" aria-label={`Select ${slot.label}`} onClick={() => onSelect(slot.id)}><span className="inspector-image-thumb">{(slot.id === 'main' ? imageSrc : secondarySrc) && <img src={(slot.id === 'main' ? imageSrc : secondarySrc)!} alt="" />}</span><span><strong>{slot.label}</strong><small>{(slot.id === 'main' ? imageName : secondaryName) || t('noImageLoaded')}</small></span></button>
+        <button type="button" aria-label={`Replace ${slot.label}`} onClick={() => onReplace(slot.id)}>{t('replace')}</button>
       </div>)}
-      {doc && <button type="button" className="inspector-quiet" onClick={() => onChange({ ...doc, detailVisible: !doc.detailVisible, ...(doc.detailVisible ? {} : { hiddenIds: doc.hiddenIds.filter(id => id !== 'secondary') }) })}>{doc.detailVisible ? 'Hide Image 2' : 'Enable Image 2'}</button>}
+      {doc && <button type="button" className="inspector-quiet" onClick={() => onChange({ ...doc, detailVisible: !doc.detailVisible, ...(doc.detailVisible ? {} : { hiddenIds: doc.hiddenIds.filter(id => id !== 'secondary') }) })}>{doc.detailVisible ? t('hideImage2') : t('enableImage2')}</button>}
     </section>
     {image === 'main' && (!selected || selected === 'main') && doc?.mediaLayout !== 'independent' && angleControls}
-    {doc ? <ImageControls key={image} document={doc} selected={image} size={size} onChange={onChange} onStart={onStart} onFinish={onFinish} onRestore={onRestore} onResetTemplate={onResetTemplate} onIndependent={onIndependent}>{image === 'main' && starterControls}{(image === 'secondary' || (doc.mediaLayout === 'legacy' && doc.detailVisible)) && <button type="button" onClick={onRemoveDetail}>Remove detail</button>}</ImageControls> : <FrameAccordion><div className="advanced-option"><strong>Independent image placement</strong><p>Position and resize each image separately on the canvas.</p><button type="button" className="advanced-action" onClick={onIndependent}>Independent two-slot layout</button></div>{starterControls}</FrameAccordion>}
+    {doc ? <ImageControls key={image} document={doc} selected={image} size={size} onChange={onChange} onStart={onStart} onFinish={onFinish} onRestore={onRestore} onResetTemplate={onResetTemplate} onIndependent={onIndependent}>{image === 'main' && starterControls}{(image === 'secondary' || (doc.mediaLayout === 'legacy' && doc.detailVisible)) && <button type="button" onClick={onRemoveDetail}>{t('removeDetail')}</button>}</ImageControls> : <FrameAccordion><div className="advanced-option"><strong>{t('independentImagePlacement')}</strong><p>{t('positionAndResizeEachImageSeparatelyOnThe')}</p><button type="button" className="advanced-action" onClick={onIndependent}>{t('independentTwoSlotLayout')}</button></div>{starterControls}</FrameAccordion>}
     </>}
   </div>;
 }

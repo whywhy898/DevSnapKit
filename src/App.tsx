@@ -1,3 +1,7 @@
+import { useI18n } from './i18n/context';
+import type { MessageKey } from './i18n/messages/en';
+import { urlKitLayoutCopy } from './i18n/urlKitErrors';
+import { DEFAULT_LOCALE, persistLocale, studioReturnQuery, SUPPORTED_LOCALES } from './i18n/config';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import type { PrimaryMediaOrigin, TemplateContext } from './templates/types';
@@ -40,6 +44,11 @@ import {
     Undo2, Redo2, Keyboard, EyeOff, Type, MoreHorizontal, Maximize2, Minimize2
 } from 'lucide-react';
 
+const FRAME_LABELS: Partial<Record<WindowTheme, MessageKey>> = {
+  none: 'frameBorderless', 'mac-dark': 'frameDark', 'mac-light': 'frameLight', 'phone-clay': 'frameClay', glass: 'frameGlass',
+};
+const FRAME_BADGES = { Default: 'frameDefault', Hot: 'frameHot', New: 'frameNew', Popular: 'framePopular' } as const;
+
 import { MOCKUP_PRESETS } from './templates';
 import { GRADIENTS, PresetGradient } from './themes';
 import { verifyLicenseWithServer, claimLicenseViaApi } from './license';
@@ -61,7 +70,7 @@ import { MockupArtwork, type MockupArtworkProps } from './MockupArtwork';
 import { exportMockup, freezeArtworkProps, prepareMockupExport, exportTargetLabel } from './export/exportMockup';
 import { buildZipBlob } from './export/zip';
 import { LAUNCH_PACK_PRESETS, PLATFORM_PRESETS } from './platformPresets';
-import { PlatformIcon, PlatformSizePicker } from './PlatformSizePicker';
+import { PlatformIcon, PlatformSizePicker, platformLabel } from './PlatformSizePicker';
 import { ArtworkTasks, readArtworkFile, decodeArtworkImage } from './export/artworkTasks';
 import { stableArtworkLayout } from './export/prepareArtworkExport';
 import { PosterEditor } from './poster/PosterEditor';
@@ -525,6 +534,11 @@ const CuratedThumbnail: React.FC<{
 };
 
 export default function App() {
+  const { locale, setLocale, isLoadingLocale, t } = useI18n();
+  const describeFrame = (id: WindowTheme, label: string) => {
+    const key = FRAME_LABELS[id];
+    return key ? t(key) : label;
+  };
   // Entry presets are read once; subsequent user edits and history own the state.
   const [entryParams] = useState(() => new URLSearchParams(window.location.search));
   const [seoFunnel] = useState(() => seoFunnelFromParams(entryParams, document.referrer, window.location.origin));
@@ -1268,7 +1282,7 @@ export default function App() {
     const width = override ? override.width : Number(dimensionDraft.width);
     const height = override ? override.height : Number(dimensionDraft.height);
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-      setDimensionError('Enter a valid width and height.');
+      setDimensionError(t('enterAValidWidthAndHeight'));
       return;
     }
     const next = { width: Math.max(200, Math.min(8000, Math.round(width))), height: Math.max(200, Math.min(8000, Math.round(height))) };
@@ -1333,7 +1347,8 @@ export default function App() {
         setIsCapturingPayment(true);
         setPendingPaymentAction('return');
       }
-      window.history.replaceState({}, document.title, window.location.pathname + '?editor=1');
+      persistLocale(locale);
+      window.history.replaceState({}, document.title, window.location.pathname + studioReturnQuery(locale));
     } else if (params.get('claim') === 'true' || params.get('status') === 'success' || params.get('tx')) {
       const initialTx = params.get('tx') || '';
       if (initialTx) {
@@ -1341,7 +1356,8 @@ export default function App() {
       }
       setClaimModalTab('claim');
       setShowClaimModal(true);
-      window.history.replaceState({}, document.title, window.location.pathname + '?editor=1');
+      persistLocale(locale);
+      window.history.replaceState({}, document.title, window.location.pathname + studioReturnQuery(locale));
     }
 
     // URL parameter API (?title=...&theme=...)
@@ -1386,7 +1402,7 @@ export default function App() {
     let timer: ReturnType<typeof setTimeout>;
     let wake: (() => void) | undefined;
     let cancelled = false;
-    void artworkTasks.current!.run('qr', 'QR code', async () => {
+    void artworkTasks.current!.run('qr', t('qrCode'), async () => {
       await new Promise<void>(resolve => { wake = resolve; timer = setTimeout(resolve, 300); });
       if (cancelled) return null;
       let targetUrl = qrUrl.trim();
@@ -1502,9 +1518,9 @@ export default function App() {
         } else if (result.status === 'unpaid') {
           markPendingOrderUnpaid(pendingCreemOrder);
           setConfirmedUnpaidOrderId(pendingCreemOrder);
-          setPaymentError('This order has not been paid. You can discard it and pay again.');
+          setPaymentError(t('thisOrderHasNotBeenPaidYouCan'));
         } else {
-          setPaymentError('Payment could not be confirmed. Please retry before paying again.');
+          setPaymentError(t('paymentCouldNotBeConfirmedPleaseRetryBefore'));
         }
         setPendingPaymentAction(null);
       });
@@ -1528,15 +1544,16 @@ export default function App() {
     setIsStartingCheckout(true);
     setPaymentError('');
     trackEvent('checkout_click');
+    persistLocale(locale);
     try {
       const res = await fetch('/api/creem-create-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currency: proPricing.currency }),
+        body: JSON.stringify({ currency: proPricing.currency, locale }),
       });
       const data = await res.json();
       if (!res.ok || !data?.id || !data?.checkoutUrl) {
-        throw new Error(data?.error || 'Failed to initialize Creem checkout');
+        throw new Error(data?.error || t('failedToInitializeCreemCheckout'));
       }
       rememberPendingOrder(data.id);
       markPendingOrderUnpaid('');
@@ -1554,12 +1571,12 @@ export default function App() {
     } catch (err: any) {
       setIsCheckoutWindowActive(false);
       if (!purchaseCompleted.current) {
-        setPaymentError(err?.message || 'Creem checkout could not complete. If your card shows a charge, use Recover payment below before trying again.');
+        setPaymentError((locale === DEFAULT_LOCALE ? err?.message : '') || t('creemCheckoutCouldNotCompleteIfYourCard'));
       }
     } finally {
       setIsStartingCheckout(false);
     }
-  }, []);
+  }, [locale, t]);
 
   // Theme list
   const filteredGradients = GRADIENTS;
@@ -1568,7 +1585,7 @@ export default function App() {
   const loadMainImage = (file: File, fileName = file.name) => {
     if (exportLock.current) return;
     setTextError('');
-    void artworkTasks.current!.run('main', 'Main screenshot', async () => {
+    void artworkTasks.current!.run('main', t('mainScreenshot'), async () => {
       const dataUrl = await readArtworkFile(file);
       const img = await decodeArtworkImage(dataUrl);
       return { dataUrl, width: img.naturalWidth, height: img.naturalHeight };
@@ -1586,7 +1603,7 @@ export default function App() {
     if (exportLock.current) return;
     setTextError('');
     const initial = !secondarySrc;
-    void artworkTasks.current!.run('secondary', 'Second screenshot', async () => {
+    void artworkTasks.current!.run('secondary', t('secondScreenshot'), async () => {
       const source = await readArtworkFile(file); await decodeArtworkImage(source); return source;
     }, source => {
       setSecondarySrc(source); setSecondaryName(fileName); setSecondaryMediaOrigin({ kind: 'user' });
@@ -1618,7 +1635,7 @@ export default function App() {
         return;
       }
       if (file.size > 15 * 1024 * 1024) {
-        alert('File size exceeds 15MB limit.');
+        alert(t('fileSizeExceeds15mbLimit'));
         return;
       }
       trackEvent('upload_image', { name: file.name, size: file.size, type: file.type, method: 'file_picker' });
@@ -1677,7 +1694,7 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file || !file.type.startsWith('image/') || exportLock.current) return;
     setTextError('');
-    void artworkTasks.current!.run('background', 'Canvas background', async () => {
+    void artworkTasks.current!.run('background', t('canvasBackground'), async () => {
       const source = await readArtworkFile(file), image = await decodeArtworkImage(source);
       if (Math.max(image.width, image.height) <= 2560) return source;
       const ratio = 2560 / Math.max(image.width, image.height), canvas = document.createElement('canvas');
@@ -1702,14 +1719,14 @@ export default function App() {
     // Check MIME type or file extension
     const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|svg|webp)$/i.test(file.name);
     if (!isImage) {
-      setLogoError('Please select a valid image file (PNG, SVG, JPG, WebP).');
+      setLogoError(t('pleaseSelectAValidImageFilePngSvg'));
       if (e.target) e.target.value = '';
       return;
     }
 
     // Limit maximum raw file size to 5 MB
     if (file.size > 5 * 1024 * 1024) {
-      setLogoError('Logo file exceeds 5 MB. Please choose an image under 5 MB.');
+      setLogoError(t('logoFileExceeds5MbPleaseChooseAn'));
       if (e.target) e.target.value = '';
       return;
     }
@@ -1718,7 +1735,7 @@ export default function App() {
     const requestSerial = ++logoRequestSerial.current;
     setIsProcessingLogo(true);
     trackEvent('upload_logo', { name: file.name, size: file.size });
-    void artworkTasks.current!.run('logo', 'Brand logo', async () => {
+    void artworkTasks.current!.run('logo', t('brandLogo'), async () => {
       try {
       const source = await readArtworkFile(file), image = await decodeArtworkImage(source);
       if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) return source;
@@ -1728,7 +1745,7 @@ export default function App() {
       context.imageSmoothingEnabled = true; context.imageSmoothingQuality = 'high'; context.drawImage(image, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL('image/png', .95);
       } catch (error) {
-        if (requestSerial === logoRequestSerial.current) setLogoError(error instanceof Error ? error.message : 'Logo could not be prepared. Replace it or remove it and try again.');
+        if (requestSerial === logoRequestSerial.current) setLogoError(locale === DEFAULT_LOCALE && error instanceof Error ? error.message : t('logoCouldNotBePreparedReplaceItOr'));
         throw error;
       }
     }, setLogoDataUrl).finally(() => { if (requestSerial === logoRequestSerial.current) setIsProcessingLogo(false); });
@@ -1767,24 +1784,24 @@ export default function App() {
         const revision = artworkTasks.current!.revision;
         await artworkTasks.current!.settle(requiredAssets());
         await document.fonts.ready;
-        if (!canvasRef.current) throw new Error('Canvas is unavailable. Please try again.');
+        if (!canvasRef.current) throw new Error(t('canvasIsUnavailablePleaseTryAgain'));
         await stableArtworkLayout(canvasRef.current);
         await artworkTasks.current!.settle(requiredAssets());
         if (revision === artworkTasks.current!.revision) { settled = true; break; }
       }
-      if (!settled || !latestExportInputs.current) throw new Error('Artwork is still preparing. Please try again.');
+      if (!settled || !latestExportInputs.current) throw new Error(t('artworkIsStillPreparingPleaseTryAgain'));
       const latest = latestExportInputs.current;
       if (latest.artwork.compositionDocument && canvasRef.current) {
         const canvasBounds = canvasRef.current.getBoundingClientRect();
         const outside = [...canvasRef.current.querySelectorAll<HTMLElement>('[data-composition-object="main"], [data-composition-object="secondary"]')].some(node => boxOutsideCanvas(node.getBoundingClientRect(), canvasBounds));
-        if (outside && !latest.artwork.compositionDocument.allowBleed) throw new Error('A screenshot extends outside the canvas. Move or resize it inside before exporting.');
-        if (outside && !window.confirm('Screenshot content outside the canvas will be clipped. Export this crop?')) { finishExport(); return null; }
+        if (outside && !latest.artwork.compositionDocument.allowBleed) throw new Error(t('aScreenshotExtendsOutsideTheCanvasMoveOr'));
+        if (outside && !window.confirm(t('screenshotContentOutsideTheCanvasWillBeClipped'))) { finishExport(); return null; }
       }
       flush(latest.snapshot);
       frozenArtwork.current = freezeArtworkProps(latest.artwork);
       return { ...request, artwork: frozenArtwork.current, auto: { ...latest.auto }, custom: { ...latest.custom } };
     } catch (error) {
-      exportAdmissionError.current = error instanceof Error ? error.message : 'Artwork could not be prepared. Please try again.';
+      exportAdmissionError.current = locale === DEFAULT_LOCALE && error instanceof Error ? error.message : t('artworkCouldNotBePreparedPleaseTryAgain');
       setTextError(exportAdmissionError.current);
       finishExport(); return null;
     }
@@ -1837,11 +1854,11 @@ export default function App() {
         link.click();
         setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
       } else {
-        alert('Failed to generate image blob.');
+        alert(t('failedToGenerateImageBlob'));
       }
     } catch (err) {
       console.error('Export failed:', err);
-      setTextError(err instanceof Error ? err.message : 'Failed to generate image. Please try again.');
+      setTextError(locale === DEFAULT_LOCALE && err instanceof Error ? err.message : t('failedToGenerateImagePleaseTryAgain'));
     } finally {
       finishExport();
     }
@@ -1854,7 +1871,7 @@ export default function App() {
       return;
     }
     if (selectedBatchAspects.length === 0) {
-      alert('Please select at least one aspect ratio to export.');
+      alert(t('pleaseSelectAtLeastOneAspectRatioTo'));
       return;
     }
 
@@ -1893,8 +1910,8 @@ export default function App() {
       }
     } catch (err) {
       console.error('Batch export failed:', err);
-      const detail = err instanceof Error ? err.message : 'Batch export encountered an issue.';
-      setTextError(session ? `${completed} downloads started. Failed at ${exportTargetLabel(targets[completed])}: ${detail} Retry after fixing the problem; files already sent to the browser cannot be withdrawn.` : detail);
+      const detail = locale === DEFAULT_LOCALE && err instanceof Error ? err.message : t('batchExportEncounteredAnIssue');
+      setTextError(session ? t('batchPartialFailure', { completed, target: exportTargetLabel(targets[completed]), detail }) : detail);
     } finally {
       session?.dispose();
       finishExport();
@@ -1910,7 +1927,7 @@ export default function App() {
     }
     const aspectIds = overrideAspectIds && overrideAspectIds.length > 0 ? overrideAspectIds : selectedBatchAspects;
     if (aspectIds.length === 0) {
-      alert('Please select at least one platform size to export.');
+      alert(t('pleaseSelectAtLeastOnePlatformSizeTo'));
       return;
     }
 
@@ -1961,7 +1978,7 @@ export default function App() {
       }
     } catch (err) {
       console.error('Launch Pack ZIP export failed:', err);
-      setTextError(err instanceof Error ? err.message : 'Launch Pack export encountered an issue.');
+      setTextError(locale === DEFAULT_LOCALE && err instanceof Error ? err.message : t('launchPackExportEncounteredAnIssue'));
     } finally {
       session?.dispose();
       finishExport();
@@ -1973,7 +1990,7 @@ export default function App() {
   const handleCopyClipboard = async () => {
     if (!canvasRef.current || exportLock.current) return;
     if (!navigator.clipboard?.write || !(window as any).ClipboardItem) {
-      setTextError('Clipboard image copying is not supported in this browser. Use Download instead.'); return;
+      setTextError(t('clipboardImageCopyingIsNotSupportedInThis')); return;
     }
     if (!textEditor.finish()) return;
     if (showClaimModal) setShowClaimModal(false);
@@ -1982,9 +1999,9 @@ export default function App() {
     // Start write in the click's activation window. The item resolves to the
     // real, validated PNG only after locked admission and resource preparation.
     const blob = beginExport().then(async context => {
-      if (!context) throw new Error(exportAdmissionError.current || 'Finish the current edit and try again.');
+      if (!context) throw new Error(exportAdmissionError.current || t('finishTheCurrentEditAndTryAgain'));
       const image = await exportSingleCanvasBlob(context, context.aspect, 2, 'png');
-      if (!image) throw new Error('The image could not be generated.');
+      if (!image) throw new Error(t('theImageCouldNotBeGenerated'));
       return image;
     });
     try {
@@ -2010,7 +2027,9 @@ export default function App() {
     } catch (err) {
       await Promise.allSettled([blob]);
       console.error('Clipboard copy error:', err);
-      setTextError(`Could not copy image to clipboard: ${err instanceof Error ? err.message : 'permission or image preparation failed'}. Use Download instead.`);
+      setTextError(locale === DEFAULT_LOCALE
+        ? `Could not copy image to clipboard: ${err instanceof Error ? err.message : 'permission or image preparation failed'}. Use Download instead.`
+        : t('clipboardCopyFailed'));
     } finally {
       finishExport();
     }
@@ -2019,7 +2038,7 @@ export default function App() {
   // Activate Pro License via Server Verification
   const handleActivatePro = async () => {
     if (!proLicenseInput) {
-      setLicenseError('Please enter a license key.');
+      setLicenseError(t('pleaseEnterALicenseKey'));
       return;
     }
 
@@ -2036,12 +2055,12 @@ export default function App() {
         localStorage.setItem('devsnapkit_license_key', cleanKey);
         setShowProModal(false);
         setShowClaimModal(false);
-        alert(productCopy.activation);
+        alert(locale === DEFAULT_LOCALE ? productCopy.activation : t('productActivation'));
       } else {
-        setLicenseError(result.reason || 'Invalid license key. Format: DSK-XXXX-XXXX-XXXX.');
+        setLicenseError((locale === DEFAULT_LOCALE ? result.reason : '') || t('invalidLicenseKeyFormatDskXxxxXxxxXxxx'));
       }
     } catch (err: any) {
-      setLicenseError('Verification failed. Please check network connection.');
+      setLicenseError(t('verificationFailedPleaseCheckNetworkConnection'));
     } finally {
       setIsVerifyingKey(false);
     }
@@ -2050,7 +2069,7 @@ export default function App() {
   // Claim Pro License via Creem order proof
   const handleClaimLicense = async () => {
     if (!claimOrderId.trim()) {
-      setClaimError('Please provide your Creem Order ID or Checkout ID. Email alone cannot retrieve a license.');
+      setClaimError(t('pleaseProvideYourCreemOrderIdOrCheckout'));
       return;
     }
 
@@ -2067,10 +2086,10 @@ export default function App() {
         setShowClaimModal(false);
         setShowSuccessModal(true);
       } else {
-        setClaimError(result.error || 'Could not verify purchase. Please check your transaction details.');
+        setClaimError((locale === DEFAULT_LOCALE ? result.error : '') || t('couldNotVerifyPurchasePleaseCheckYourTransaction'));
       }
     } catch (err: any) {
-      setClaimError(err.message || 'Error communicating with verification server.');
+      setClaimError((locale === DEFAULT_LOCALE ? err.message : '') || t('errorCommunicatingWithVerificationServer'));
     } finally {
       setIsClaiming(false);
     }
@@ -2210,7 +2229,7 @@ export default function App() {
   // Handle Starter Preset Template Application
   const handleApplyPreset = (preset: typeof MOCKUP_PRESETS[0]) => {
     artworkTasks.current!.clear('main');
-    void artworkTasks.current!.run('main', 'Sample screenshot', () => decodeArtworkImage(preset.svgDataUri), image => {
+    void artworkTasks.current!.run('main', t('sampleScreenshot'), () => decodeArtworkImage(preset.svgDataUri), image => {
       setSelectedPreset(preset.id); setImageSrc(preset.svgDataUri);
       setPrimaryMediaOrigin({ kind: 'builtin', sampleId: preset.id });
       setImageName(preset.id + '.svg');
@@ -2229,16 +2248,16 @@ export default function App() {
       const initial = editorHistory.getLatestSnapshot();
       const demoInput = (before: typeof initial) => resetDemo ? { ...before, imageSrc: '', secondarySrc: null, compositionDocument: null, windowTitle: id === 'paper-launch-duo' ? 'folio.example' : id === 'calm-split' ? 'moss.example' : id === 'app-pair' ? 'shelf.example' : id === 'night-signal-duo' ? 'signal.example' : id === 'pocket-flow-duo' ? 'morrow.example' : id === 'studio-bridge' ? 'kiln.example' : id === 'editorial-story' ? 'halden.example' : id === 'feature-spotlight' ? 'motive.example' : id === 'code-preview' ? 'side-a.example' : id === 'metric-focus' ? 'north.example' : id === 'before-after' ? 'outline.example' : 'bloomboard.example', logoDataUrl: null, qrUrl: '', customBrandWatermark: '' } : before;
       const prefix = crypto.randomUUID();
-      const prepared = buildCuratedSnapshot(demoInput(initial), id, prefix);
+      const prepared = buildCuratedSnapshot(demoInput(initial), id, prefix, locale);
       const sources = [prepared.imageSrc, ...(prepared.compositionDocument?.detailVisible && !prepared.compositionDocument.hiddenIds.includes('secondary') && prepared.secondarySrc ? [prepared.secondarySrc] : [])];
       await Promise.all([...new Set(sources)].map(src => decodeArtworkImage(src)));
       if (request !== templateRequest.current) return;
       if (!canApplyCuratedTemplate(id, templateAccess.current)) { setShowProModal(true); return; }
       if (exportLock.current || artworkTasks.current!.pending || sizingAction.current?.active) return;
-      if (!equalValues(initial, editorHistory.getLatestSnapshot())) { setTextError('Your canvas changed while preparing the template. Apply it again.'); return; }
+      if (!equalValues(initial, editorHistory.getLatestSnapshot())) { setTextError(t('yourCanvasChangedWhilePreparingTheTemplateApply')); return; }
       let valid = false; flushSync(() => { valid = textEditor.finish(); });
       if (!valid || editorHistory.isInTransaction()) return;
-      let next = buildCuratedSnapshot(demoInput(editorHistory.getLatestSnapshot()), id, prefix);
+      let next = buildCuratedSnapshot(demoInput(editorHistory.getLatestSnapshot()), id, prefix, locale);
       if (next.imageSrc !== prepared.imageSrc || next.secondarySrc !== prepared.secondarySrc) return;
       if (request !== templateRequest.current || !canApplyCuratedTemplate(id, templateAccess.current)) return;
       // Preserve an explicitly selected platform size (e.g. X / Product Hunt / App Store) by reflowing into it.
@@ -2272,7 +2291,7 @@ export default function App() {
       }
       if (options?.galleryDuo) next = openProductHuntGallerySlots(next);
       if (editorHistory.applyCommand(next)) { textEditor.select(null); setSelectedObject(null); setSidebarTab('style'); setShowDemoTemplatesMenu(false); }
-    } catch (error) { if (request === templateRequest.current) setTextError(error instanceof Error ? error.message : 'Could not prepare designed template.'); }
+    } catch (error) { if (request === templateRequest.current) setTextError(error instanceof Error ? error.message : t('couldNotPrepareDesignedTemplate')); }
     finally { if (request === templateRequest.current) { applyingTemplate.current = false; setPreparingTemplate(false); } }
   };
 
@@ -2534,13 +2553,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           ? 'border-indigo-400 bg-indigo-500/10 scale-[1.02]'
           : 'border-white/20 bg-white/[0.03] hover:border-white/40 hover:bg-white/[0.06]'
       }`}
-      title="Click, drop or Ctrl+V to add second screenshot"
+      title={t('clickDropOrCtrlVToAddSecond')}
     >
       <div className="w-12 h-12 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white/80 group-hover:scale-110 group-hover:bg-indigo-500/20 group-hover:text-white transition-all shadow-lg mb-3">
         <Plus className="w-6 h-6" />
       </div>
-      <div className="text-sm font-semibold text-white/90 mb-1">Drop or Paste</div>
-      <div className="text-[11px] text-white/50">Images &amp; Screenshots</div>
+      <div className="text-sm font-semibold text-white/90 mb-1">{t('dropOrPaste')}</div>
+      <div className="text-[11px] text-white/50">{t('imagesScreenshots')}</div>
     </div>
   );
 
@@ -2557,11 +2576,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
     !compositionDocument.hiddenIds.includes('secondary')
   );
   const mobileTabLabel: Record<typeof sidebarTab, string> = {
-    style: 'Frame',
-    background: 'Canvas',
-    text: 'Elements',
-    brand: 'Brand',
-    export: 'Export',
+    style: t('frame'),
+    background: t('canvas'),
+    text: t('elements'),
+    brand: t('brand'),
+    export: t('export'),
   };
 
   return (
@@ -2611,10 +2630,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     type="button"
                     onClick={() => setShowProModal(true)}
                     className="pro-upgrade-button"
-                    title={productCopy.tooltip}
+                    title={locale === DEFAULT_LOCALE ? productCopy.tooltip : t('productTooltip', { price: proPricing.displayPrice })}
                   >
                     <Sparkles size={15} />
-                    <span className="pro-upgrade-label">Upgrade to Pro</span><span className="pro-early-bird">Early bird</span><span className="pro-price">{proPricing.displayPrice}</span>
+                    <span className="pro-upgrade-label">{t('upgradeToPro')}</span><span className="pro-early-bird">{t('earlyBird')}</span><span className="pro-price">{proPricing.displayPrice}</span>
                   </button>
 
                   {/* Key / License Segment */}
@@ -2622,10 +2641,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     type="button"
                     onClick={() => { setClaimModalTab('key'); setShowClaimModal(true); }}
                     className="pro-key-button"
-                    title="Activate or Redeem License Key"
+                    title={t('activateOrRedeemLicenseKey')}
                   >
                     <KeyRound className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Key</span>
+                    <span className="hidden sm:inline">{t('key')}</span>
                   </button>
                 </div>
               ) : (
@@ -2639,16 +2658,61 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     type="button"
                     onClick={() => { setClaimModalTab('key'); setShowClaimModal(true); }}
                     className="h-full px-2 flex items-center gap-1 text-xs font-medium text-emerald-700/80 dark:text-emerald-300/80 hover:text-emerald-900 dark:hover:text-emerald-100 hover:bg-emerald-500/10 transition-colors cursor-pointer"
-                    title="Manage License Key"
+                    title={t('manageLicenseKey')}
                   >
                     <KeyRound className="w-3 h-3" />
-                    <span className="hidden sm:inline">Key</span>
+                    <span className="hidden sm:inline">{t('key')}</span>
                   </button>
                 </div>
               )}
 
               {/* Subtle Divider */}
               <div className="h-4 w-[1px] bg-slate-200 dark:bg-white/10 mx-0.5 hidden sm:block" />
+
+              <details
+                className="relative"
+                onKeyDown={event => {
+                  if (event.key !== 'Escape' || !event.currentTarget.open) return;
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector('summary')?.focus();
+                }}
+                onBlur={event => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+                }}
+              >
+                <summary
+                  data-studio-lang-trigger
+                  aria-label={t('languageMenu', { language: SUPPORTED_LOCALES[locale].nativeName })}
+                  className="h-8 px-2 rounded-lg border border-slate-200/80 dark:border-white/10 flex items-center gap-1.5 text-xs font-semibold cursor-pointer list-none"
+                >
+                  <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                  {SUPPORTED_LOCALES[locale].shortLabel}
+                  <span aria-hidden="true">▾</span>
+                </summary>
+                <div className="absolute right-0 top-full z-50 mt-2 min-w-32 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 p-1 shadow-lg">
+                  {Object.values(SUPPORTED_LOCALES).map(option => (
+                    <button
+                      key={option.code}
+                      type="button"
+                      data-studio-lang-option={option.code}
+                      lang={option.code}
+                      aria-current={locale === option.code ? 'true' : undefined}
+                      disabled={isLoadingLocale}
+                      className="w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/10 aria-[current=true]:font-bold"
+                      onClick={event => {
+                        const menu = event.currentTarget.closest('details');
+                        if (menu) {
+                          menu.open = false;
+                          menu.querySelector('summary')?.focus();
+                        }
+                        void setLocale(option.code as keyof typeof SUPPORTED_LOCALES);
+                      }}
+                    >
+                      {option.nativeName}
+                    </button>
+                  ))}
+                </div>
+              </details>
 
               {/* Theme Toggle Button (Light / Dark) - Minimalist Icon Button */}
               <button
@@ -2659,8 +2723,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   trackEvent('theme_mode_toggle', { mode: nextTheme });
                 }}
                 className="h-8 w-8 rounded-lg border border-slate-200/80 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-xs active:scale-[0.98]"
-                title={themeMode === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
-                aria-label={themeMode === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
+                title={themeMode === 'light' ? t('switchToDarkTheme') : t('switchToLightTheme')}
+                aria-label={themeMode === 'light' ? t('switchToDarkTheme') : t('switchToLightTheme')}
               >
                 {themeMode === 'light' ? (
                   <Moon className="w-4 h-4 text-slate-700" />
@@ -2676,25 +2740,25 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   type="button"
                   data-mobile-text-done
                   data-text-editor-ui
-                  aria-label="Done editing text"
+                  aria-label={t('doneEditingText')}
                   onClick={() => textEditor.finish()}
                   className="mobile-header-done-btn h-11 min-h-[44px] px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] shadow-xs"
-                  title="Finish editing text"
+                  title={t('finishEditingText')}
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>Done</span>
+                  <span>{t('done')}</span>
                 </button>
               ) : (
                 <>
                   <button
                     type="button"
-                    aria-label="Undo"
+                    aria-label={t('undo')}
                     onClick={() => {
                       undo();
                       trackEvent('undo_action', { trigger: 'mobile_header' });
                     }}
                     disabled={!canUndo}
-                    title="Undo (Ctrl+Z / ⌘Z)"
+                    title={t('undoCtrlZZ')}
                     className={`mobile-header-icon-btn h-11 min-h-[44px] w-[34px] min-[390px]:w-10 rounded-lg border border-white/10 inline-flex items-center justify-center transition-colors cursor-pointer ${
                       canUndo ? 'text-slate-300 hover:text-white hover:bg-white/10' : 'text-slate-600 opacity-40 cursor-not-allowed'
                     }`}
@@ -2703,13 +2767,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   </button>
                   <button
                     type="button"
-                    aria-label="Redo"
+                    aria-label={t('redo')}
                     onClick={() => {
                       redo();
                       trackEvent('redo_action', { trigger: 'mobile_header' });
                     }}
                     disabled={!canRedo}
-                    title="Redo (Ctrl+Shift+Z / ⇧⌘Z)"
+                    title={t('redoCtrlShiftZZ')}
                     className={`mobile-header-icon-btn h-11 min-h-[44px] w-[34px] min-[390px]:w-10 rounded-lg border border-white/10 inline-flex items-center justify-center transition-colors cursor-pointer ${
                       canRedo ? 'text-slate-300 hover:text-white hover:bg-white/10' : 'text-slate-600 opacity-40 cursor-not-allowed'
                     }`}
@@ -2727,8 +2791,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   trackEvent('theme_mode_toggle', { mode: nextTheme });
                 }}
                 className="mobile-header-icon-btn h-11 min-h-[44px] w-[34px] min-[390px]:w-10 rounded-lg border border-slate-200/80 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-xs active:scale-[0.98]"
-                title={themeMode === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
-                aria-label={themeMode === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
+                title={themeMode === 'light' ? t('switchToDarkTheme') : t('switchToLightTheme')}
+                aria-label={themeMode === 'light' ? t('switchToDarkTheme') : t('switchToLightTheme')}
               >
                 {themeMode === 'light' ? (
                   <Moon className="w-4 h-4 text-slate-700" />
@@ -2754,20 +2818,20 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 className={`export-trigger-btn mobile-header-export-btn h-11 min-h-[44px] px-2.5 min-[390px]:px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed ${
                   isMobileExportOpen ? 'is-open' : ''
                 }`}
-                title="Download image with export options"
+                title={t('downloadImageWithExportOptions')}
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
-                <span>Export</span>
+                <span>{t('export')}</span>
               </button>
 
               <button
                 type="button"
                 data-mobile-more-trigger
-                aria-label="More options"
+                aria-label={t('moreOptions')}
                 aria-expanded={mobileSheet.moreMenuOpen}
                 onClick={() => mobileSheet.setMoreMenuOpen(prev => !prev)}
                 className="mobile-header-icon-btn h-11 min-h-[44px] w-[34px] min-[390px]:w-10 rounded-lg border border-white/10 inline-flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
-                title="More options"
+                title={t('moreOptions')}
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
@@ -2778,7 +2842,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   <div
                     data-mobile-more-menu
                     role="menu"
-                    aria-label="Studio options"
+                    aria-label={t('studioOptions')}
                     className="mobile-more-menu absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-20px)] rounded-2xl border border-slate-700/80 bg-slate-900 p-2.5 shadow-2xl z-50 space-y-1.5"
                   >
                     {!isProUnlocked ? (
@@ -2792,14 +2856,14 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       >
                         <span className="flex items-center gap-2">
                           <Sparkles className="w-4 h-4 shrink-0" />
-                          <span>Upgrade to Pro</span>
+                          <span>{t('upgradeToPro')}</span>
                         </span>
                         <span className="px-1.5 py-0.5 rounded bg-white/20 text-[11px] font-mono">{proPricing.displayPrice}</span>
                       </button>
                     ) : (
                       <div className="min-h-[40px] px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 shrink-0" />
-                        <span>PRO Unlocked</span>
+                        <span>{t('proUnlocked')}</span>
                       </div>
                     )}
 
@@ -2813,7 +2877,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       className="mobile-more-item w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition-colors"
                     >
                       <KeyRound className="w-4 h-4 shrink-0 text-indigo-400" />
-                      <span>{isProUnlocked ? 'Manage License Key' : 'Activate License Key'}</span>
+                      <span>{isProUnlocked ? t('manageLicenseKey') : t('activateLicenseKey')}</span>
                     </button>
 
                     <button
@@ -2823,11 +2887,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         mobileSheet.setMoreMenuOpen(false);
                         handleShuffleTheme();
                       }}
-                      title="Randomize gradient & frame style"
+                      title={t('randomizeGradientFrameStyle')}
                       className="mobile-more-item w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition-colors"
                     >
                       <Shuffle className="w-4 h-4 shrink-0 text-amber-400" />
-                      <span>Shuffle Style</span>
+                      <span>{t('shuffleStyle')}</span>
                     </button>
 
                     <button
@@ -2836,16 +2900,39 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         mobileSheet.setMoreMenuOpen(false);
                         handleReset();
                       }}
-                      title="Reset default styling; canvas text is preserved"
+                      title={t('resetDefaultStylingCanvasTextIsPreserved')}
                       className="mobile-more-item w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition-colors"
                     >
                       <RefreshCw className="w-4 h-4 shrink-0 text-slate-400" />
-                      <span>Reset Styling</span>
+                      <span>{t('resetStyling')}</span>
                     </button>
 
+                    <div className="border-t border-white/10 pt-2" role="group" aria-label={t('language')}>
+                      <div className="px-3 text-[11px] font-semibold">{t('language')}</div>
+                      <div className="flex flex-wrap gap-1">
+                        {Object.values(SUPPORTED_LOCALES).map(option => (
+                          <button
+                            key={option.code}
+                            type="button"
+                            className="mobile-more-item min-h-[44px] flex-1 rounded-lg px-2 text-xs aria-[current=true]:font-bold"
+                            data-mobile-lang-option={option.code}
+                            lang={option.code}
+                            aria-current={locale === option.code ? 'true' : undefined}
+                            disabled={isLoadingLocale}
+                            onClick={() => {
+                              mobileSheet.setMoreMenuOpen(false);
+                              void setLocale(option.code as keyof typeof SUPPORTED_LOCALES);
+                            }}
+                          >
+                            {option.nativeName}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <div className="pt-1 mt-1 border-t border-white/10 flex items-center justify-between px-2 py-1 text-[11px] opacity-75">
-                      <a href="/privacy/" target="_blank" rel="noopener" className="hover:underline">Privacy</a>
-                      <a href="/terms/" target="_blank" rel="noopener" className="hover:underline">Terms</a>
+                      <a href="/privacy/" target="_blank" rel="noopener" className="hover:underline">{t('privacy')}</a>
+                      <a href="/terms/" target="_blank" rel="noopener" className="hover:underline">{t('terms')}</a>
                       <button
                         type="button"
                         onClick={() => {
@@ -2854,7 +2941,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         }}
                         className="hover:underline cursor-pointer"
                       >
-                        Contact
+                        {t('contact')}
                       </button>
                     </div>
                   </div>
@@ -2892,8 +2979,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           {isDraggingFile && (
             <div className="absolute inset-0 z-50 bg-indigo-950/85 backdrop-blur-md border-2 border-dashed border-indigo-400 flex flex-col items-center justify-center pointer-events-none transition-all">
               <Upload className="w-12 h-12 text-indigo-300 mb-3 animate-bounce" />
-              <p className="text-base font-bold text-white tracking-wide">Drop screenshot here to load instantly</p>
-              <p className="text-xs text-indigo-300/80 mt-1">PNG, JPG, WebP, SVG • 100% Client-side In-Browser Processing</p>
+              <p className="text-base font-bold text-white tracking-wide">{t('dropScreenshotHereToLoadInstantly')}</p>
+              <p className="text-xs text-indigo-300/80 mt-1">{t('pngJpgWebpSvg100ClientSideIn')}</p>
             </div>
           )}
 
@@ -2918,13 +3005,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           {/* Center Canvas Utility Bar: Text, History, Shortcuts, Export (Desktop Only; Mobile uses Compact Header & Bottom Sheet) */}
           {!mobileSheet.isMobile && (
           <div data-canvas-toolbar className="xl:justify-self-center relative shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0c0d14]/85 backdrop-blur-xl border border-white/10 shadow-lg z-20">
-            <button type="button" aria-label={blockTextUntilUpload ? 'Upload your screenshot before adding text' : 'Add text'} disabled={isExporting || textDocument.layers.length >= 20}
+            <button type="button" aria-label={blockTextUntilUpload ? t('uploadYourScreenshotBeforeAddingText') : t('addText')} disabled={isExporting || textDocument.layers.length >= 20}
               onClick={() => {
                 if (blockTextUntilUpload) { fileInputRef.current?.click(); return; }
                 finishCompositionEdit(); setSelectedObject(null); setElementSection('text'); setSidebarTab('text'); textEditor.add();
               }}
               className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-xs disabled:opacity-40"
-              title={blockTextUntilUpload ? 'Upload your screenshot before adding text' : 'Add text to the canvas'}><Type className="w-4 h-4" /><span className="text-[11px] font-medium">{blockTextUntilUpload ? 'Upload screenshot' : 'Add text'}</span></button>
+              title={blockTextUntilUpload ? t('uploadYourScreenshotBeforeAddingText') : t('addTextToTheCanvas')}><Type className="w-4 h-4" /><span className="text-[11px] font-medium">{blockTextUntilUpload ? t('uploadScreenshot') : t('addText')}</span></button>
             <div className="h-3.5 w-px bg-white/10 mx-0.5" />
             {/* Undo Button (F1) */}
             <button
@@ -2939,10 +3026,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   ? 'text-slate-300 hover:text-white hover:bg-white/10'
                   : 'text-slate-600 opacity-40 cursor-not-allowed'
               }`}
-              title="Undo (Ctrl+Z / ⌘Z)"
+              title={t('undoCtrlZZ')}
             >
               <Undo2 className="w-4 h-4" />
-              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">Undo</span>
+              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">{t('undo')}</span>
             </button>
 
             {/* Redo Button (F1) */}
@@ -2958,10 +3045,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   ? 'text-slate-300 hover:text-white hover:bg-white/10'
                   : 'text-slate-600 opacity-40 cursor-not-allowed'
               }`}
-              title="Redo (Ctrl+Shift+Z / ⇧⌘Z)"
+              title={t('redoCtrlShiftZZ')}
             >
               <Redo2 className="w-4 h-4" />
-              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">Redo</span>
+              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">{t('redo')}</span>
             </button>
 
             <div className="h-3.5 w-[1px] bg-white/10 mx-0.5" />
@@ -2971,10 +3058,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               type="button"
               onClick={() => setShowShortcutsModal(true)}
               className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-xs"
-              title="Keyboard Shortcuts (?)"
+              title={t('keyboardShortcuts')}
             >
               <Keyboard className="w-4 h-4" />
-              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">Shortcuts</span>
+              <span className="hidden min-[1400px]:inline text-[11px] font-medium pr-0.5">{t('shortcuts')}</span>
               <kbd className="hidden sm:inline text-[11px] text-white/80 font-mono bg-white/10 border border-white/20 px-1 rounded">?</kbd>
             </button>
 
@@ -2986,10 +3073,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               onClick={handleCopyClipboard}
               disabled={isExporting}
               className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-xs"
-              title="Copy 2x Retina image directly to clipboard"
+              title={t('copy2xRetinaImageDirectlyToClipboard')}
             >
               {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-              <span className="hidden sm:inline text-[11px] font-medium pr-0.5">{copied ? 'Copied!' : 'Copy'}</span>
+              <span className="hidden sm:inline text-[11px] font-medium pr-0.5">{copied ? t('copied') : t('copy')}</span>
             </button>
 
             <div className="h-3.5 w-[1px] bg-white/10 mx-0.5" />
@@ -3005,10 +3092,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     ? 'text-white bg-white/15'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
                 } disabled:opacity-40 disabled:cursor-not-allowed`}
-                title="Download image with export options"
+                title={t('downloadImageWithExportOptions')}
               >
                 <Download className="w-4 h-4" />
-                <span className="hidden sm:inline text-[11px] font-medium pr-0.5">Download</span>
+                <span className="hidden sm:inline text-[11px] font-medium pr-0.5">{t('download')}</span>
               </button>
 
               {/* Export Popover Layer */}
@@ -3024,13 +3111,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
                       <span className="text-xs font-bold text-white flex items-center gap-1.5">
                         <Sliders className="w-3.5 h-3.5 text-indigo-400" />
-                        <span>Export Settings</span>
+                        <span>{t('exportSettings')}</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowExportMenu(false)}
                         className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800 transition-colors cursor-pointer"
-                        title="Close"
+                        title={t('close')}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -3039,7 +3126,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     {/* Resolution Scale */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-semibold text-slate-300">Resolution</label>
+                        <label className="text-[11px] font-semibold text-slate-300">{t('resolution')}</label>
                         <span className="text-[11px] text-indigo-300 font-mono font-bold bg-indigo-950/80 px-1.5 py-0.5 rounded border border-indigo-700/50">
                           {dynamicExportDimensions.width} × {dynamicExportDimensions.height}
                         </span>
@@ -3047,7 +3134,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       <div className={`grid ${sceneExport.exactSizeLabel ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5`}>
                         {[
                           { scale: 1, label: 'Free 1x' },
-                          { scale: 2, label: aspectRatio.id === '16-9' ? 'Free QHD' : 'Free 2x' },
+                          { scale: 2, label: aspectRatio.id === '16-9' ? t('freeQhd') : t('free2x') },
                           { scale: 4, label: aspectRatio.id === '4-3' ? 'Pro 3.2K' : 'Pro 4K', isPro: true },
                         ].map((res) => (
                           <button
@@ -3078,7 +3165,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
                     {/* File Format */}
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-semibold text-slate-300">Format</label>
+                      <label className="text-[11px] font-semibold text-slate-300">{t('format')}</label>
                       <div className="grid grid-cols-3 gap-1.5">
                         {(['png', 'webp', 'jpeg'] as const).map((fmt) => (
                           <button
@@ -3108,7 +3195,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-[0.98]"
                     >
                       <Download className="w-4 h-4" />
-                      <span>{isExporting ? 'Exporting...' : `Download ${exportResolutionLabel} (${dynamicExportDimensions.width}×${dynamicExportDimensions.height})`}</span>
+                      <span>{isExporting ? t('exporting') : t('downloadAtSize', { resolution: exportResolutionLabel, ...dynamicExportDimensions })}</span>
                     </button>
 
                     {/* Quick Launch Pack ZIP CTA inside Export Popover */}
@@ -3128,7 +3215,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     >
                       <span className="flex items-center gap-1.5">
                         {isProUnlocked ? <Layers className="w-3.5 h-3.5 text-amber-300" /> : <Lock className="w-3.5 h-3.5 text-amber-300" />}
-                        <span>Launch Pack ZIP (4 sizes)</span>
+                        <span>{t('launchPackZip4Sizes')}</span>
                       </span>
                       <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">
                         {isProUnlocked ? 'ZIP' : 'PRO'}
@@ -3146,7 +3233,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               <button
                 type="button"
                 data-from-url-trigger
-                aria-label="AI Launch from URL"
+                aria-label={t('aiLaunchFromUrl')}
                 disabled={isExporting || preparingTemplate}
                 onClick={() => {
                   setAutoStartUrlKit(false);
@@ -3154,14 +3241,14 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   setShowFromUrlModal(true);
                 }}
                 className="ai-launch-hero-btn group"
-                title="AI Launch from URL — capture your website & craft a launch visual with AI"
+                title={t('aiLaunchFromUrlCaptureYourWebsiteCraft')}
               >
                 <span className="ai-launch-hero-btn__icon" aria-hidden="true">
                   <AiLaunchIcon className="w-3.5 h-3.5" />
                 </span>
                 <span className="ai-launch-hero-btn__label">
-                  <span className="hidden sm:inline">AI Launch from URL</span>
-                  <span className="sm:hidden">AI URL</span>
+                  <span className="hidden sm:inline">{t('aiLaunchFromUrl')}</span>
+                  <span className="sm:hidden">{t('aiUrl')}</span>
                 </span>
                 <span className="ai-launch-hero-btn__arrow" aria-hidden="true">↗</span>
               </button>
@@ -3170,23 +3257,23 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           </div>
 
           {templateContext && getTemplate(templateContext.id) && <div data-template-status className="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs py-1 text-slate-600 dark:text-slate-300">
-            <span>Applied: {getTemplate(templateContext.id)!.name}</span>
-            <button type="button" onClick={handleRestoreTemplateLayout} disabled={isExporting} title="Restore template layout, keeping your content and styles" className="underline underline-offset-2 cursor-pointer text-indigo-600 dark:text-indigo-300 disabled:opacity-50">Restore layout</button>
+            <span>{t('templateApplied', { template: getTemplate(templateContext.id)!.name })}</span>
+            <button type="button" onClick={handleRestoreTemplateLayout} disabled={isExporting} title={t('restoreTemplateLayoutKeepingYourContentAndStyles')} className="underline underline-offset-2 cursor-pointer text-indigo-600 dark:text-indigo-300 disabled:opacity-50">{t('restoreLayout')}</button>
           </div>}
           {urlKitAppliedNotice.active && !urlKitAppliedNotice.replaced && ['scene-producthunt', 'editorial-honey', 'night-signal-duo', 'feature-spotlight', 'paper-launch-duo', 'calm-split'].includes(compositionDocument?.templateId || '') && (
             <div data-url-kit-hero-notice className="w-full flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs py-1 text-slate-700 dark:text-slate-200">
-              <span>{urlKitAppliedNotice.label || 'Website hero'} applied.</span>
+              <span>{t('urlHeroApplied', { label: urlKitAppliedNotice.label === 'Product UI preview' ? t('productUiPreview') : t('websiteHero') })}</span>
               <button
                 type="button"
                 data-url-kit-replace-hero
                 onClick={() => fileInputRef.current?.click()}
                 className="underline underline-offset-2 font-semibold cursor-pointer text-indigo-600 dark:text-indigo-300"
               >
-                Replace with product screenshot
+                {t('replaceWithProductScreenshot')}
               </button>
               {lastUrlKitDraft && (
-                <div className="inline-flex flex-wrap items-center gap-1 pl-2 border-l border-slate-300 dark:border-slate-700" role="group" aria-label="Switch URL layout archetype">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Layout:</span>
+                <div className="inline-flex flex-wrap items-center gap-1 pl-2 border-l border-slate-300 dark:border-slate-700" role="group" aria-label={t('switchUrlLayoutArchetype')}>
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">{t('layout')}</span>
                   {URL_KIT_STYLE_OPTIONS.map(opt => {
                     const activeStyle = (lastUrlKitDraft.stylePreset || lastUrlKitDraft.recommendedStyle || 'brand') === opt.id;
                     return (
@@ -3202,7 +3289,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                             : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700'
                         }`}
                       >
-                        {opt.label}
+                        {urlKitLayoutCopy(opt.id, t).label}
                       </button>
                     );
                   })}
@@ -3213,18 +3300,18 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           {/* Canvas Node Captured by html-to-image */}
           {textError && <p data-text-export-error role="alert" className="w-full rounded-lg border border-red-400 bg-slate-900 p-2 text-xs text-red-200 whitespace-pre-wrap">{textError}</p>}
           {!!Object.keys(textLayout.issues).length && <div data-text-layout-errors data-text-editor-ui data-export-ignore="true" role="alert" className="w-full rounded-lg border border-red-400 bg-slate-900 p-2 text-xs text-red-200">
-            <p>Current canvas: {Object.keys(textLayout.issues).length} text boxes outside the canvas or too narrow. Move the marked text, widen its box, or reduce its font size.</p>
-            {Object.entries(textLayout.issues).map(([id, issue]) => <button type="button" key={id} className="block underline py-1" onClick={() => textEditor.select(id)}>Locate text {textDocument.layers.findIndex(layer => layer.id === id) + 1}: {issue}</button>)}
-            {textLayout.recovery && <button type="button" data-text-size-recovery className="rounded bg-indigo-600 text-white px-3 py-2" onClick={textLayout.recovery.restore}>{textLayout.recovery.label}</button>}
+            <p>{t('textIssueCount', { count: Object.keys(textLayout.issues).length })}</p>
+            {Object.entries(textLayout.issues).map(([id, issue]) => <button type="button" key={id} className="block underline py-1" onClick={() => textEditor.select(id)}>{t('textIssueLocate', { number: textDocument.layers.findIndex(layer => layer.id === id) + 1, issue: locale === DEFAULT_LOCALE ? issue : t('textIssueGeneric') })}</button>)}
+            {textLayout.recovery && <button type="button" data-text-size-recovery className="rounded bg-indigo-600 text-white px-3 py-2" onClick={textLayout.recovery.restore}>{locale === DEFAULT_LOCALE ? textLayout.recovery.label : t('textRestoreSize')}</button>}
           </div>}
           {showSeoReplacePrompt && <div data-seo-replace-prompt role="status" className="seo-replace-prompt">
-            <span className="seo-replace-badge">Demo</span>
+            <span className="seo-replace-badge">{t('demo')}</span>
             <p>{blockTextUntilUpload
-              ? 'This sample is not your screenshot. Upload your image before adding text.'
+              ? t('thisSampleIsNotYourScreenshotUploadYour')
               : seoFunnel === 'producthunt'
-                ? 'Slot 1 is a sample. Upload your screenshots. Slot 2 is ready for the second one.'
-                : 'This is a sample screenshot, not your finished preview. Upload your image to start.'}</p>
-            <button type="button" onClick={() => fileInputRef.current?.click()}>Upload your screenshot</button>
+                ? t('slot1IsASampleUploadYourScreenshots')
+                : t('thisIsASampleScreenshotNotYourFinished')}</p>
+            <button type="button" onClick={() => fileInputRef.current?.click()}>{t('uploadYourScreenshot')}</button>
           </div>}
           <CanvasStage width={canvasLogicalSize.width} height={canvasLogicalSize.height} freezePreviewWhileEditing={!!textEditor.editingId || textEditor.gesturing} onDeselect={() => textEditor.select(null)}>
           <MockupArtwork {...artworkProps()} editingTextId={textEditor.editingId} onObjectPointerDown={(id, event) => { if (isAnnotation(compositionDocument?.objects.find(node => node.id === id))) startCompositionGesture(id, event); else selectObject(id); }} onObjectPointerMove={moveCompositionGesture} onObjectPointerEnd={finishCompositionGesture} />
@@ -3242,8 +3329,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           <div data-canvas-dock className="mt-1 lg:mt-2 flex flex-wrap lg:flex-nowrap items-center justify-center gap-2 z-20 shrink-0 max-w-full">
             {/* Independent slots are not the legacy paired-device layouts. */}
             {compositionDocument?.mediaLayout === 'independent' ? <div data-independent-media-status className="dock-mode-switch flex items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-2 h-11 lg:h-9 text-xs text-white shrink-0">
-              <span>{compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary') ? 'Main + detail' : 'Main only'}</span>
-              <button type="button" className="rounded bg-white/10 px-2 py-1 cursor-pointer hover:bg-white/20" onClick={() => changeComposition({ ...compositionDocument, detailVisible: !(compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary')), hiddenIds: compositionDocument.hiddenIds.filter(id => id !== 'secondary') })}>{compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary') ? 'Hide detail image' : 'Show detail image'}</button>
+              <span>{compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary') ? t('mainDetail') : t('mainOnly')}</span>
+              <button type="button" className="rounded bg-white/10 px-2 py-1 cursor-pointer hover:bg-white/20" onClick={() => changeComposition({ ...compositionDocument, detailVisible: !(compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary')), hiddenIds: compositionDocument.hiddenIds.filter(id => id !== 'secondary') })}>{compositionDocument.detailVisible && !compositionDocument.hiddenIds.includes('secondary') ? t('hideDetailImage') : t('showDetailImage')}</button>
             </div> : <div className="dock-mode-switch flex items-center bg-black/40 border border-white/10 p-0.5 rounded-xl backdrop-blur-md shrink-0 h-11 lg:h-9">
               <button
                 type="button"
@@ -3257,10 +3344,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     ? 'bg-white/15 text-white border border-white/20 shadow-sm'
                     : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
                 }`}
-                title="Single shot (1 image)"
+                title={t('singleShot1Image')}
               >
                 <Square className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Single</span>
+                <span className="hidden sm:inline">{t('single')}</span>
               </button>
               <button
                 type="button"
@@ -3274,13 +3361,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     ? 'bg-white/15 text-white border border-white/20 shadow-sm'
                     : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
                 }`}
-                title="Dual shots (2 images)"
+                title={t('dualShots2Images')}
               >
                 <div className="flex items-center -space-x-1">
                   <Square className="w-3 h-3 opacity-80" />
                   <Square className="w-3 h-3" />
                 </div>
-                <span className="hidden sm:inline">Duo</span>
+                <span className="hidden sm:inline">{t('duo')}</span>
               </button>
             </div>}
 
@@ -3300,11 +3387,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       className={`mobile-dock-upload-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-[0.98] h-full whitespace-nowrap ${
                         selectedObject !== 'secondary' ? 'is-active-slot' : ''
                       }`}
-                      title="Upload screenshot from computer"
-                      aria-label="Replace Image 1"
+                      title={t('uploadScreenshotFromComputer')}
+                      aria-label={t('replaceImage1')}
                     >
                       <Upload className="w-3.5 h-3.5 shrink-0" />
-                      <span>Img 1</span>
+                      <span>{t('img1')}</span>
                     </button>
                     <button
                       type="button"
@@ -3316,11 +3403,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       className={`mobile-dock-upload-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-[0.98] h-full whitespace-nowrap ${
                         selectedObject === 'secondary' ? 'is-active-slot' : ''
                       }`}
-                      title="Upload or replace second screenshot"
-                      aria-label="Replace Image 2"
+                      title={t('uploadOrReplaceSecondScreenshot')}
+                      aria-label={t('replaceImage2')}
                     >
                       <Upload className="w-3.5 h-3.5 shrink-0" />
-                      <span>{secondarySrc ? 'Img 2' : 'Add Img 2'}</span>
+                      <span>{secondarySrc ? t('img2') : t('addImg2')}</span>
                     </button>
                   </>
                 ) : (
@@ -3330,11 +3417,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     data-seo-replace={showSeoReplacePrompt ? 'primary' : undefined}
                     onClick={() => fileInputRef.current?.click()}
                     className="mobile-dock-upload-btn mobile-dock-upload-primary flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all shadow-sm cursor-pointer active:scale-[0.98] h-full whitespace-nowrap"
-                    title="Upload screenshot from computer"
-                    aria-label={showSeoReplacePrompt ? 'Upload your screenshot' : isBuiltinMainImage ? 'Upload Image' : 'Replace Image'}
+                    title={t('uploadScreenshotFromComputer')}
+                    aria-label={showSeoReplacePrompt ? t('uploadYourScreenshot') : isBuiltinMainImage ? t('uploadImage') : t('replaceImage')}
                   >
                     <Upload className="w-3.5 h-3.5 shrink-0" />
-                    <span>{showSeoReplacePrompt || isBuiltinMainImage ? 'Upload' : 'Replace'}</span>
+                    <span>{showSeoReplacePrompt || isBuiltinMainImage ? t('upload') : t('replace')}</span>
                   </button>
                 )
               ) : (
@@ -3343,10 +3430,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   data-seo-replace={showSeoReplacePrompt ? 'primary' : undefined}
                   onClick={() => fileInputRef.current?.click()}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border backdrop-blur-md transition-all shadow-lg cursor-pointer active:scale-[0.98] h-full ${showSeoReplacePrompt ? 'seo-replace-primary bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-700' : 'bg-white/[0.08] hover:bg-white/[0.14] text-white border-white/15 hover:shadow-indigo-500/10'}`}
-                  title="Upload screenshot from computer"
+                  title={t('uploadScreenshotFromComputer')}
                 >
                   <Upload className={`w-3.5 h-3.5 ${showSeoReplacePrompt ? 'text-white' : 'text-indigo-400'}`} />
-                  <span>{showSeoReplacePrompt ? 'Upload your screenshot' : 'Replace Image'}</span>
+                  <span>{showSeoReplacePrompt ? t('uploadYourScreenshot') : t('replaceImage')}</span>
                 </button>
               )}
             </div>
@@ -3356,12 +3443,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 type="button"
                 onClick={() => showDemoTemplatesMenu ? dismissTemplateGallery() : setShowDemoTemplatesMenu(true)}
                 className="template-trigger"
-                title="Templates"
-                aria-label="Templates"
+                title={t('templates')}
+                aria-label={t('templates')}
               >
                 <span className="template-trigger-previews" aria-hidden="true"><img src="/designed/collection/studio-bridge.webp" alt="" /><img src="/designed/collection/app-pair.webp" alt="" /><img src="/designed/collection/editorial-story.webp" alt="" /></span>
-                <span className="template-trigger-copy"><strong>Templates</strong><small>Find your starting point</small></span>
-                <span className="template-trigger-explore" aria-hidden="true">Explore <ArrowUpRight size={14} /></span>
+                <span className="template-trigger-copy"><strong>{t('templates')}</strong><small>{t('findYourStartingPoint')}</small></span>
+                <span className="template-trigger-explore" aria-hidden="true">{t('explore') + ' '}<ArrowUpRight size={14} /></span>
               </button>
 
               {/* Starter Demo Dropdown Popover */}
@@ -3374,7 +3461,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             {mobileSheet.isMobile && (
               <button
                 type="button"
-                aria-label="Add text"
+                aria-label={t('addText')}
                 disabled={isExporting || textDocument.layers.length >= 20}
                 onClick={() => {
                   finishCompositionEdit();
@@ -3385,10 +3472,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   textEditor.add();
                 }}
                 className="dock-add-text-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold border border-white/15 backdrop-blur-md transition-all cursor-pointer active:scale-[0.98] shrink-0 h-11 lg:h-9 disabled:opacity-40"
-                title="Add text to the canvas"
+                title={t('addTextToTheCanvas')}
               >
                 <Type className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                <span>Add text</span>
+                <span>{t('addText')}</span>
               </button>
             )}
 
@@ -3397,16 +3484,16 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 type="button"
                 onClick={handleShuffleTheme}
                 className="dock-shuffle-btn flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white text-xs font-semibold border border-white/10 backdrop-blur-md transition-all cursor-pointer active:scale-[0.98] shrink-0 h-9"
-                title="Randomize gradient & frame style"
+                title={t('randomizeGradientFrameStyle')}
               >
                 <Shuffle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span>Shuffle</span>
+                <span>{t('shuffle')}</span>
               </button>
             )}
           </div>  
             <input 
               ref={fileInputRef}
-              aria-label="Main screenshot file"
+              aria-label={t('mainScreenshotFile')}
               type="file" 
               accept="image/*" 
               onChange={handleFileUpload} 
@@ -3414,7 +3501,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             />
             <input 
               ref={secondaryFileInputRef}
-              aria-label="Second screenshot file"
+              aria-label={t('secondScreenshotFile')}
               type="file" 
               accept="image/*" 
               onChange={handleSecondaryFileUpload} 
@@ -3448,8 +3535,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   type="button"
                   data-mobile-sheet-expand
                   onClick={() => mobileSheet.toggleTall()}
-                  aria-label={mobileSheet.sheetState === 'tall' ? 'Half-height panel' : 'Expand panel'}
-                  title={mobileSheet.sheetState === 'tall' ? 'Half height' : 'Expand panel'}
+                  aria-label={mobileSheet.sheetState === 'tall' ? t('halfHeightPanel') : t('expandPanel')}
+                  title={mobileSheet.sheetState === 'tall' ? t('halfHeight') : t('expandPanel')}
                   className="mobile-sheet-ctrl-btn"
                 >
                   {mobileSheet.sheetState === 'tall' ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -3458,8 +3545,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   type="button"
                   data-mobile-sheet-close
                   onClick={() => mobileSheet.collapseSheet()}
-                  aria-label="Close panel"
-                  title="Close panel"
+                  aria-label={t('closePanel')}
+                  title={t('closePanel')}
                   className="mobile-sheet-ctrl-btn"
                 >
                   <ChevronDown className="w-4 h-4" />
@@ -3472,18 +3559,18 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
           <div className="hidden lg:flex items-center justify-between pb-3 border-b border-white/[0.08]">
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
               <Sliders className="w-4 h-4 text-indigo-400" />
-              <span>Studio Inspector</span>
+              <span>{t('studioInspector')}</span>
             </h2>
             <button
               onClick={handleReset}
               className="text-[11px] text-white/50 hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
-              title="Reset default styling; canvas text is preserved"
+              title={t('resetDefaultStylingCanvasTextIsPreserved')}
             >
               <RefreshCw className="w-3 h-3" />
-              <span>Reset</span>
+              <span>{t('reset')}</span>
             </button>
           </div>
-          <p data-reset-preserves-text className="hidden lg:block text-[11px] text-white/50">Resets mockup styling and clears annotations (Undo restores them). Your canvas text is preserved.</p>
+          <p data-reset-preserves-text className="hidden lg:block text-[11px] text-white/50">{t('resetsMockupStylingAndClearsAnnotationsUndoRestores')}</p>
           <ElementPicker document={compositionDocument} texts={textDocument} context={templateContext} selected={selectedCompositionObject} onSelect={selectObject} onChange={changeComposition} />
 
 
@@ -3500,7 +3587,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               }`}
             >
               <Box className="w-3.5 h-3.5" />
-              <span>Frame</span>
+              <span>{t('frame')}</span>
             </button>
 
             <button
@@ -3514,14 +3601,14 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               }`}
             >
               <Palette className="w-3.5 h-3.5" />
-              <span>Canvas</span>
+              <span>{t('canvas')}</span>
             </button>
 
             <button type="button" data-elements-tab
               data-active={sidebarTab === 'text' && (!mobileSheet.isMobile || mobileSheet.sheetState !== 'collapsed') ? 'true' : 'false'}
               onClick={() => mobileSheet.handleTabPress('text', sidebarTab, Boolean(textEditor.editingId), switchInspectorTab)}
               className={`py-2 px-1 rounded-lg text-xs font-semibold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${sidebarTab === 'text' ? 'bg-white/10 text-white border border-white/15 shadow-sm' : 'text-white/50 hover:text-white hover:bg-white/[0.04]'}`}>
-              <Layers className="w-3.5 h-3.5" /><span>Elements</span>
+              <Layers className="w-3.5 h-3.5" /><span>{t('elements')}</span>
             </button>
             <button
               type="button"
@@ -3534,7 +3621,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Brand</span>
+              <span>{t('brand')}</span>
             </button>
 
             <button
@@ -3548,22 +3635,22 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               }`}
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export</span>
+              <span>{t('export')}</span>
             </button>
           </div>
 
           <div ref={mobileBodyRef} className="studio-inspector-body lg:contents">
 
           {sidebarTab === 'text' && <div className="elements-panel" data-elements-sections>
-            <div className="elements-panel-heading"><div><h3>Elements</h3><p>Customize the details of your visual.</p></div><Layers size={19} aria-hidden="true" /></div>
-            <div className="elements-tabs" role="group" aria-label="Element type">
-              {([['text', 'Text'], ['buttons', 'Buttons'], ['decor', 'Decor'], ['annotations', 'Annotations']] as const).map(([section, label]) => <button type="button" key={section} data-element-section={section} aria-pressed={elementSection === section} onClick={() => { finishCompositionEdit(); if (!textEditor.finish()) return; if (section === 'text') setSelectedObject(null); else textEditor.select(null); setElementSection(section); }}>{label}</button>)}
+            <div className="elements-panel-heading"><div><h3>{t('elements')}</h3><p>{t('customizeTheDetailsOfYourVisual')}</p></div><Layers size={19} aria-hidden="true" /></div>
+            <div className="elements-tabs" role="group" aria-label={t('elementType')}>
+              {([['text', t('text')], ['buttons', t('buttons')], ['decor', t('decor')], ['annotations', t('annotations')]] as const).map(([section, label]) => <button type="button" key={section} data-element-section={section} aria-pressed={elementSection === section} onClick={() => { finishCompositionEdit(); if (!textEditor.finish()) return; if (section === 'text') setSelectedObject(null); else textEditor.select(null); setElementSection(section); }}>{label}</button>)}
             </div>
           </div>}
           {sidebarTab === 'style' && <SelectionControls context={templateContext} tab={sidebarTab} layoutMode={layoutMode} imageSrc={imageSrc} secondarySrc={secondarySrc} imageName={imageName} secondaryName={secondaryName} angleControls={<>              {/* 3D Perspective & Angles Selector (Shown in Inspector only on smaller screens where dedicated side rail is hidden) */}
               <details data-3d-angles className="inspector-angle-card" open={anglesOpen} onToggle={event => setAnglesOpen(event.currentTarget.open)}>
                 <summary className="inspector-angle-summary">
-                  <span className="inspector-angle-heading"><Compass size={15} /><span>3D Perspective &amp; Angles</span></span>
+                  <span className="inspector-angle-heading"><Compass size={15} /><span>{t('label3dPerspectiveAngles')}</span></span>
                   <span className="inspector-angle-current">{LAYOUT_PRESETS.find(p => p.id === layoutPreset)?.name}</span>
                   <ChevronDown size={15} className="inspector-angle-chevron" aria-hidden="true" />
                 </summary>
@@ -3600,38 +3687,38 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 </div>
               </details>
 
-</>} starterControls={<div className="advanced-option advanced-starters"><strong>Quick starter demos</strong><p>Replace Image 1 with a sample screenshot.</p><div className="advanced-starter-grid">{MOCKUP_PRESETS.map(preset => <button key={preset.id} type="button" title={`Replace Image 1 with the ${preset.name} sample`} onClick={() => handleApplyPreset(preset)}>{preset.name}</button>)}</div></div>} document={compositionDocument} selected={selectedObject || textEditor.activeId} size={canvasLogicalSize} customLogo={isProUnlocked && !!logoDataUrl} onSelect={selectObject} onChange={changeComposition} onStart={beginCompositionEdit} onFinish={finishCompositionEdit}
+</>} starterControls={<div className="advanced-option advanced-starters"><strong>{t('quickStarterDemos')}</strong><p>{t('replaceImage1WithASampleScreenshot')}</p><div className="advanced-starter-grid">{MOCKUP_PRESETS.map(preset => <button key={preset.id} type="button" title={t('replaceSample', { preset: preset.name })} onClick={() => handleApplyPreset(preset)}>{preset.name}</button>)}</div></div>} document={compositionDocument} selected={selectedObject || textEditor.activeId} size={canvasLogicalSize} customLogo={isProUnlocked && !!logoDataUrl} onSelect={selectObject} onChange={changeComposition} onStart={beginCompositionEdit} onFinish={finishCompositionEdit}
             onIndependent={() => { if (textEditor.finish()) editorHistory.applyCommand({ ...editorHistory.getLatestSnapshot(), ...(aspectRatio.id === 'auto' ? { aspectRatioId: 'custom', customCanvasSize: { ...canvasLogicalSize } } : {}), compositionDocument: compositionDocument ? { ...compositionDocument, mediaLayout: 'independent' } : createIndependentComposition() }); }}
             onResetTemplate={() => {
-              if (!compositionDocument?.templateId || !window.confirm('Reset all template text, screenshots and design settings to the original demo? You can Undo this change.')) return;
+              if (!compositionDocument?.templateId || !window.confirm(t('resetAllTemplateTextScreenshotsAndDesignSettings'))) return;
               const id = compositionDocument.templateId;
               if (isCuratedTemplateAvailable(id)) void handleApplyDesignedTemplate(id, true);
             }}
             onReplace={slot => (slot === 'main' ? fileInputRef : secondaryFileInputRef).current?.click()} onRestore={handleRestoreTemplateLayout}
             onRemoveDetail={() => { if (textEditor.finish() && compositionDocument) editorHistory.applyCommand({ ...editorHistory.getLatestSnapshot(), secondarySrc: null, secondaryName: '', secondaryMediaOrigin: { kind: 'unknown' }, ...(compositionDocument.mediaLayout === 'legacy' ? { layoutMode: 'single' as const } : {}), compositionDocument: { ...compositionDocument, detailVisible: false } }); }} />}
           {sidebarTab === 'text' && elementSection !== 'text' && <section className="elements-object-panel">
-            {elementSection === 'annotations' && <><div className="elements-object-heading"><div><h3>Annotations</h3><p>Point out details with arrows, outlines and highlights.</p></div></div><AnnotationTools selectedKind={compositionDocument?.objects.filter(isAnnotation).find(node => node.id === selectedObject)?.annotation} onAdd={kind => {
+            {elementSection === 'annotations' && <><div className="elements-object-heading"><div><h3>{t('annotations')}</h3><p>{t('pointOutDetailsWithArrowsOutlinesAndHighlights')}</p></div></div><AnnotationTools selectedKind={compositionDocument?.objects.filter(isAnnotation).find(node => node.id === selectedObject)?.annotation} onAdd={kind => {
                 leaveBrandEdit(); finishCompositionEdit(); if (exportLock.current || !textEditor.finish()) return;
                 const before = editorHistory.getLatestSnapshot();
                 const document = before.compositionDocument || { ...createIndependentComposition(), mediaLayout: 'legacy' as const, detailVisible: before.layoutMode === 'duo' };
                 const id = crypto.randomUUID();
                 if (editorHistory.applyCommand({ ...before, compositionDocument: addAnnotation(document, kind, id, canvasLogicalSize) })) { textEditor.select(null); setSelectedObject(id); }
               }} /></>}
-            {elementSection === 'decor' && <div className="elements-object-heading"><div><h3>Decorations</h3><p>Customize decorative elements from your template.</p></div></div>}
-              {elementSection === 'buttons' && <button type="button" className="elements-add" onClick={() => { finishCompositionEdit(); if (!textEditor.finish()) return; const document = compositionDocument || { ...createIndependentComposition(), mediaLayout: 'legacy' as const, detailVisible: layoutMode === 'duo' }; const id = crypto.randomUUID(); changeComposition({ ...document, objects: [...document.objects, { id, name: 'Button', kind: 'button', frame: { centerX: .5, centerY: .8, widthRatio: .25, heightRatio: .07, rotation: 0 }, text: 'Get started', fill: '#272617', color: '#ffffff', fontSize: 20, radius: 8, padding: 16, autoWidth: false, arrow: true }], order: [...document.order, id] }); textEditor.select(null); setSelectedObject(id); }}><Plus size={16} aria-hidden="true" /> Add button</button>}
+            {elementSection === 'decor' && <div className="elements-object-heading"><div><h3>{t('decorations')}</h3><p>{t('customizeDecorativeElementsFromYourTemplate')}</p></div></div>}
+              {elementSection === 'buttons' && <button type="button" className="elements-add" onClick={() => { finishCompositionEdit(); if (!textEditor.finish()) return; const document = compositionDocument || { ...createIndependentComposition(), mediaLayout: 'legacy' as const, detailVisible: layoutMode === 'duo' }; const id = crypto.randomUUID(); changeComposition({ ...document, objects: [...document.objects, { id, name: 'Button', kind: 'button', frame: { centerX: .5, centerY: .8, widthRatio: .25, heightRatio: .07, rotation: 0 }, text: 'Get started', fill: '#272617', color: '#ffffff', fontSize: 20, radius: 8, padding: 16, autoWidth: false, arrow: true }], order: [...document.order, id] }); textEditor.select(null); setSelectedObject(id); }}><Plus size={16} aria-hidden="true" />{' ' + t('addButton')}</button>}
             {(() => {
               const items = [...(compositionDocument?.objects || []), ...(compositionDocument?.decorations || [])].filter(node => elementSection === 'annotations' ? isAnnotation(node) : elementSection === 'buttons' ? node.kind === 'button' : node.kind === 'shape' && node.shape !== 'mark' && !isAnnotation(node));
               const current = items.find(node => node.id === selectedObject);
-              return <><label className="elements-select-label">Selected {elementSection === 'annotations' ? 'annotation' : elementSection === 'buttons' ? 'button' : 'decoration'}<select aria-label={elementSection === 'annotations' ? 'Current annotation' : elementSection === 'buttons' ? 'Current button' : 'Current decoration'} value={current?.id || ''} onChange={event => { if (event.target.value) selectObject(event.target.value); else setSelectedObject(null); }}><option value="">Choose an element</option>{items.map(node => <option value={node.id} key={node.id}>{node.name}</option>)}</select></label>
-                {current && isAnnotation(current) && compositionDocument ? <AnnotationControls document={compositionDocument} selected={current.id} onChange={changeComposition} onFinish={finishCompositionEdit} /> : current ? <ObjectControls document={compositionDocument} selected={current.id} size={canvasLogicalSize} onChange={changeComposition} onStart={beginCompositionEdit} onFinish={finishCompositionEdit} /> : <p className="elements-empty">{items.length ? 'Select an element above or on the canvas to edit it.' : elementSection === 'annotations' ? 'Add an annotation to mark a detail.' : elementSection === 'buttons' ? 'Add a button to start customizing it.' : 'Apply a template with decorations to edit them here.'}</p>}
+              return <><label className="elements-select-label">{t(elementSection === 'annotations' ? 'selectedAnnotation' : elementSection === 'buttons' ? 'selectedButton' : 'selectedDecoration')}<select aria-label={elementSection === 'annotations' ? t('currentAnnotation') : elementSection === 'buttons' ? t('currentButton') : t('currentDecoration')} value={current?.id || ''} onChange={event => { if (event.target.value) selectObject(event.target.value); else setSelectedObject(null); }}><option value="">{t('chooseAnElement')}</option>{items.map(node => <option value={node.id} key={node.id}>{node.name}</option>)}</select></label>
+                {current && isAnnotation(current) && compositionDocument ? <AnnotationControls document={compositionDocument} selected={current.id} onChange={changeComposition} onFinish={finishCompositionEdit} /> : current ? <ObjectControls document={compositionDocument} selected={current.id} size={canvasLogicalSize} onChange={changeComposition} onStart={beginCompositionEdit} onFinish={finishCompositionEdit} /> : <p className="elements-empty">{items.length ? t('selectAnElementAboveOrOnTheCanvas') : elementSection === 'annotations' ? t('addAnAnnotationToMarkADetail') : elementSection === 'buttons' ? t('addAButtonToStartCustomizingIt') : t('applyATemplateWithDecorationsToEditThem')}</p>}
               </>;
             })()}
           </section>}
           <div hidden={sidebarTab !== 'text' || elementSection !== 'text'} className="elements-text-panel">
             {blockTextUntilUpload ? <div data-seo-text-gate className="rounded-xl border border-indigo-400/40 bg-indigo-500/10 p-4 text-sm text-white space-y-3">
-              <p className="font-semibold">Upload your screenshot before adding text</p>
-              <p className="text-white/70 leading-relaxed">The image on the canvas is a sample. Replace it, then write your headline.</p>
-              <button type="button" className="rounded-full bg-indigo-500 px-4 py-2 text-xs font-bold text-white" onClick={() => fileInputRef.current?.click()}>Upload your screenshot</button>
+              <p className="font-semibold">{t('uploadYourScreenshotBeforeAddingText')}</p>
+              <p className="text-white/70 leading-relaxed">{t('theImageOnTheCanvasIsASample')}</p>
+              <button type="button" className="rounded-full bg-indigo-500 px-4 py-2 text-xs font-bold text-white" onClick={() => fileInputRef.current?.click()}>{t('uploadYourScreenshot')}</button>
             </div> : <TextControls document={textDocument} editor={textEditor} disabled={isExporting} onDuplicateText={id => {
               if (!textEditor.finish() || textDocument.layers.length >= 20) return;
               const before = editorHistory.getLatestSnapshot(), layer = before.textDocument.layers.find(item => item.id === id); if (!layer) return;
@@ -3644,12 +3731,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               flushSync(() => { editorHistory.applyCommand({ ...before, textDocument: { ...before.textDocument, layers: [...before.textDocument.layers, copy] }, compositionDocument: composition ? { ...composition, knownTextIds: [...new Set([...(composition.knownTextIds || []), copy.id])], order: [...composition.order, copy.id] } : composition }); });
               setSelectedObject(null); textEditor.select(copy.id); setElementSection('text'); setSidebarTab('text');
             }} />}
-            {(customBrandWatermark !== '' || editingLegacyBrandText) && <section data-legacy-brand-text className="brand-controls" aria-label="Saved brand text">
-              <h3 className="text-xs font-semibold mb-2">Saved brand text</h3>
-              <input aria-label="Saved brand text" type="text" className="w-full rounded border bg-transparent p-2 text-xs"
+            {(customBrandWatermark !== '' || editingLegacyBrandText) && <section data-legacy-brand-text className="brand-controls" aria-label={t('savedBrandText')}>
+              <h3 className="text-xs font-semibold mb-2">{t('savedBrandText')}</h3>
+              <input aria-label={t('savedBrandText')} type="text" className="w-full rounded border bg-transparent p-2 text-xs"
                 value={customBrandWatermark} onFocus={() => { startBrandEdit(); setEditingLegacyBrandText(true); }} onBlur={() => { finishBrandEdit(); setEditingLegacyBrandText(false); }}
                 onChange={e => patchBrandSettings({ customBrandWatermark: e.target.value })} />
-              <button type="button" className="brand-remove" onClick={() => patchBrandSettings({ customBrandWatermark: '' })}>Remove saved brand text</button>
+              <button type="button" className="brand-remove" onClick={() => patchBrandSettings({ customBrandWatermark: '' })}>{t('removeSavedBrandText')}</button>
             </section>}
           </div>
 
@@ -3668,7 +3755,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       ) : (
                         <Laptop className="w-3.5 h-3.5 text-indigo-400" />
                       )}
-                      <span>Device Frame</span>
+                      <span>{t('deviceFrame')}</span>
                     </label>
                     <div className="flex items-center gap-1.5 min-w-0">
                       <button
@@ -3682,13 +3769,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                             ? 'is-active bg-indigo-500/20 text-indigo-300 border-indigo-500/40 shadow-sm'
                             : 'bg-white/[0.04] text-white/50 border-white/10 hover:text-white hover:bg-white/[0.08]'
                         }`}
-                        title="Hide mockup frame and render pure image card"
+                        title={t('hideMockupFrameAndRenderPureImageCard')}
                       >
                         <EyeOff className="w-3 h-3" />
-                        <span>Hide Mockup</span>
+                        <span>{t('hideMockup')}</span>
                       </button>
                       <span className="hidden min-[360px]:inline text-[11px] text-white/50 font-semibold uppercase tracking-wider truncate max-w-[100px]">
-                        {DEVICE_FRAME_OPTIONS.find(f => f.id === windowTheme)?.label || windowTheme}
+                        {describeFrame(windowTheme, DEVICE_FRAME_OPTIONS.find(f => f.id === windowTheme)?.label || windowTheme)}
                       </span>
                     </div>
                   </div>
@@ -3712,7 +3799,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           }`}
                         >
                           <IconComp className="w-3.5 h-3.5 shrink-0 opacity-80" />
-                          <span>{style.label}</span>
+                          <span>{describeFrame(style.id, style.label)}</span>
                         </button>
                       );
                     })}
@@ -3726,10 +3813,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   <div className="flex items-center justify-between">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
                       <Layers className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Duo Layouts (4)</span>
+                      <span>{t('duoLayouts4')}</span>
                     </label>
                     <span className="text-[11px] text-indigo-300 font-medium">
-                      {duoLayout === 'side' ? 'Side by Side' : duoLayout === 'stack' ? 'Overlap Stack' : duoLayout === 'hero' ? 'Hero Split' : 'Stacked Vertical'}
+                      {duoLayout === 'side' ? t('sideBySide') : duoLayout === 'stack' ? t('overlapStack') : duoLayout === 'hero' ? t('heroSplit') : t('stackedVertical')}
                     </span>
                   </div>
 
@@ -3776,9 +3863,9 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               <div data-mockup-camera className="mobile-frame-camera space-y-3 p-3 rounded-2xl bg-white/[0.03] border border-white/10 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-white/50">Mockup Zoom & Position</label>
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-white/50">{t('mockupZoomPosition')}</label>
                     <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                      Camera
+                      {t('camera')}
                     </span>
                   </div>
                   {(mockupZoom !== 100 || mockupOffsetX !== 0 || mockupOffsetY !== 0) && (
@@ -3791,9 +3878,9 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         trackEvent('mockup_zoom_change', { zoom: 100, offsetX: 0, offsetY: 0 });
                       }}
                       className="text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer font-medium"
-                      title="Reset mockup zoom & position"
+                      title={t('resetMockupZoomPosition')}
                     >
-                      Reset
+                      {t('reset')}
                     </button>
                   )}
                 </div>
@@ -3801,13 +3888,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 {/* Mockup Zoom Slider & Number (75% to 400%) */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-white/70">
-                    <span className="font-medium">Zoom</span>
+                    <span className="font-medium">{t('zoom')}</span>
                     <div className="flex items-center gap-1">
                       <input
                         type="number"
                         min="75"
                         max="400"
-                        aria-label="Mockup zoom"
+                        aria-label={t('mockupZoom')}
                         value={mockupZoom}
                         onChange={(e) => {
                           const val = parseInt(e.target.value);
@@ -3832,13 +3919,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 {/* Mockup Pan X Offset */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-white/70">
-                    <span className="font-medium">Mockup Position X</span>
+                    <span className="font-medium">{t('mockupPositionX')}</span>
                     <div className="flex items-center gap-1">
                       <input
                         type="number"
                         min="-50"
                         max="50"
-                        aria-label="Mockup position X"
+                        aria-label={t('mockupPositionX2')}
                         value={mockupOffsetX}
                         onChange={(e) => {
                           const val = parseInt(e.target.value);
@@ -3863,7 +3950,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 {/* Mockup Pan Y Offset */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-white/70">
-                    <span className="font-medium">Mockup Position Y</span>
+                    <span className="font-medium">{t('mockupPositionY')}</span>
                     <div className="flex items-center gap-1">
                       <input
                         type="number"
@@ -3897,9 +3984,9 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <div className="space-y-3 p-3 rounded-2xl bg-white/[0.03] border border-white/10 shadow-sm">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-white/50">Image Fit & Position</label>
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-white/50">{t('imageFitPosition')}</label>
                       <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        Slot 1 only
+                        {t('slot1Only')}
                       </span>
                     </div>
                     {(imageZoom !== 100 || imageOffsetX !== 0 || imageOffsetY !== 0) && (
@@ -3912,9 +3999,9 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           trackEvent('zoom_change', { zoom: 100, offsetX: 0, offsetY: 0 });
                         }}
                         className="text-[11px] text-emerald-400 hover:text-emerald-300 cursor-pointer font-medium"
-                        title="Reset image fit & position"
+                        title={t('resetImageFitPosition')}
                       >
-                        Reset
+                        {t('reset')}
                       </button>
                     )}
                   </div>
@@ -3922,7 +4009,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   {/* Image Fit Scale Slider & Number (50% to 300%) */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs text-white/70">
-                      <span className="font-medium">Fit Scale</span>
+                      <span className="font-medium">{t('fitScale')}</span>
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
@@ -3952,7 +4039,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   {/* Image Offset X */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs text-white/70">
-                      <span className="font-medium">Crop Position X</span>
+                      <span className="font-medium">{t('cropPositionX')}</span>
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
@@ -3982,7 +4069,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   {/* Image Offset Y */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs text-white/70">
-                      <span className="font-medium">Crop Position Y</span>
+                      <span className="font-medium">{t('cropPositionY')}</span>
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
@@ -4011,16 +4098,16 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 </div>
               )}
 
-              <details data-device-styles open={deviceStylesOpen} onToggle={event => setDeviceStylesOpen(event.currentTarget.open)} className="mobile-frame-device-styles inspector-device-styles inspector-frame-card"><summary className="inspector-frame-summary"><Box size={16} aria-hidden="true" /><span>{mobileSheet.isMobile ? 'More styles' : 'Device styles'}</span><ChevronDown size={15} className="inspector-frame-chevron" aria-hidden="true" /></summary><div className="inspector-device-content">
+              <details data-device-styles open={deviceStylesOpen} onToggle={event => setDeviceStylesOpen(event.currentTarget.open)} className="mobile-frame-device-styles inspector-device-styles inspector-frame-card"><summary className="inspector-frame-summary"><Box size={16} aria-hidden="true" /><span>{mobileSheet.isMobile ? t('moreStyles') : t('deviceStyles')}</span><ChevronDown size={15} className="inspector-frame-chevron" aria-hidden="true" /></summary><div className="inspector-device-content">
               {/* Curated Layout Presets (1-Click Aesthetic Compositions) */}
               {compositionDocument?.mediaLayout !== 'independent' && <div className="mobile-device-curated space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-white/50 flex items-center gap-1.5">
                     <Wand2 className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Curated Compositions ({CURATED_LAYOUT_PRESETS.length})</span>
+                    <span>{t('curatedCompositions')}{CURATED_LAYOUT_PRESETS.length})</span>
                   </label>
                   <span className="text-[11px] text-slate-500 dark:text-white/50 capitalize font-mono">
-                    Preset: {isCuratedIntact && activeCuratedPreset ? activeCuratedPreset.name : 'Custom'}
+                    {t('preset') + ' '}{isCuratedIntact && activeCuratedPreset ? activeCuratedPreset.name : t('custom')}
                   </span>
                 </div>
                 
@@ -4055,7 +4142,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                             ? 'bg-[#eef2ff] border-indigo-300 text-indigo-950 dark:bg-[#242746] dark:border-indigo-500/50 dark:text-white shadow-sm ring-1 ring-indigo-300 dark:ring-indigo-500/30' 
                             : 'bg-[#f8fafc] border-slate-200/80 text-slate-800 hover:text-slate-950 hover:bg-slate-200/60 dark:bg-[#151726] dark:border-white/[0.08] dark:text-white/80 dark:hover:text-white dark:hover:border-white/15 dark:hover:bg-[#1e2136]'
                         }`}
-                        title={templateContext ? `${p.desc}. Changes the image composition to use the full canvas area; Restore layout returns to the template.` : p.desc}
+                        title={templateContext ? t('templateReflowHelp', { description: p.desc }) : p.desc}
                       >
                         <CuratedThumbnail
                           id={p.id}
@@ -4088,7 +4175,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-white/50 flex items-center gap-1.5">
                     <Box className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Corner & Frame Styles ({CORNER_STYLES.length})</span>
+                    <span>{t('cornerFrameStyles')}{CORNER_STYLES.length})</span>
                   </label>
                   <span className="text-[11px] text-white/40 capitalize">
                     {CORNER_STYLES.find(c => c.id === cornerStyle)?.name}
@@ -4138,7 +4225,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     ) : (
                       <Laptop className="w-3.5 h-3.5 text-indigo-400" />
                     )}
-                    <span>Mockup & Device Frame</span>
+                    <span>{t('mockupDeviceFrame')}</span>
                   </label>
                   <div className="flex items-center gap-2">
                     <button
@@ -4152,25 +4239,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 shadow-sm' 
                           : 'bg-white/[0.04] text-white/50 border-white/10 hover:text-white hover:bg-white/[0.08]'
                       }`}
-                      title="Hide mockup frame and render pure image card"
+                      title={t('hideMockupFrameAndRenderPureImageCard')}
                     >
                       <EyeOff className="w-3 h-3" />
-                      <span>Hide Mockup</span>
+                      <span>{t('hideMockup')}</span>
                     </button>
                     <span className="text-[11px] text-white/50 font-semibold uppercase tracking-wider">
-                      {windowTheme === 'none'
-                        ? 'Borderless'
-                        : windowTheme === 'macbook' 
-                        ? 'MacBook Pro' 
-                        : windowTheme === 'studio-display' 
-                        ? 'Studio Display' 
-                        : windowTheme === 'iphone-17' 
-                        ? 'iPhone 17 Pro' 
-                        : windowTheme === 'browser' 
-                        ? 'Safari Browser' 
-                        : windowTheme === 'phone-clay' 
-                        ? 'Clay Phone' 
-                        : windowTheme}
+                      {describeFrame(windowTheme, DEVICE_FRAME_OPTIONS.find(f => f.id === windowTheme)?.label || windowTheme)}
                     </span>
                   </div>
                 </div>
@@ -4194,11 +4269,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       >
                         <span className="truncate min-w-0 flex-1 pr-1 flex items-center gap-2">
                           <IconComp className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                          <span>{style.label}</span>
+                          <span>{describeFrame(style.id, style.label)}</span>
                         </span>
                         {style.badge && (
                           <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-white/10 text-white/80 border border-white/15 shrink-0">
-                            {style.badge}
+                            {t(FRAME_BADGES[style.badge as keyof typeof FRAME_BADGES])}
                           </span>
                         )}
                       </button>
@@ -4212,14 +4287,14 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               {windowTheme !== 'none' && windowTheme !== 'phone-clay' && (
                 <div className="mobile-frame-window-title space-y-1.5">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-white/50">
-                    {windowTheme === 'browser' ? 'Browser Address Bar URL' : windowTheme === 'iphone-17' ? 'App Label / Window Title' : 'Window Title'}
+                    {windowTheme === 'browser' ? t('browserAddressBarUrl') : windowTheme === 'iphone-17' ? t('appLabelWindowTitle') : t('windowTitle')}
                   </label>
                   <input
                     type="text"
                     value={windowTitle}
                     onChange={(e) => setWindowTitle(e.target.value)}
                     className="w-full bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-white/30 focus:bg-white/[0.05] transition-all"
-                    placeholder={windowTheme === 'browser' ? 'e.g. devsnapkit.com or app.pulse.io' : 'e.g. index.tsx or DevSnapKit'}
+                    placeholder={windowTheme === 'browser' ? t('eGDevsnapkitComOrAppPulseIo') : t('eGIndexTsxOrDevsnapkit')}
                   />
                 </div>
               )}
@@ -4228,13 +4303,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               <div className="mobile-frame-spacing-corners space-y-3 pt-3 border-t border-white/[0.06]">
                 <div className="mobile-frame-padding space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-white/70">
-                    <span className="font-medium">Canvas Padding</span>
+                    <span className="font-medium">{t('canvasPadding')}</span>
                     <div className="flex items-center gap-1">
                       <input
                         type="number"
                         min="0"
                         max="200"
-                        aria-label="Canvas padding"
+                        aria-label={t('canvasPadding2')}
                         data-canvas-sizing onFocus={startSizing} onBlur={finishSizing}
                         onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { finishSizing(); event.currentTarget.blur(); } }}
                         value={padding}
@@ -4252,7 +4327,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     min="0"
                     max="200"
                     step="4"
-                    aria-label="Canvas padding slider" data-canvas-sizing onPointerDown={startSizing} onPointerUp={finishSizing} onPointerCancel={finishSizing} onLostPointerCapture={finishSizing} onBlur={finishSizing}
+                    aria-label={t('canvasPaddingSlider')} data-canvas-sizing onPointerDown={startSizing} onPointerUp={finishSizing} onPointerCancel={finishSizing} onLostPointerCapture={finishSizing} onBlur={finishSizing}
                     onKeyDown={event => { if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(event.key)) startSizing(); }}
                     onKeyUp={finishSizing}
                     value={padding}
@@ -4263,7 +4338,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
                 <div className="mobile-frame-rounding space-y-2">
                   <div className="flex items-center justify-between text-xs text-white/70">
-                    <span className="font-medium">Corner Rounding</span>
+                    <span className="font-medium">{t('cornerRounding')}</span>
                     <div className="flex items-center gap-1">
                       <input
                         type="number"
@@ -4320,7 +4395,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               {/* Shadow Depth & Opacity */}
               <div className="mobile-frame-shadow space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-white/50">Shadow Depth</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-white/50">{t('shadowDepth')}</label>
                   <span className="text-[11px] text-white/40 capitalize">{shadowLevel}</span>
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -4342,7 +4417,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 {shadowLevel !== 'none' && (
                   <div className="space-y-1.5 pt-1">
                     <div className="flex items-center justify-between text-xs text-white/70">
-                      <span className="text-[11px] font-medium">Shadow Opacity</span>
+                      <span className="text-[11px] font-medium">{t('shadowOpacity')}</span>
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
@@ -4390,7 +4465,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   }`}
                 >
                   <Palette className="w-3.5 h-3.5" />
-                  <span className="truncate">Gradient</span>
+                  <span className="truncate">{t('gradient')}</span>
                 </button>
                 <button
                   onClick={() => {
@@ -4404,7 +4479,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   }`}
                 >
                   <Pipette className="w-3.5 h-3.5" />
-                  <span className="truncate">Solid</span>
+                  <span className="truncate">{t('solid')}</span>
                 </button>
                 <button
                   onClick={() => {
@@ -4418,7 +4493,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   }`}
                 >
                   <Grid className="w-3.5 h-3.5" />
-                  <span className="truncate">Pattern</span>
+                  <span className="truncate">{t('pattern')}</span>
                 </button>
                 <button
                   onClick={() => {
@@ -4432,7 +4507,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   }`}
                 >
                   <Sun className="w-3.5 h-3.5" />
-                  <span className="truncate">Alpha</span>
+                  <span className="truncate">{t('alpha')}</span>
                 </button>
                 <button
                   onClick={() => {
@@ -4446,7 +4521,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   }`}
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
-                  <span className="truncate">Image</span>
+                  <span className="truncate">{t('image')}</span>
                 </button>
               </div>
 
@@ -4461,7 +4536,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           !isCustomGradient ? 'bg-white/10 text-white border border-white/15 shadow-sm' : 'text-white/50 hover:text-white'
                         }`}
                       >
-                        Studio Themes ({GRADIENTS.length})
+                        {t('studioThemes')}{GRADIENTS.length})
                       </button>
                       <button
                         onClick={() => setIsCustomGradient(true)}
@@ -4469,8 +4544,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           isCustomGradient ? 'bg-white/10 text-white border border-white/15 shadow-sm' : 'text-white/50 hover:text-white'
                         }`}
                       >
-                        <span>Custom 2-Color</span>
-                        <span className="text-[11px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">Free</span>
+                        <span>{t('custom2Color')}</span>
+                        <span className="text-[11px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">{t('free')}</span>
                       </button>
                     </div>
                   </div>
@@ -4508,7 +4583,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         className="w-full py-2 px-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-white/70 hover:text-white text-xs font-medium border border-white/[0.08] flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
                       >
                         <Shuffle className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Shuffle Studio Palette</span>
+                        <span>{t('shuffleStudioPalette')}</span>
                       </button>
                     </>
                   ) : (
@@ -4516,7 +4591,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     <div className="space-y-3 p-3 bg-white/[0.02] rounded-xl border border-white/[0.06]">
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <label className="text-[11px] text-white/70 font-medium">Color 1 (Start)</label>
+                          <label className="text-[11px] text-white/70 font-medium">{t('color1Start')}</label>
                           <div className="flex items-center gap-1.5 p-1 bg-white/[0.04] rounded-lg border border-white/10">
                             <input
                               type="color"
@@ -4534,7 +4609,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[11px] text-white/70 font-medium">Color 2 (End)</label>
+                          <label className="text-[11px] text-white/70 font-medium">{t('color2End')}</label>
                           <div className="flex items-center gap-1.5 p-1 bg-white/[0.04] rounded-lg border border-white/10">
                             <input
                               type="color"
@@ -4557,7 +4632,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         <div className="flex items-center justify-between text-xs text-white/70">
                           <span className="flex items-center gap-1 text-[11px] font-medium">
                             <RotateCw className="w-3 h-3 text-indigo-400" />
-                            <span>Gradient Angle</span>
+                            <span>{t('gradientAngle')}</span>
                           </span>
                           <div className="flex items-center gap-1">
                             <input
@@ -4571,7 +4646,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                               }}
                               className="w-12 bg-white/[0.04] border border-white/10 rounded-md px-1.5 py-0.5 text-right font-mono text-[11px] text-white focus:outline-none focus:border-white/30"
                             />
-                            <span className="text-white/40 text-[11px]">deg</span>
+                            <span className="text-white/40 text-[11px]">{t('deg')}</span>
                           </div>
                         </div>
                         <input
@@ -4618,7 +4693,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <div className="space-y-3">
                   <div className="space-y-2">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-white/50">
-                      Curated Studio Solids
+                      {t('curatedStudioSolids')}
                     </label>
                     <div className="grid grid-cols-5 gap-1.5">
                       {SOLID_COLOR_PRESETS.map((item) => (
@@ -4652,10 +4727,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-white/50 flex items-center gap-1.5">
                         <Pipette className="w-3.5 h-3.5 text-indigo-400" />
-                        <span>Custom Color Picker</span>
+                        <span>{t('customColorPicker')}</span>
                       </span>
                       <span className="text-[11px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">
-                        Unrestricted Free
+                        {t('unrestrictedFree')}
                       </span>
                     </div>
                     <div className="flex items-center gap-2.5">
@@ -4673,7 +4748,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           className="w-full bg-white/[0.04] border border-white/10 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white uppercase focus:outline-none focus:border-white/30"
                           placeholder="#0B0F19"
                         />
-                        <span className="text-[11px] text-white/40">Enter any HEX color value</span>
+                        <span className="text-[11px] text-white/40">{t('enterAnyHexColorValue')}</span>
                       </div>
                     </div>
                   </div>
@@ -4686,9 +4761,9 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   <div className="flex items-center justify-between">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-white/50 flex items-center gap-1.5">
                       <Flame className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>CSS Geometric Meshes</span>
+                      <span>{t('cssGeometricMeshes')}</span>
                     </label>
-                    <span className="text-[11px] text-emerald-400 font-semibold">100% Offline</span>
+                    <span className="text-[11px] text-emerald-400 font-semibold">{t('label100Offline')}</span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -4739,15 +4814,15 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <div className="p-3.5 bg-white/[0.02] rounded-xl border border-white/[0.06] space-y-2.5">
                   <div className="flex items-center gap-2 text-white">
                     <Sun className="w-4 h-4 text-amber-400" />
-                    <span className="text-xs font-bold text-white">Alpha Transparent Export</span>
+                    <span className="text-xs font-bold text-white">{t('alphaTransparentExport')}</span>
                   </div>
                   <p className="text-[11px] text-white/60 leading-relaxed">
-                    Zero background pixels exported in <strong className="text-white">PNG</strong> and <strong className="text-white">WebP</strong> formats. Perfect for direct integration into keynote slides, Notion docs, Figma comps, and product landing pages.
+                    {t('zeroBackgroundPixelsExportedIn') + ' '}<strong className="text-white">PNG</strong>{' ' + t('and') + ' '}<strong className="text-white">WebP</strong>{' ' + t('formatsPerfectForDirectIntegrationIntoKeynoteSlides')}
                   </p>
                   <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/5 flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded border border-white/20 shrink-0 bg-[radial-gradient(#64748b_1.5px,transparent_1.5px)] [background-size:8px_8px]" />
                     <div className="text-[11px] text-white/40">
-                      Canvas preview shows a reference dot grid so you can align frame geometry effortlessly.
+                      {t('canvasPreviewShowsAReferenceDotGridSo')}
                     </div>
                   </div>
                 </div>
@@ -4768,9 +4843,9 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   <div className="flex items-center justify-between">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-white/50 flex items-center gap-1.5">
                       <ImageIcon className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Custom Image Background</span>
+                      <span>{t('customImageBackground')}</span>
                     </label>
-                    <span className="text-[11px] text-emerald-400 font-semibold">Local Upload</span>
+                    <span className="text-[11px] text-emerald-400 font-semibold">{t('localUpload')}</span>
                   </div>
 
                   {!bgImageSrc ? (
@@ -4781,8 +4856,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center group-hover:scale-110 transition-transform">
                         <Upload className="w-5 h-5 text-indigo-400" />
                       </div>
-                      <span className="text-xs font-semibold">Upload Background Image</span>
-                      <span className="text-[11px] text-white/40">PNG, JPG, WebP up to 2560px</span>
+                      <span className="text-xs font-semibold">{t('uploadBackgroundImage')}</span>
+                      <span className="text-[11px] text-white/40">{t('pngJpgWebpUpTo2560px')}</span>
                     </button>
                   ) : (
                     <div className="space-y-3">
@@ -4791,7 +4866,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         <div className="w-16 h-12 rounded-lg overflow-hidden border border-white/10 bg-black/40 flex-shrink-0">
                           <img
                             src={bgImageSrc}
-                            alt="Background Preview"
+                            alt={t('backgroundPreview')}
                             className="w-full h-full object-cover"
                           />
                         </div>
@@ -4801,12 +4876,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                             className="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 text-white border border-white/15 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                           >
                             <Upload className="w-3.5 h-3.5" />
-                            <span>Replace</span>
+                            <span>{t('replace')}</span>
                           </button>
                           <button
                             onClick={() => { artworkTasks.current!.clear('background'); setBgImageSrc(null); }}
                             className="py-1.5 px-2.5 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition-all cursor-pointer flex items-center justify-center"
-                            title="Remove background image"
+                            title={t('removeBackgroundImage')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -4816,7 +4891,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       {/* Blur Slider */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-white/60 font-medium">Blur</span>
+                          <span className="text-white/60 font-medium">{t('blur')}</span>
                           <span className="font-mono text-white/40 text-[11px]">{bgImageBlur}px</span>
                         </div>
                         <input
@@ -4832,7 +4907,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       {/* Opacity Slider */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-white/60 font-medium">Opacity</span>
+                          <span className="text-white/60 font-medium">{t('opacity')}</span>
                           <span className="font-mono text-white/40 text-[11px]">{bgImageOpacity}%</span>
                         </div>
                         <input
@@ -4847,7 +4922,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
                       {/* Fit Mode Toggle */}
                       <div className="space-y-1.5">
-                        <span className="text-xs text-white/60 font-medium">Fit Mode</span>
+                        <span className="text-xs text-white/60 font-medium">{t('fitMode')}</span>
                         <div className="grid grid-cols-2 gap-1.5">
                           <button
                             onClick={() => setBgImageFit('cover')}
@@ -4857,7 +4932,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                                 : 'text-white/40 hover:text-white bg-white/[0.02] border border-white/[0.06]'
                             }`}
                           >
-                            Cover
+                            {t('cover')}
                           </button>
                           <button
                             onClick={() => setBgImageFit('contain')}
@@ -4867,7 +4942,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                                 : 'text-white/40 hover:text-white bg-white/[0.02] border border-white/[0.06]'
                             }`}
                           >
-                            Contain
+                            {t('contain')}
                           </button>
                         </div>
                       </div>
@@ -4881,7 +4956,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <label className="text-[11px] font-bold uppercase tracking-wider text-white/50 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Optical Effects & Lighting</span>
+                    <span>{t('opticalEffectsLighting')}</span>
                   </span>
                   <span className="text-[11px] text-white/40 font-normal">Studio VFX</span>
                 </label>
@@ -4896,7 +4971,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         onChange={(e) => setVfxGlow(e.target.checked)}
                         className="accent-indigo-400 rounded cursor-pointer"
                       />
-                      <span className="text-xs font-medium text-white/80">Ambient Backlight Glow</span>
+                      <span className="text-xs font-medium text-white/80">{t('ambientBacklightGlow')}</span>
                     </label>
                     {vfxGlow && (
                       <div className="flex items-center gap-1.5">
@@ -4905,7 +4980,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                           value={vfxGlowColor}
                           onChange={(e) => setVfxGlowColor(e.target.value)}
                           className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
-                          title="Glow Color"
+                          title={t('glowColor')}
                         />
                         <span className="font-mono text-[11px] text-white/40 uppercase">{vfxGlowColor}</span>
                       </div>
@@ -4915,7 +4990,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   {vfxGlow && (
                     <div className="space-y-1.5 pt-1">
                       <div className="flex items-center justify-between text-xs text-white/70">
-                        <span className="text-[11px] font-medium">Glow Opacity</span>
+                        <span className="text-[11px] font-medium">{t('glowOpacity')}</span>
                         <div className="flex items-center gap-1">
                           <input
                             type="number"
@@ -4954,15 +5029,15 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         onChange={(e) => setVfxNoise(e.target.checked)}
                         className="accent-indigo-400 rounded cursor-pointer"
                       />
-                      <span className="text-xs font-medium text-white/80">Film Grain / Noise</span>
+                      <span className="text-xs font-medium text-white/80">{t('filmGrainNoise')}</span>
                     </label>
-                    <span className="text-[11px] text-white/40">Procedural SVG</span>
+                    <span className="text-[11px] text-white/40">{t('proceduralSvg')}</span>
                   </div>
 
                   {vfxNoise && (
                     <div className="space-y-1.5 pt-1">
                       <div className="flex items-center justify-between text-xs text-white/70">
-                        <span className="text-[11px] font-medium">Grain Intensity</span>
+                        <span className="text-[11px] font-medium">{t('grainIntensity')}</span>
                         <div className="flex items-center gap-1">
                           <input
                             type="number"
@@ -5032,7 +5107,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               {/* 1. Export Resolution & Format */}
               <div className="mobile-export-res p-3 bg-white/[0.02] rounded-xl border border-white/[0.06] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/50">Export Resolution</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/50">{t('exportResolution')}</span>
                   <span className="text-[11px] text-white/80 font-mono font-medium bg-white/[0.06] px-2 py-0.5 rounded border border-white/10">
                     {dynamicExportDimensions.width} × {dynamicExportDimensions.height} ({exportFormat.toUpperCase()})
                   </span>
@@ -5041,7 +5116,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <div className={`grid ${sceneExport.exactSizeLabel ? 'grid-cols-2' : 'grid-cols-3'} gap-1`}>
                   {[
                     { scale: 1, label: 'Free 1x' },
-                    { scale: 2, label: aspectRatio.id === '16-9' ? 'Free QHD' : 'Free 2x' },
+                    { scale: 2, label: aspectRatio.id === '16-9' ? t('freeQhd') : t('free2x') },
                     { scale: 4, label: aspectRatio.id === '4-3' ? 'Pro 3.2K' : 'Pro 4K', isPro: true },
                   ].map((res) => (
                     <button
@@ -5088,21 +5163,21 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               {/* 2. Canvas Aspect Ratio */}
               <div className="mobile-export-aspect space-y-2">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-white/50 flex items-center justify-between">
-                  <span>Canvas Aspect Ratio</span>
+                  <span>{t('canvasAspectRatio')}</span>
                   <span className="text-[11px] font-normal text-white/40 normal-case">{canvasLogicalSize.width} × {canvasLogicalSize.height} px</span>
                 </label>
                 <form noValidate className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); applyCustomCanvasSize(); }}>
-                  <label className="flex-1 min-w-0 text-[11px] text-white/60">W
-                    <input aria-label="Canvas width" type="number" min="200" max="8000" step="1" value={dimensionDraft.width}
+                  <label className="flex-1 min-w-0 text-[11px] text-white/60">{t('w')}
+                    <input aria-label={t('canvasWidth')} type="number" min="200" max="8000" step="1" value={dimensionDraft.width}
                       onChange={event => setDimensionDraft(prev => ({ ...prev, width: event.target.value }))}
                       className="mt-1 w-full min-w-0 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5 text-xs text-white" />
                   </label>
-                  <label className="flex-1 min-w-0 text-[11px] text-white/60">H
-                    <input aria-label="Canvas height" type="number" min="200" max="8000" step="1" value={dimensionDraft.height}
+                  <label className="flex-1 min-w-0 text-[11px] text-white/60">{t('h')}
+                    <input aria-label={t('canvasHeight')} type="number" min="200" max="8000" step="1" value={dimensionDraft.height}
                       onChange={event => setDimensionDraft(prev => ({ ...prev, height: event.target.value }))}
                       className="mt-1 w-full min-w-0 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5 text-xs text-white" />
                   </label>
-                  <button type="submit" className="rounded-lg bg-indigo-100 px-3 py-1.5 text-xs font-semibold text-indigo-950 dark:bg-indigo-600 dark:text-white cursor-pointer">Set</button>
+                  <button type="submit" className="rounded-lg bg-indigo-100 px-3 py-1.5 text-xs font-semibold text-indigo-950 dark:bg-indigo-600 dark:text-white cursor-pointer">{t('set')}</button>
                 </form>
                 {dimensionError && <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{dimensionError}</p>}
                 <div className="grid grid-cols-2 gap-1.5">
@@ -5120,7 +5195,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       >
                         <PlatformIcon kind={presetMeta?.icon || 'custom'} className="w-4 h-4 shrink-0" />
                         <span className="min-w-0">
-                          <span className="block truncate">{opt.label}</span>
+                          <span className="block truncate">{platformLabel(opt, t)}</span>
                           <span className="block text-[10px] opacity-65 font-mono">{opt.id === 'auto' ? `${canonicalAutoW} × ${canonicalAutoH}` : opt.desc}</span>
                         </span>
                       </button>
@@ -5137,7 +5212,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   className="w-full bg-white hover:bg-white/90 text-black text-xs font-bold py-2.5 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-[0.98]"
                 >
                   <Download className="w-4 h-4" />
-                  <span>{isExporting ? 'Exporting...' : `Download ${exportResolutionLabel} (${dynamicExportDimensions.width}×${dynamicExportDimensions.height})`}</span>
+                  <span>{isExporting ? t('exporting') : t('downloadAtSize', { resolution: exportResolutionLabel, ...dynamicExportDimensions })}</span>
                 </button>
 
                 <button
@@ -5146,12 +5221,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   className="w-full bg-white/[0.04] hover:bg-white/[0.08] text-white/80 hover:text-white border border-white/10 text-xs font-semibold py-2 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? 'Copied to Clipboard!' : 'Copy to Clipboard (2x HD)'}</span>
+                  <span>{copied ? t('copiedToClipboard') : t('copyToClipboard2xHd')}</span>
                 </button>
               </div>
 
               {/* Batch Multi-Size Export Section */}
-              <div data-batch-export role="group" aria-label="Batch multi-size export" tabIndex={isProUnlocked ? -1 : 0}
+              <div data-batch-export role="group" aria-label={t('batchMultiSizeExport')} tabIndex={isProUnlocked ? -1 : 0}
                 onClick={event => {
                   if (!isProUnlocked) {
                     event.preventDefault();
@@ -5168,7 +5243,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
                     {isProUnlocked ? <Layers className="w-3.5 h-3.5 text-amber-400" /> : <Lock className="w-3.5 h-3.5 text-amber-400" />}
-                    <span>Launch Pack · Batch Export</span>
+                    <span>{t('launchPackBatchExport')}</span>
                   </span>
                   {!isProUnlocked ? (
                     <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
@@ -5176,15 +5251,15 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     </span>
                   ) : (
                     <span data-launch-pack-scale-badge className="text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white/[0.06] text-white/70 border border-white/10">
-                      Output: {exportScale === 4 ? '4K' : `${exportScale}x`}
+                      {t('output') + ' '}{exportScale === 4 ? '4K' : `${exportScale}x`}
                     </span>
                   )}
                 </div>
 
                 <p className="text-[11px] text-white/50 leading-relaxed">
                   {isProUnlocked
-                    ? 'Export a full multi-platform Launch Pack in 1 click — active templates auto-reflow for every size.'
-                    : 'Save 30 min per launch: auto-reflow & export Product Hunt, X, LinkedIn, and App Store sizes in 1 ZIP.'}
+                    ? t('exportAFullMultiPlatformLaunchPackIn')
+                    : t('save30MinPerLaunchAutoReflowExport')}
                 </p>
 
                 {/* 1-Click Launch Pack Presets */}
@@ -5253,7 +5328,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                             className="accent-indigo-400 rounded cursor-pointer shrink-0"
                           />
                           <PlatformIcon kind={presetMeta?.icon || 'custom'} className="w-3.5 h-3.5 shrink-0" />
-                          <span className="text-white/80 font-medium truncate">{opt.label}</span>
+                          <span className="text-white/80 font-medium truncate">{platformLabel(opt, t)}</span>
                         </div>
                         <span className="text-[11px] font-mono text-white/40 shrink-0">{outDims.width} × {outDims.height}</span>
                       </label>
@@ -5278,10 +5353,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                     {isProUnlocked ? <Download className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                     <span>
                       {!isProUnlocked
-                        ? 'Unlock Launch Pack ZIP in Pro'
+                        ? t('unlockLaunchPackZipInPro')
                         : batchProgress
-                        ? `Packing ${batchProgress.current}/${batchProgress.total}...`
-                        : `Download Launch Pack (.zip · ${selectedBatchAspects.length} · ${exportScale === 4 ? '4K' : `${exportScale}x`})`}
+                        ? t('batchPackProgress', batchProgress)
+                        : t('downloadLaunchPack', { count: selectedBatchAspects.length, scale: exportScale === 4 ? '4K' : `${exportScale}x` })}
                     </span>
                   </button>
 
@@ -5295,8 +5370,8 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       <Download className="w-3 h-3" />
                       <span>
                         {batchProgress
-                          ? `Exporting ${batchProgress.current}/${batchProgress.total}...`
-                          : `Export ${selectedBatchAspects.length} Sizes (${exportScale === 4 ? '4K' : exportScale + 'x'})`}
+                          ? t('batchExportProgress', batchProgress)
+                          : t('batchExportSizes', { count: selectedBatchAspects.length, scale: exportScale === 4 ? '4K' : `${exportScale}x` })}
                       </span>
                     </button>
                   )}
@@ -5316,50 +5391,50 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
         <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-white/60">
           <a href="/privacy/" target="_blank" rel="noopener" className="hover:text-white cursor-pointer flex items-center gap-1.5 transition-colors">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Privacy Policy</span>
+            <span>{t('privacyPolicy')}</span>
           </a>
           <span>•</span>
           <a href="/terms/" target="_blank" rel="noopener" className="hover:text-white cursor-pointer flex items-center gap-1.5 transition-colors">
             <FileText className="w-3.5 h-3.5" />
-            <span>Terms of Service</span>
+            <span>{t('termsOfService')}</span>
           </a>
           <span>•</span>
           <button onClick={() => setActiveLegalModal('refund')} className="hover:text-white cursor-pointer flex items-center gap-1.5 transition-colors">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>30-Day Refund Guarantee</span>
+            <span>{t('label30DayRefundGuarantee')}</span>
           </button>
           <span>•</span>
           <button onClick={() => setActiveLegalModal('contact')} className="hover:text-white cursor-pointer flex items-center gap-1.5 transition-colors">
             <Mail className="w-3.5 h-3.5" />
-            <span>Contact Founder</span>
+            <span>{t('contactFounder')}</span>
           </button>
           <span>•</span>
           <a href="/admin" className="hover:text-white text-white/70 cursor-pointer flex items-center gap-1.5 transition-colors">
             <Lock className="w-3.5 h-3.5" />
-            <span>Admin</span>
+            <span>{t('admin')}</span>
           </a>
         </div>
-        <nav aria-label="Screenshot tools" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/60">
-          <a href="/screenshot-beautifier/" className="hover:text-white">Screenshot beautifier</a>
-          <a href="/og-image-generator/" className="hover:text-white">OG image generator</a>
-          <a href="/product-hunt-image-maker/" className="hover:text-white">Product Hunt image maker</a>
-          <a href="/add-text-to-image/" className="hover:text-white">Add text to image</a>
+        <nav aria-label={t('screenshotTools')} className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/60">
+          <a href="/screenshot-beautifier/" className="hover:text-white">{t('screenshotBeautifier')}</a>
+          <a href="/og-image-generator/" className="hover:text-white">{t('ogImageGenerator')}</a>
+          <a href="/product-hunt-image-maker/" className="hover:text-white">{t('productHuntImageMaker')}</a>
+          <a href="/add-text-to-image/" className="hover:text-white">{t('addTextToImage')}</a>
         </nav>
         <p className="text-[11px] text-white/60 max-w-2xl mx-auto">
-          © 2026 DevSnapKit. Studio-Grade Visual Asset Studio for Creators, Marketers & Builders • 100% Client-Side In-Browser Processing • Zero Server Uploads.
+          {t('label2026DevsnapkitStudioGradeVisualAssetStudioFor')}
         </p>
       </footer>
 
       {/* Pro Lifetime License Modal (with Creem Integration) */}
       {showProModal && (
-        <Modal onClose={() => setShowProModal(false)} data-pro-modal aria-label="Upgrade to Pro" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <Modal onClose={() => setShowProModal(false)} data-pro-modal aria-label={t('upgradeToPro')} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl md:max-w-2xl lg:max-w-3xl w-full p-5 sm:p-6 shadow-2xl relative my-auto">
             
             <button
               onClick={() => setShowProModal(false)}
-              data-modal-close aria-label="Close upgrade dialog"
+              data-modal-close aria-label={t('closeUpgradeDialog')}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer z-10"
-              title="Close"
+              title={t('close')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -5369,17 +5444,17 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold">
                   <Zap className="w-3.5 h-3.5 fill-amber-300" />
-                  <span>COMMERCIAL CREATOR & PRO DEAL</span>
+                  <span>{t('commercialCreatorProDeal')}</span>
                 </div>
-                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">{productCopy.title}</h3>
-                <p className="text-xs text-slate-400">{productCopy.price}</p>
+                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">{locale === DEFAULT_LOCALE ? productCopy.title : t('productTitle', { product: proPricing.productName })}</h3>
+                <p className="text-xs text-slate-400">{locale === DEFAULT_LOCALE ? productCopy.price : t('productPrice', { price: proPricing.displayPrice, currency: proPricing.currency })}</p>
               </div>
               <div className="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-1 shrink-0 pt-0.5">
                 <div className="flex items-baseline gap-1.5">
                   <ProPrice />
                 </div>
                 <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                  Lifetime Access
+                  {t('lifetimeAccess')}
                 </span>
               </div>
             </div>
@@ -5392,12 +5467,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               <div className="md:col-span-5 flex flex-col justify-between space-y-3">
                 <div className="space-y-2.5">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Instant Checkout
+                    {t('instantCheckout')}
                   </div>
 
                   {/* Creem Checkout Container */}
                   <div className="w-full min-h-[44px] space-y-1.5">
-                    {showPaymentDiscardedNotice && <p role="status" aria-live="polite" className="text-xs leading-relaxed text-emerald-200">Previous payment discarded. You can pay again now.</p>}
+                    {showPaymentDiscardedNotice && <p role="status" aria-live="polite" className="text-xs leading-relaxed text-emerald-200">{t('previousPaymentDiscardedYouCanPayAgainNow')}</p>}
                     {!pendingCreemOrder && (
                       <button
                         type="button"
@@ -5407,49 +5482,49 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                         className="w-full min-h-[44px] bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs px-4 py-3 rounded-xl shadow-lg transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                       >
                         <Zap className="w-4 h-4 fill-white" />
-                        <span>{isStartingCheckout ? 'Starting secure Creem checkout...' : `Checkout with Creem (${proPricing.displayPrice} ${proPricing.currency})`}</span>
+                        <span>{isStartingCheckout ? t('startingSecureCreemCheckout') : t('checkoutWithCreem', { price: proPricing.displayPrice, currency: proPricing.currency })}</span>
                       </button>
                     )}
                     {isCapturingPayment && (
                       <div className="text-center py-2 text-xs font-semibold text-cyan-400 animate-pulse bg-cyan-950/40 border border-cyan-800/40 rounded-lg flex items-center justify-center gap-1.5">
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Verifying Creem payment and issuing license key...</span>
+                        <span>{t('verifyingCreemPaymentAndIssuingLicenseKey')}</span>
                       </div>
                     )}
                     {paymentError && <p role="alert" className="text-xs leading-relaxed text-rose-200 bg-rose-950/30 border border-rose-800/50 rounded-lg p-3">{paymentError}</p>}
                     {pendingCreemOrder && <div className="text-xs text-slate-300 rounded-lg border border-slate-700 p-3 space-y-2">
-                      <p>{isCheckoutWindowActive ? 'Finish or close the Creem checkout window to continue.' : 'An unfinished payment is being checked. A pending card authorization alone does not confirm payment.'}</p>
+                      <p>{isCheckoutWindowActive ? t('finishOrCloseTheCreemCheckoutWindowTo') : t('anUnfinishedPaymentIsBeingCheckedAPending')}</p>
                       {fallbackCheckoutUrl && (
                         <div>
                           <a href={fallbackCheckoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-indigo-300 underline">
-                            Open Creem checkout <ArrowUpRight className="w-3.5 h-3.5" />
+                            {t('openCreemCheckout') + ' '}<ArrowUpRight className="w-3.5 h-3.5" />
                           </a>
                         </div>
                       )}
                       <div className="flex flex-wrap gap-x-4 gap-y-2">
                         <button type="button" className="font-semibold text-cyan-300 underline disabled:opacity-50" disabled={!!pendingPaymentAction || isCapturingPayment || isCheckoutWindowActive} onClick={() => {
-                          setPaymentError('Checking your Creem receipt...');
+                          setPaymentError(t('checkingYourCreemReceipt'));
                           setPendingPaymentAction('recover');
-                        }}>Recover payment</button>
+                        }}>{t('recoverPayment')}</button>
                         <button type="button" className="font-semibold text-cyan-300 underline disabled:opacity-50" disabled={!!pendingPaymentAction || isCapturingPayment || isCheckoutWindowActive} onClick={() => {
-                          setPaymentError('Checking your Creem receipt...');
+                          setPaymentError(t('checkingYourCreemReceipt'));
                           setPendingPaymentAction('discard');
-                        }}>Discard and pay again</button>
+                        }}>{t('discardAndPayAgain')}</button>
                       </div>
                     </div>}
                   </div>
 
                   {/* Trust Badges */}
                   <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800/80">
-                    <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> <span>30-Day Refund</span></span>
-                    <span className="flex items-center gap-1"><Lock className="w-3.5 h-3.5 text-indigo-400" /> <span>256-Bit SSL</span></span>
-                    <span className="flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-amber-400" /> <span>Instant Key Delivery</span></span>
+                    <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> <span>{t('label30DayRefund')}</span></span>
+                    <span className="flex items-center gap-1"><Lock className="w-3.5 h-3.5 text-indigo-400" /> <span>{t('label256BitSsl')}</span></span>
+                    <span className="flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-amber-400" /> <span>{t('instantKeyDelivery')}</span></span>
                   </div>
                 </div>
 
                 {/* License Key Activation input */}
                 <div className="pt-2.5 border-t border-slate-800/80 space-y-1.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                  <p className="text-[11px] text-slate-400 font-medium">Already purchased? Enter your License Key:</p>
+                  <p className="text-[11px] text-slate-400 font-medium">{t('alreadyPurchasedEnterYourLicenseKey')}</p>
                   <div className="flex gap-1.5">
                     <input
                       type="text"
@@ -5466,13 +5541,13 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                       disabled={isVerifyingKey}
                       className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer disabled:opacity-50 shrink-0"
                     >
-                      {isVerifyingKey ? 'Verifying...' : 'Activate'}
+                      {isVerifyingKey ? t('verifying') : t('activate')}
                     </button>
                   </div>
                   {licenseError && <p className="text-[11px] text-rose-400 text-center">{licenseError}</p>}
                   
                   <p className="text-[10px] text-slate-500 text-center pt-0.5">
-                    Lost your key? <button type="button" onClick={() => { setShowProModal(false); setClaimModalTab('claim'); setShowClaimModal(true); }} className="text-indigo-400 hover:underline">Claim with Order ID</button>
+                    {t('lostYourKey') + ' '}<button type="button" onClick={() => { setShowProModal(false); setClaimModalTab('claim'); setShowClaimModal(true); }} className="text-indigo-400 hover:underline">{t('claimWithOrderId')}</button>
                   </p>
                 </div>
               </div>
@@ -5484,10 +5559,10 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
       {/* Pro License Activation & Claim Modal */}
       {showClaimModal && (
-        <Modal onClose={() => setShowClaimModal(false)} data-claim-modal aria-label="License activation" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <Modal onClose={() => setShowClaimModal(false)} data-claim-modal aria-label={t('licenseActivation')} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
             <button
-              onClick={() => setShowClaimModal(false)} aria-label="Close license dialog" data-modal-close
+              onClick={() => setShowClaimModal(false)} aria-label={t('closeLicenseDialog')} data-modal-close
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -5497,9 +5572,9 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               <div className="w-12 h-12 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto">
                 <KeyRound className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-black text-white">DevSnapKit Pro License</h3>
+              <h3 className="text-xl font-black text-white">{t('devsnapkitProLicense')}</h3>
               <p className="text-xs text-slate-300">
-                Activate an existing license key or retrieve your license using Creem purchase details.
+                {t('activateAnExistingLicenseKeyOrRetrieveYour')}
               </p>
             </div>
 
@@ -5515,7 +5590,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 }`}
               >
                 <KeyRound className="w-3.5 h-3.5" />
-                <span>Enter License Key</span>
+                <span>{t('enterLicenseKey')}</span>
               </button>
               <button
                 type="button"
@@ -5527,7 +5602,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                 }`}
               >
                 <Receipt className="w-3.5 h-3.5" />
-                <span>Claim via Order ID</span>
+                <span>{t('claimViaOrderId')}</span>
               </button>
             </div>
 
@@ -5535,7 +5610,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             {claimModalTab === 'key' ? (
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-400">DevSnapKit Pro License Key</label>
+                  <label className="text-[11px] font-semibold text-slate-400">{t('devsnapkitProLicenseKey')}</label>
                   <input
                     type="text"
                     value={proLicenseInput}
@@ -5557,28 +5632,28 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   disabled={isVerifyingKey}
                   className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {isVerifyingKey ? 'Verifying with Server...' : 'Activate Pro Lifetime Pass'}
+                  {isVerifyingKey ? t('verifyingWithServer') : t('activateProLifetimePass')}
                 </button>
 
                 <p className="text-[11px] text-slate-400 text-center pt-1">
-                  Don't have your key handy? <button type="button" onClick={() => setClaimModalTab('claim')} className="text-indigo-400 hover:underline">Claim with Order Details</button>
+                  {t('donTHaveYourKeyHandy') + ' '}<button type="button" onClick={() => setClaimModalTab('claim')} className="text-indigo-400 hover:underline">{t('claimWithOrderDetails')}</button>
                 </p>
               </div>
             ) : (
               /* Tab 2: Claim via Creem Receipt */
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-400">Creem Order ID / Checkout ID (Required)</label>
+                  <label className="text-[11px] font-semibold text-slate-400">{t('creemOrderIdCheckoutIdRequired')}</label>
                   <input
                     type="text"
                     value={claimOrderId}
                     onChange={(e) => setClaimOrderId(e.target.value)}
-                    placeholder="e.g. ord_4aDwWXjMLpes4Kj4XqNnUA"
+                    placeholder={t('eGOrd4adwwxjmlpes4kj4xqnnua')}
                     className="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
-                <p className="text-[11px] text-slate-400">Find your Order ID (ord_...) or Checkout ID (ch_...) on your Creem receipt.</p>
+                <p className="text-[11px] text-slate-400">{t('findYourOrderIdOrdOrCheckoutId')}</p>
 
                 {claimError && (
                   <p className="text-[11px] text-rose-400">{claimError}</p>
@@ -5589,17 +5664,17 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   disabled={isClaiming}
                   className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {isClaiming ? 'Authenticating Order...' : 'Verify Purchase & Retrieve Key'}
+                  {isClaiming ? t('authenticatingOrder') : t('verifyPurchaseRetrieveKey')}
                 </button>
 
                 <p className="text-[11px] text-slate-400 text-center pt-1">
-                  Already have your key? <button type="button" onClick={() => setClaimModalTab('key')} className="text-indigo-400 hover:underline">Switch to Enter License Key</button>
+                  {t('alreadyHaveYourKey') + ' '}<button type="button" onClick={() => setClaimModalTab('key')} className="text-indigo-400 hover:underline">{t('switchToEnterLicenseKey')}</button>
                 </p>
               </div>
             )}
 
             <p className="text-[11px] text-slate-500 text-center">
-              Need immediate help? Contact <a href="mailto:support@devsnapkit.com" className="text-indigo-400 underline">support@devsnapkit.com</a>
+              {t('needImmediateHelpContact') + ' '}<a href="mailto:support@devsnapkit.com" className="text-indigo-400 underline">support@devsnapkit.com</a>
             </p>
           </div>
         </Modal>
@@ -5607,20 +5682,20 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
       {/* Purchase Success & License Key Delivery Modal */}
       {showSuccessModal && (
-        <Modal onClose={() => setShowSuccessModal(false)} aria-label="Payment verified" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <Modal onClose={() => setShowSuccessModal(false)} aria-label={t('paymentVerified')} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
             <div className="text-center space-y-2">
               <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-black text-white">Payment Verified!</h3>
+              <h3 className="text-xl font-black text-white">{t('paymentVerified2')}</h3>
               <p className="text-xs text-slate-300">
-                {productCopy.success}
+                {locale === DEFAULT_LOCALE ? productCopy.success : t('productSuccess')}
               </p>
             </div>
 
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Your Personal License Key:</p>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{t('yourPersonalLicenseKey')}</p>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -5637,12 +5712,12 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
                   className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1 transition-all cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
-                  <span>{keyCopied ? 'Copied!' : 'Copy'}</span>
+                  <span>{keyCopied ? t('copied') : t('copy')}</span>
                 </button>
               </div>
               <p className="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
                 <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>Keep this license key in your records. You can use it to activate Pro on any of your personal computers or browsers (up to 3 devices).</span>
+                <span>{t('keepThisLicenseKeyInYourRecordsYou')}</span>
               </p>
             </div>
 
@@ -5651,7 +5726,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               data-modal-close
               className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm py-2.5 rounded-xl transition-all cursor-pointer"
             >
-              Start Creating Mockups
+              {t('startCreatingMockups')}
             </button>
           </div>
         </Modal>
@@ -5659,11 +5734,11 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
       {/* Keyboard Shortcuts Modal (F2) */}
       {showShortcutsModal && (
-        <Modal onClose={() => setShowShortcutsModal(false)} aria-label="Keyboard shortcuts" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <Modal onClose={() => setShowShortcutsModal(false)} aria-label={t('keyboardShortcuts2')} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
             <button
               onClick={() => setShowShortcutsModal(false)}
-              data-modal-close aria-label="Close shortcuts dialog"
+              data-modal-close aria-label={t('closeShortcutsDialog')}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -5672,35 +5747,35 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
             <div className="text-center space-y-1.5">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-bold mb-1">
                 <Keyboard className="w-3.5 h-3.5" />
-                <span>KEYBOARD SHORTCUTS</span>
+                <span>{t('keyboardShortcuts3')}</span>
               </div>
-              <h3 className="text-xl font-black text-white">Keyboard Shortcuts</h3>
-              <p className="text-xs text-slate-400">Boost your workflow with essential shortcuts.</p>
+              <h3 className="text-xl font-black text-white">{t('keyboardShortcuts4')}</h3>
+              <p className="text-xs text-slate-400">{t('boostYourWorkflowWithEssentialShortcuts')}</p>
             </div>
 
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 divide-y divide-slate-800/80 text-xs">
               <div className="flex items-center justify-between py-2.5 first:pt-0">
-                <span className="text-slate-300 font-medium">Undo</span>
+                <span className="text-slate-300 font-medium">{t('undo')}</span>
                 <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">⌘Z / Ctrl+Z</kbd>
               </div>
               <div className="flex items-center justify-between py-2.5">
-                <span className="text-slate-300 font-medium">Redo</span>
+                <span className="text-slate-300 font-medium">{t('redo')}</span>
                 <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">⇧⌘Z / Ctrl+Shift+Z</kbd>
               </div>
               <div className="flex items-center justify-between py-2.5">
-                <span className="text-slate-300 font-medium">Export / Download</span>
+                <span className="text-slate-300 font-medium">{t('exportDownload')}</span>
                 <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">⌘S / Ctrl+S</kbd>
               </div>
               <div className="flex items-center justify-between py-2.5">
-                <span className="text-slate-300 font-medium">Paste Image</span>
+                <span className="text-slate-300 font-medium">{t('pasteImage')}</span>
                 <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">⌘V / Ctrl+V</kbd>
               </div>
               <div className="flex items-center justify-between py-2.5">
-                <span className="text-slate-300 font-medium">Single / Duo Mode</span>
+                <span className="text-slate-300 font-medium">{t('singleDuoMode')}</span>
                 <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">1 / 2</kbd>
               </div>
               <div className="flex items-center justify-between py-2.5 last:pb-0">
-                <span className="text-slate-300 font-medium">Clear Slot 2 Image</span>
+                <span className="text-slate-300 font-medium">{t('clearSlot2Image')}</span>
                 <kbd className="px-2 py-1 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">Delete / Backspace</kbd>
               </div>
             </div>
@@ -5709,7 +5784,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
               onClick={() => setShowShortcutsModal(false)}
               className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm py-2.5 rounded-xl transition-all cursor-pointer"
             >
-              Got it
+              {t('gotIt')}
             </button>
           </div>
         </Modal>
