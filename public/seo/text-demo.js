@@ -1,4 +1,27 @@
 (() => {
+  const strings = {
+    en: {
+      play: 'Play walkthrough', pause: 'Pause walkthrough', replay: 'Replay walkthrough', retry: 'Retry walkthrough',
+      expand: 'Expand walkthrough', collapse: 'Collapse walkthrough',
+      error: 'The video could not load. Retry or follow the written steps below.',
+    },
+    es: {
+      play: 'Reproducir el tutorial', pause: 'Pausar el tutorial', replay: 'Volver a ver el tutorial', retry: 'Reintentar la reproducción',
+      expand: 'Ampliar el tutorial', collapse: 'Reducir el tutorial',
+      error: 'No se pudo cargar el video. Inténtalo de nuevo o sigue los pasos escritos más abajo.',
+    },
+    fr: {
+      play: 'Lire le tutoriel', pause: 'Mettre le tutoriel en pause', replay: 'Revoir le tutoriel', retry: 'Relancer la lecture',
+      expand: 'Agrandir le tutoriel', collapse: 'Réduire le tutoriel',
+      error: 'La vidéo n’a pas pu se charger. Réessayez ou suivez les étapes écrites ci-dessous.',
+    },
+    de: {
+      play: 'Anleitung abspielen', pause: 'Anleitung pausieren', replay: 'Anleitung erneut abspielen', retry: 'Wiedergabe erneut versuchen',
+      expand: 'Anleitung vergrößern', collapse: 'Anleitung verkleinern',
+      error: 'Das Video konnte nicht geladen werden. Versuche es erneut oder folge den Schritten weiter unten.',
+    },
+  };
+  const copy = strings[document.documentElement.lang.toLowerCase().split('-')[0]] ?? strings.en;
   const video = document.querySelector('[data-demo-player]');
   const toggle = document.querySelector('[data-demo-play]');
   const expand = document.querySelector('[data-demo-expand]');
@@ -16,14 +39,14 @@
   function label() {
     const state = failed ? 'retry' : video.ended ? 'replay' : desiredPlaying ? 'pause' : 'play';
     toggle.dataset.state = state;
-    toggle.setAttribute('aria-label', `${state[0].toUpperCase() + state.slice(1)} walkthrough`);
+    toggle.setAttribute('aria-label', copy[state]);
     icon.textContent = state === 'pause' ? 'Ⅱ' : state === 'retry' || state === 'replay' ? '↻' : '▶';
   }
   function failure() {
     failed = true;
     desiredPlaying = false;
     video.pause();
-    status.textContent = 'The video could not load. Retry or follow the written steps below.';
+    status.textContent = copy.error;
     status.hidden = false;
     label();
   }
@@ -69,20 +92,21 @@
     if (resume) play();
   }
   if (typeof dialog.showModal === 'function') {
+    expand.setAttribute('aria-label', copy.expand);
     expand.hidden = false;
     expand.addEventListener('click', () => {
       if (dialog.open) { dialog.close(); return; }
       dialog.showModal();
       document.documentElement.classList.add('demo-expanded');
       relocate(dialog.querySelector('[data-demo-expanded-slot]'));
-      expand.setAttribute('aria-label', 'Collapse walkthrough');
+      expand.setAttribute('aria-label', copy.collapse);
       close.focus();
     });
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
       relocate(slot);
       document.documentElement.classList.remove('demo-expanded');
-      expand.setAttribute('aria-label', 'Expand walkthrough');
+      expand.setAttribute('aria-label', copy.expand);
       expand.focus({ preventScroll: true });
     });
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });

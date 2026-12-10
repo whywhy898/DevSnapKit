@@ -57,20 +57,30 @@ function englishMarkup(html, page) {
 
 function studioTarget(page, locale) {
   const query = new URLSearchParams({ editor: '1' });
-  if (page.id === 'og-image-generator') {
-    query.set('aspect', 'og');
-    query.set('scene', 'og');
+  const options = {
+    'og-image-generator': { aspect: 'og', scene: 'og' },
+    'screenshot-beautifier': {},
+    'product-hunt-image-maker': { mode: 'duo', scene: 'producthunt', slots: '2' },
+    'add-text-to-image': { tool: 'text' },
+  }[page.id];
+  if (options) {
+    for (const [key, value] of Object.entries(options)) query.set(key, value);
     query.set('from', page.id);
   }
   if (locale !== defaultLocale) query.set('lang', locale);
   return `/?${query}`;
 }
 
-function imageMarkup(image, loading = 'loading="lazy" decoding="async"') {
-  if (!/^\/(seo\/examples|welcome)\/[\w.-]+$/.test(image.src) || !fs.existsSync(path.join(root, 'public', image.src))) {
-    throw new Error(`Unknown localized image ${image.src}`);
+function asset(source) {
+  const allowed = /^\/(?:seo\/examples\/[\w.-]+|welcome\/[\w.-]+|seo\/(?:text-guide\.css|text-demo\.js|video\/add-text-flow(?:\.mp4|-poster\.webp|\.[a-z]+\.vtt)))$/;
+  if (!allowed.test(source) || !fs.statSync(path.join(root, 'public', source), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`Unknown localized asset ${source}`);
   }
-  return `<img src="${esc(image.src)}" width="${esc(image.width)}" height="${esc(image.height)}" alt="${esc(image.alt)}" ${loading}>`;
+  return esc(source);
+}
+
+function imageMarkup(image, loading = 'loading="lazy" decoding="async"') {
+  return `<img src="${asset(image.src)}" width="${esc(image.width)}" height="${esc(image.height)}" alt="${esc(image.alt)}" ${loading}>`;
 }
 
 function renderForm(form, target) {
@@ -87,7 +97,7 @@ function renderForm(form, target) {
 
 function renderUpload(upload) {
   return `<label class="hero-drop" data-seo-drop>
-  <input data-seo-upload type="file" accept="image/*" aria-label="${esc(upload.label)}">
+  <input data-seo-upload type="file" accept="image/*"${upload.multiple === true ? ' multiple' : ''} aria-label="${esc(upload.label)}">
   <span class="hero-drop-title">${esc(upload.title)}</span><span class="hero-drop-hint">${esc(upload.hint)}</span>
   <span class="hero-drop-error" data-seo-upload-error role="alert"></span>
 </label>`;
@@ -106,16 +116,86 @@ function renderArt(content) {
   return `<figure class="guide-figure">${image}<figcaption>${esc(content.image.caption)}</figcaption></figure>`;
 }
 
-function renderComparison({ comparison, original, image }) {
+function imageLink(source, label) {
+  return `<a href="${asset(source)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+}
+
+function renderComparison({ comparison, original, secondaryOriginal, image }) {
+  const links = (comparison.links ?? []).map(link => imageLink(link.src, link.label));
+  if (comparison.source) {
+    const source = new URL(comparison.source.href);
+    if (source.protocol !== 'https:') throw new Error(`Invalid comparison source ${source.href}`);
+    links.unshift(`<a href="${esc(source.href)}" target="_blank" rel="noopener">${esc(comparison.source.label)}</a>`);
+  }
   return `<section class="comparison-section wrap reveal" aria-labelledby="comparison-title">
   <div class="section-heading"><h2 id="comparison-title">${esc(comparison.title)}</h2><p>${esc(comparison.description)}</p></div>
   <div class="comparison" data-comparison>
-    <div class="compare-stage"><div class="compare-before">${imageMarkup(original)}</div><div class="compare-after">${imageMarkup(image)}</div><div class="compare-divider" aria-hidden="true"><span>↔</span></div></div>
+    <div class="compare-stage"><div class="compare-before${secondaryOriginal ? ' compare-source-pair' : ''}">${imageMarkup(original)}${secondaryOriginal ? imageMarkup(secondaryOriginal) : ''}</div><div class="compare-after">${imageMarkup(image)}</div><div class="compare-divider" aria-hidden="true"><span>↔</span></div></div>
     <div class="compare-key"><span>${esc(comparison.original)}</span><span>${esc(comparison.styled)}</span></div>
     <div class="compare-control"><label for="reveal">${esc(comparison.label)}</label><input id="reveal" type="range" min="0" max="100" value="50" aria-label="${esc(comparison.rangeLabel)}" aria-valuetext="${esc(comparison.valueText)}"></div>
   </div>
-  <p class="image-caption">${esc(comparison.caption)}</p>
+  <p class="image-caption">${esc(comparison.caption)}${links.length ? ' ' + links.join(' / ') : ''}</p>
 </section>`;
+}
+
+function renderUseSection({ useCases, scenarios }) {
+  const section = useCases ?? scenarios;
+  if (!section) return '';
+  const cards = section.items.map(({ eyebrow, title, description, image, links = [], source }) => {
+    const sourceUrl = source ? new URL(source.href) : null;
+    if (sourceUrl && sourceUrl.protocol !== 'https:') throw new Error(`Invalid case source ${sourceUrl.href}`);
+    const caseLinks = links.map(link => imageLink(link.src, link.label));
+    if (sourceUrl) caseLinks.unshift(`<a href="${esc(sourceUrl.href)}" target="_blank" rel="noopener">${esc(source.label)}</a>`);
+    const copy = `${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}<h3>${esc(title)}</h3><p>${esc(description)}</p>${caseLinks.length ? `<p class="example-links">${caseLinks.join(' ')}</p>` : ''}`;
+    return scenarios ? `<article data-scenario>${copy}</article>` : `<article><div class="use-image">${imageMarkup(image)}</div><div class="use-copy">${copy}</div></article>`;
+  });
+  return `<section class="use-section wrap reveal" aria-labelledby="uses-title">
+    <div class="section-heading"><h2 id="uses-title">${esc(section.title)}</h2><p>${esc(section.intro)}</p></div>
+    <div class="${scenarios ? 'scenario-grid' : 'use-grid'}">${cards.join('\n    ')}</div>
+  </section>`;
+}
+
+function renderTextVideo(demo, locale) {
+  const video = asset('/seo/video/add-text-flow.mp4');
+  const poster = asset('/seo/video/add-text-flow-poster.webp');
+  const captions = asset(`/seo/video/add-text-flow.${locale}.vtt`);
+  const player = `<div class="hero-demo">
+    <h2 class="sr-only" id="text-demo-title">${esc(demo.title)}</h2>
+    <div class="demo-slot" data-demo-slot><div class="demo-media" data-demo-frame>
+      <video data-demo-player controls muted playsinline preload="metadata" width="1280" height="720" poster="${poster}" aria-labelledby="text-demo-title" aria-describedby="text-demo-description">
+        <source src="${video}" type="video/mp4">
+        <track kind="captions" src="${captions}" srclang="${locale}" label="${esc(locales[locale].nativeName)}">
+        <a href="${video}">${esc(demo.open)}</a>
+      </video>
+      <button class="demo-toggle" data-demo-play type="button" hidden aria-label="${esc(demo.play)}"><span data-demo-icon aria-hidden="true">▶</span></button>
+      <button class="demo-expand" data-demo-expand type="button" hidden aria-label="${esc(demo.expand)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
+    </div></div>
+    <p id="text-demo-description" class="sr-only">${esc(demo.description)}</p>
+    <p class="demo-status" data-demo-status role="status" hidden></p>
+  </div>`;
+  const dialog = `<dialog class="demo-dialog" data-demo-dialog aria-labelledby="text-demo-title"><button class="demo-close" data-demo-close type="button" aria-label="${esc(demo.close)}">×</button><div data-demo-expanded-slot></div></dialog>`;
+  return { player, dialog };
+}
+
+function renderTextGuide(guide, workflow, cta, locale) {
+  const keys = names => names.map(name => `<kbd>${name}</kbd>`).join(' + ');
+  const steps = guide.steps.map(({ title, description, image, caption, shortcuts }, index) => `<li>
+    <div class="guide-copy"><p class="eyebrow">0${index + 1}</p><h3>${esc(title)}</h3><p>${esc(description)}</p>${shortcuts ? `<p>Windows: ${keys(['Win', 'Shift', 'S'])}. Mac: ${keys(['Shift', 'Command', '4'])}. ${esc(shortcuts)}</p>` : ''}</div>
+    <figure>${imageMarkup(image)}<figcaption>${esc(caption)}</figcaption></figure>
+  </li>`);
+  const relatedLink = ({ page, path: pathname, label }) => {
+    const href = page ? pairedPages.find(item => item.id === page)?.paths[locale] : pathname;
+    if (!href || (!page && !additionalSitemapPages.some(item => item.path === href))) throw new Error(`Unknown related page ${page ?? pathname}`);
+    return `<a class="text-link" href="${esc(href)}"${page ? '' : ' hreflang="en"'}>${esc(label)}</a>`;
+  };
+  const body = `<section class="workflow-section text-guide" id="how-it-works" aria-labelledby="workflow-title"><div class="wrap">
+    <div class="section-heading guide-heading"><h2 id="workflow-title" tabindex="-1">${esc(workflow.title)}</h2><p>${esc(workflow.intro)}</p></div>
+    <ol class="guide-steps">${steps.join('\n    ')}</ol>
+    <aside class="guide-note"><h3>${esc(guide.note.title)}</h3><p>${esc(guide.note.text)} ${guide.note.links.map(relatedLink).join(' / ')}</p></aside>
+    <div class="guide-action"><p>${esc(guide.action.text)}</p>${cta(guide.action.label, '', 'data-guide-editor')}</div>
+  </div></section>`;
+  const related = guide.related ? `<section class="related wrap" aria-labelledby="size-tip"><h2 id="size-tip">${esc(guide.related.title)}</h2><p class="hero-description">${guide.related.links.map(relatedLink).join(' / ')}</p></section>` : '';
+  return { body, related };
 }
 
 function schemaFor(content, canonical, locale, englishHome) {
@@ -143,13 +223,22 @@ function renderPage(page, locale, content, site, englishHome) {
   const home = pairedPages.find(item => item.id === 'home').paths[locale];
   const canonical = url(page.paths[locale]);
   const target = studioTarget(page, locale);
-  const faq = content.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`);
+  const faq = content.faq.map(([q, a, link]) => {
+    const href = link && pairedPages.find(item => item.id === link.page)?.paths[locale];
+    if (link && !href) throw new Error(`Unknown FAQ link ${link.page} in ${page.id}`);
+    return `<details><summary>${esc(q)}</summary><p>${esc(a)}${href ? ` <a class="text-link" href="${esc(href)}">${esc(link.label)}</a>` : ''}</p></details>`;
+  });
   const brand = (width, withStudio = false) => `<a class="brand" href="${esc(home)}" aria-label="${esc(site.home)}"><img src="/favicon.svg" alt="" width="${width}" height="${width}">DevSnap<span>Kit</span>${withStudio ? '<small>STUDIO</small>' : ''}</a>`;
   const sectionLink = (section, label) => `<a href="#${section}">${esc(label)}</a>`;
-  const cta = (label, id = '') => `<a${id ? ` id="${id}"` : ''} class="button" href="${esc(target)}">${esc(label)} <span aria-hidden="true">↗</span></a>`;
+  const cta = (label, id = '', marker = '') => `<a${id ? ` id="${id}"` : ''}${marker ? ` ${marker}` : ''} class="button" href="${esc(target)}">${esc(label)} <span aria-hidden="true">↗</span></a>`;
   const isGuide = page.id === 'url-to-launch-image';
-  const bodyStyle = content.original ? ' style="--case-ratio:1200/630"' : '';
-  const bodyClass = `localized-landing${content.video ? ' localized-home' : ' task-page'}${isGuide ? ' guide-page' : ''}`;
+  const textGuide = content.textGuide;
+  const textVideo = textGuide && renderTextVideo(textGuide.demo, locale);
+  const textWorkflow = textGuide && renderTextGuide(textGuide, workflow, cta, locale);
+  const ratio = content.caseRatio ?? (content.original && `${content.image.width}/${content.image.height}`);
+  if (ratio && !/^\d+\/\d+$/.test(ratio)) throw new Error(`Invalid case ratio in ${page.id}`);
+  const bodyStyle = ratio ? ` style="--case-ratio:${ratio}"` : '';
+  const bodyClass = `localized-landing${content.video ? ' localized-home' : ' task-page'}${isGuide ? ' guide-page' : ''}${textGuide ? ' text-task' : ''}`;
   const siteLinks = pairedPages.filter(item => item.paths[locale]).map(item =>
     `<a href="${esc(item.paths[locale])}"${item.id === page.id ? ' aria-current="page"' : ''}>${esc(site.pages[item.id])}</a>`,
   );
@@ -178,11 +267,13 @@ function renderPage(page, locale, content, site, englishHome) {
   ${headAlternates(page.paths, locale).replaceAll('\n', '\n  ')}
   <link rel="preload" href="/seo/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>${content.video ? '\n  <link rel="preload" href="/welcome/url-to-kit-hero-poster.webp" as="image" fetchpriority="high">' : ''}
   <link rel="stylesheet" href="/seo/landing.css">${isGuide ? '\n  <link rel="stylesheet" href="/seo/guide.css">' : ''}
+  ${textGuide ? `<link rel="stylesheet" href="${asset('/seo/text-guide.css')}">` : ''}
   <script>try{const t=localStorage.getItem('devsnapkit_landing_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <script type="application/ld+json">${ld}</script>
   <script src="/seo/pending-image.js" defer></script>
   <script src="/seo/attribution.js" defer></script>
   <script src="/seo/landing.js" defer></script>
+  ${textGuide ? `<script src="${asset('/seo/text-demo.js')}" defer></script>` : ''}
 </head>
 <body class="${bodyClass}"${bodyStyle} data-studio-cta="${esc(target)}" data-studio-cta-label="${esc(hero.cta)}"${content.form ? ' data-studio-cta-disabled="true"' : ''}>
   <a class="skip-link" href="#main">${esc(site.skip)}</a>
@@ -205,26 +296,30 @@ function renderPage(page, locale, content, site, englishHome) {
           ${cta(hero.cta, content.form ? 'landing-default-cta' : '')}
           ${content.form ? renderForm(content.form, target) : ''}
         </div>${hero.facts ? `\n        <p class="hero-meta">${esc(hero.facts)}</p>` : ''}
+        ${hero.small ? `<p class="hero-small">${esc(hero.small)}</p>` : ''}
       </div>
-      ${renderArt(content)}
+      ${textVideo ? textVideo.player : renderArt(content)}
     </section>
+    ${textVideo ? textVideo.dialog : ''}
     <div class="benefits wrap">${content.benefits.map(([title, text]) => `<p>${esc(title)}<span>${esc(text)}</span></p>`).join('')}</div>
     ${content.comparison ? renderComparison(content) : ''}
-    <section class="workflow-section" id="how-it-works" aria-labelledby="workflow-title">
+    ${textWorkflow ? textWorkflow.body : `<section class="workflow-section" id="how-it-works" aria-labelledby="workflow-title">
       <div class="wrap workflow-layout reveal"><div class="section-heading"><h2 id="workflow-title">${esc(workflow.title)}</h2><p>${esc(workflow.intro)}</p></div>
         <ol class="steps">${workflow.steps.map(([title, text], index) => `<li><span class="step-number" aria-hidden="true">${index + 1}</span><div><h3>${esc(title)}</h3><p>${esc(text)}</p></div></li>`).join('\n          ')}</ol>
       </div>
-    </section>
+    </section>`}
     <section class="details-section wrap reveal" id="features" aria-labelledby="details-title">
       <div class="details-intro"><p class="eyebrow">${esc(features.eyebrow)}</p><h2 id="details-title">${esc(features.title)}</h2>${features.image ? `<div class="detail-image">${imageMarkup(features.image)}</div>` : ''}</div>
       <div class="detail-list">${features.items.map(([title, text]) => `<article><h3>${esc(title)}</h3><p>${esc(text)}</p></article>`).join('\n        ')}</div>
     </section>
+    ${renderUseSection(content)}
     <section class="faq-section wrap reveal" id="questions" aria-labelledby="questions-title">
       <h2 id="questions-title">${esc(navigation.faq)}</h2>
       <div class="faq-list">${faq.join('\n        ')}</div>
     </section>
     <section class="closing wrap reveal"><div class="closing-panel"><div><h2>${esc(closing.title)}</h2><p>${esc(closing.description)}</p></div>${cta(closing.cta)}</div></section>
   </main>
+  ${textWorkflow ? textWorkflow.related : ''}
   <nav class="tools-nav wrap" aria-label="${esc(site.tools)}">${siteLinks.join('')}</nav>
   <nav class="tools-nav guides-nav wrap" aria-label="${esc(site.guides)}"><span>${esc(site.guides)}</span>${site.englishGuides.map(link => `<a href="${esc(link.path)}" hreflang="${esc(defaultLocale)}">${esc(link.label)}</a>`).join('')}</nav>
   <footer class="site-footer wrap">${brand(24)}<p>${esc(site.footerText)}</p><div>
