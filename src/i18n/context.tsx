@@ -9,6 +9,8 @@ export type LoadedLocale = { locale: SupportedLocale; messages: Messages };
 const LOCALE_LOADERS: Record<SupportedLocale, () => Promise<Messages>> = {
   en: async () => enMessages,
   es: () => import('./messages/es').then(module => module.esMessages),
+  fr: () => import('./messages/fr').then(module => module.frMessages),
+  de: () => import('./messages/de').then(module => module.deMessages),
 };
 
 const fallback: LoadedLocale = { locale: DEFAULT_LOCALE, messages: enMessages };

@@ -2306,7 +2306,7 @@ export default function App() {
           };
         }
       }
-      if (options?.galleryDuo) next = openProductHuntGallerySlots(next);
+      if (options?.galleryDuo) next = openProductHuntGallerySlots(next, locale);
       if (editorHistory.applyCommand(next)) { textEditor.select(null); setSelectedObject(null); setSidebarTab('style'); setShowDemoTemplatesMenu(false); }
     } catch (error) { if (request === templateRequest.current) setTextError(locale === DEFAULT_LOCALE && error instanceof Error ? error.message : t('couldNotPrepareDesignedTemplate')); }
     finally { if (request === templateRequest.current) { applyingTemplate.current = false; setPreparingTemplate(false); } }
@@ -2926,7 +2926,7 @@ const isPhoneTheme = windowTheme === 'iphone-17' || windowTheme === 'phone-clay'
 
                     <div className="border-t border-slate-200 dark:border-white/10 pt-2" role="group" aria-label={t('language')}>
                       <div className="px-3 text-[11px] font-semibold">{t('language')}</div>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="grid grid-cols-2 gap-1">
                         {Object.values(SUPPORTED_LOCALES).map(option => (
                           <button
                             key={option.code}

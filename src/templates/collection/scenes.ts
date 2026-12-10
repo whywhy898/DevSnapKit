@@ -50,6 +50,8 @@ export const getSceneTemplate = (id: string) => SCENE_TEMPLATES.find(item => ite
 
 const scenePlaceholders: Partial<Record<SupportedLocale, Record<'headline' | 'description', string>>> = {
   es: { headline: 'Tu titular aquí', description: 'Tu subtítulo aquí' },
+  fr: { headline: 'Votre titre ici', description: 'Votre sous-titre ici' },
+  de: { headline: 'Deine Überschrift hier', description: 'Dein Untertitel hier' },
 };
 
 export function localizedScenePlaceholder(id: string, role: string, locale?: SupportedLocale): string | undefined {
@@ -84,13 +86,13 @@ const GALLERY_MAIN = { x: 48, y: 300, width: 560, height: 376 };
 const GALLERY_SECONDARY = { x: 662, y: 300, width: 560, height: 376 };
 
 /** Two landscape slots on the 1270×760 gallery canvas, with placeholder copy in the top margin. */
-export function openProductHuntGallerySlots(snapshot: EditorSnapshot): EditorSnapshot {
+export function openProductHuntGallerySlots(snapshot: EditorSnapshot, locale?: SupportedLocale): EditorSnapshot {
   if (snapshot.templateContext?.id !== 'scene-producthunt' || !snapshot.compositionDocument || !snapshot.textDocument) return snapshot;
   const media = [GALLERY_MAIN, GALLERY_SECONDARY].map(rect => ({ left: rect.x, top: rect.y, width: rect.width, height: rect.height }));
   let placed = addText(emptyTextDocument(), GALLERY_CANVAS, '#111827', 'headline', undefined, media);
-  placed = updateText(placed, 'headline', { content: 'Your headline here' });
+  placed = updateText(placed, 'headline', { content: localizedScenePlaceholder('scene-producthunt', 'headline', locale) ?? 'Your headline here' });
   placed = addText(placed, GALLERY_CANVAS, '#111827', 'description', undefined, media);
-  placed = updateText(placed, 'description', { content: 'Your subheading here', fontSize: 24, weight: 400 });
+  placed = updateText(placed, 'description', { content: localizedScenePlaceholder('scene-producthunt', 'description', locale) ?? 'Your subheading here', fontSize: 24, weight: 400 });
   const roles = snapshot.templateContext.textRoles ?? {};
   const byRole: Record<string, (typeof placed.layers)[number] | undefined> = { headline: placed.layers[0], description: placed.layers[1] };
   const presentation = { frame: 'browser-light' as const, fit: 'contain' as const, align: 'center' as const };
@@ -107,7 +109,9 @@ export function openProductHuntGallerySlots(snapshot: EditorSnapshot): EditorSna
       layers: snapshot.textDocument.layers.map(layer => {
         const role = Object.keys(roles).find(key => roles[key] === layer.id);
         const source = role ? byRole[role] : undefined;
-        return source ? validateText({ ...layer, centerX: source.centerX, centerY: source.centerY, widthRatio: source.widthRatio, align: source.align }) : layer;
+        if (!role || !source) return layer;
+        const content = localizedScenePlaceholder('scene-producthunt', role, locale) ?? layer.content;
+        return validateText({ ...layer, content, centerX: source.centerX, centerY: source.centerY, widthRatio: source.widthRatio, align: source.align });
       }),
     },
     compositionDocument: {

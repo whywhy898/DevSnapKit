@@ -3,12 +3,17 @@
   "defaultLocale": "en",
   "locales": {
     "en": { "code": "en", "nativeName": "English", "shortLabel": "EN", "ogLocale": "en_US", "prefix": "" },
-    "es": { "code": "es", "nativeName": "Español", "shortLabel": "ES", "ogLocale": "es_ES", "prefix": "/es" }
+    "es": { "code": "es", "nativeName": "Español", "shortLabel": "ES", "ogLocale": "es_ES", "prefix": "/es" },
+    "fr": { "code": "fr", "nativeName": "Français", "shortLabel": "FR", "ogLocale": "fr_FR", "prefix": "/fr" },
+    "de": { "code": "de", "nativeName": "Deutsch", "shortLabel": "DE", "ogLocale": "de_DE", "prefix": "/de" }
   },
   "pairedPages": [
-    { "id": "home", "paths": { "en": "/", "es": "/es/" }, "lastmod": { "en": "2026-12-01", "es": "2026-12-10" } },
-    { "id": "og-image-generator", "paths": { "en": "/og-image-generator/", "es": "/es/og-image-generator/" }, "lastmod": { "en": "2026-11-03", "es": "2026-12-10" } },
-    { "id": "url-to-launch-image", "paths": { "en": "/url-to-launch-image/", "es": "/es/url-to-launch-image/" }, "lastmod": { "en": "2026-12-01", "es": "2026-12-10" } }
+    { "id": "home", "paths": { "en": "/", "es": "/es/", "fr": "/fr/", "de": "/de/" }, "lastmod": { "en": "2026-12-01", "es": "2026-12-10", "fr": "2026-12-10", "de": "2026-12-10" } },
+    { "id": "og-image-generator", "paths": { "en": "/og-image-generator/", "es": "/es/og-image-generator/", "fr": "/fr/og-image-generator/", "de": "/de/og-image-generator/" }, "lastmod": { "en": "2026-11-03", "es": "2026-12-10", "fr": "2026-12-10", "de": "2026-12-10" } },
+    { "id": "url-to-launch-image", "paths": { "en": "/url-to-launch-image/", "es": "/es/url-to-launch-image/", "fr": "/fr/url-to-launch-image/", "de": "/de/url-to-launch-image/" }, "lastmod": { "en": "2026-12-01", "es": "2026-12-10", "fr": "2026-12-10", "de": "2026-12-10" } },
+    { "id": "screenshot-beautifier", "paths": { "en": "/screenshot-beautifier/", "es": "/es/screenshot-beautifier/", "fr": "/fr/screenshot-beautifier/", "de": "/de/screenshot-beautifier/" }, "lastmod": { "en": "2026-11-03", "es": "2026-12-10", "fr": "2026-12-10", "de": "2026-12-10" } },
+    { "id": "product-hunt-image-maker", "paths": { "en": "/product-hunt-image-maker/", "es": "/es/product-hunt-image-maker/", "fr": "/fr/product-hunt-image-maker/", "de": "/de/product-hunt-image-maker/" }, "lastmod": { "en": "2026-12-07", "es": "2026-12-10", "fr": "2026-12-10", "de": "2026-12-10" } },
+    { "id": "add-text-to-image", "paths": { "en": "/add-text-to-image/", "es": "/es/add-text-to-image/", "fr": "/fr/add-text-to-image/", "de": "/de/add-text-to-image/" }, "lastmod": { "en": "2026-12-07", "es": "2026-12-10", "fr": "2026-12-10", "de": "2026-12-10" } }
   ],
   "seoEntryLabels": {
     "screenshot-beautifier": "Screenshot beautifier",
@@ -19,9 +24,6 @@
   },
   "additionalSitemapPages": [
     { "path": "/website-to-promo-image/", "lastmod": "2026-12-01" },
-    { "path": "/screenshot-beautifier/", "lastmod": "2026-11-03" },
-    { "path": "/product-hunt-image-maker/", "lastmod": "2026-12-07" },
-    { "path": "/add-text-to-image/", "lastmod": "2026-12-07" },
     { "path": "/terms/", "lastmod": "2026-11-03" },
     { "path": "/privacy/", "lastmod": "2026-11-03" },
     { "path": "/iphone-mockup-generator/", "lastmod": "2026-11-03" },
