@@ -1,0 +1,160 @@
+{
+  "meta": {
+    "title": "Open-Graph-Bildgenerator | DevSnapKit",
+    "description": "Gestalte ein Open-Graph-Bild mit Screenshot und Titel im Format 1200×630 und exportiere die Linkvorschau direkt im Browser.",
+    "image": "/seo/examples/og-styled.png",
+    "imageWidth": 1200,
+    "imageHeight": 630,
+    "imageAlt": "Ein Vite GitHub Screenshot mit einer editierbaren Überschrift, gestylt und exportiert von DevSnapKit"
+  },
+  "navigation": {
+    "features": "Merkmale",
+    "workflow": "Wie es funktioniert",
+    "faq": "Häufig gestellte Fragen"
+  },
+  "hero": {
+    "eyebrow": "OG IMAGE GENERATOR",
+    "title": "Erstelle ein",
+    "description": "Gestalte deine Linkvorschau mit Screenshot und Titel im Format 1200 × 630 Pixel.",
+    "cta": "OG-Bild erstellen",
+    "facts": "",
+    "accent": "Open-Graph-Bild"
+  },
+  "benefits": [
+    [
+      "Eingebaut 1200×630 voreingestellt",
+      "Wählen Sie die Größe Twitter / OG Canvas."
+    ],
+    [
+      "Lokale Bildverarbeitung",
+      "Ihr Screenshot bleibt in Ihrem Browser."
+    ],
+    [
+      "Text und Hintergrund enthalten",
+      "Fügen Sie eine Schlagzeile und Ihr Logo - in Free enthalten."
+    ]
+  ],
+  "faq": [
+    [
+      "Welche Größe sollte ein OG-Bild haben?",
+      "DevSnapKit enthält ein 1200×630 Preset mit Twitter / OG. Verwenden Sie die aktuelle Dokumentation der Zielplattform, um zu entscheiden, ob diese Größe zu Ihrer Linkvorschau passt; Anforderungen und Zuschneiden können variieren."
+    ],
+    [
+      "Kann ich eine Website-URL verwenden, anstatt einen Screenshot hochzuladen?",
+      "Verwenden Sie URL, um Bild zu starten, um eine öffentliche Webseite zu erfassen und einen editierbaren Start zu erzeugen. Wählen Sie die Größe des geöffneten Graphen, um eine Linkvorschau zu exportieren."
+    ],
+    [
+      "Kann ich meine eigene Schlagzeile hinzufügen?",
+      "Ja. Fügen Sie Text hinzu, um ein Textfeld zu erstellen, und bearbeiten Sie es dann direkt auf der Leinwand. Die Textelemente umfassen Schriftart, Größe, Gewicht, Kursivschrift, Farbe und Ausrichtung."
+    ],
+    [
+      "Was passiert, wenn ein Textfeld außerhalb des Bildes fällt?",
+      "Textboxen sind auf die Leinwand beschränkt. Wenn eine Box noch überläuft, wird der Export mit einer Nachricht blockiert, die sie identifiziert. Verkürzen Sie die Wörter, reduzieren Sie die Größe oder passen Sie die Boxbreite vor dem Export an."
+    ],
+    [
+      "Kann ich mein Logo verwenden?",
+      "Ja. Logo-Uploads sind in Free enthalten, mit Positions-, Skalierungs- und Deckfähigkeitskontrollen."
+    ],
+    [
+      "Ist es kostenlos?",
+      "Text, Logo-Uploads und QR-Codes sind in Free enthalten. Pro fügt Premium-Vorlagen, hochauflösende Export-Voreinstellungen, Batch-Export für mehrere Canvas-Größen und Premium-Gradienten-Hintergründe. Die endgültigen Pixel-Abmessungen werden vor dem Export angezeigt."
+    ]
+  ],
+  "closing": {
+    "title": "Ihre nächste Link-Vorschau kann absichtlich aussehen.",
+    "description": "",
+    "cta": "OG-Bild erstellen"
+  },
+  "workflow": {
+    "title": "Wie man ein OG-Bild erstellt und veröffentlicht",
+    "intro": "Machen Sie einen Screenshot in ein 1200×630 Open Graph Bild und verwenden Sie es in der Linkvorschau Ihrer Seite.",
+    "steps": [
+      [
+        "Upload eines Screenshots.",
+        "Nehmen Sie einen Screenshot der Seite oder App, die Sie teilen möchten, und legen Sie sie in den Generator oben."
+      ],
+      [
+        "Fügen Sie eine Schlagzeile und einen Hintergrund hinzu.",
+        "Verwenden Sie Text hinzufügen, um eine Überschrift zu erstellen. Bearbeiten Sie die Wörter direkt auf der Leinwand und wählen Sie einen Hintergrund, der zu Ihrer Marke passt."
+      ],
+      [
+        "Exportieren Sie Ihr 1200×630 Bild.",
+        "Wählen Sie die Twitter / OG 1200×630 Preset und laden Sie eine PNG oder WebP. Überprüfen Sie, welche Dateiformate Ihre Publishing-Plattform akzeptiert."
+      ],
+      [
+        "Stellen Sie das Bild für Link-Vorschau.",
+        "Laden Sie in Ihrem CMS den Export hoch und wählen Sie ihn als soziales Sharing-Bild der Seite. Wenn Sie HTML direkt bearbeiten, setzen Sie og:image in der Seite <head> auf die öffentliche HTTPS-URL Ihres hochgeladenen Bildes."
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "SCHREIENSHOT, KARTE ZU TEILEN",
+    "title": "Die Details machen die Vorschau.",
+    "items": [
+      [
+        "Die OG-Voreinstellung ist eingebaut.",
+        "Pick Twitter / OG 1200×630 aus den Canvas-Größen. Es ist ein Studio-Preset; jede Publishing-Plattform setzt ihre eigenen aktuellen Anforderungen."
+      ],
+      [
+        "Geben Sie direkt auf die Leinwand ein.",
+        "Fügen Sie eine Überschrift, einen Untertitel oder eine kleine Markenzeile mit bearbeitbarem Screenshottext hinzu. Passen Sie Schriftart, Größe, Gewicht, Farbe und Ausrichtung pro Textfeld an."
+      ],
+      [
+        "Ein Hintergrund, der zur Marke passt.",
+        "Wählen Sie Studiopaletten, solide Farben, Farbverläufe oder Ihr eigenes Hintergrundbild. Logo-Uploads und QR-Codes sind in Free enthalten."
+      ],
+      [
+        "Kein Renderserver.",
+        "Bildwiedergabe und -export erfolgen in Ihrem Browser. Ihr Screenshot wird nicht in einen Rendering-Dienst hochgeladen."
+      ]
+    ],
+    "image": {
+      "src": "/seo/examples/og-styled.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Der komplette echte Open Graph Export, mit seiner Überschrift und Screenshot sichtbar"
+    }
+  },
+  "upload": {
+    "label": "Screenshot laden",
+    "title": "Screenshot hier ablegen oder Datei wählen",
+    "hint": "PNG, WebP oder JPEG. Das Bild bleibt in deinem Browser."
+  },
+  "original": {
+    "src": "/seo/examples/og-original.png",
+    "width": 1280,
+    "height": 800,
+    "alt": "Vorher: der unstyled Vite GitHub Screenshot",
+    "caption": "Ursprünglicher Screenshot"
+  },
+  "image": {
+    "src": "/seo/examples/og-styled.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "Danach: der gleiche Screenshot mit Schlagzeile und Hintergrund bei 1200×630 exportiert"
+  },
+  "comparison": {
+    "title": "Der gleiche Screenshot. Der eine ist eine Datei. Der andere ist eine Freigabekarte.",
+    "description": "Legen Sie eine einfache Aufnahme in das Studio, fügen Sie eine Überschrift und einen Hintergrund, und exportieren. Schieben, um den Unterschied zu sehen.",
+    "original": "Ursprünglicher Screenshot",
+    "styled": "Mit DevSnapKit gestaltet",
+    "label": "Zum Vergleich schieben",
+    "rangeLabel": "Enthüllen Sie das stilisierte Bild Open Graph",
+    "valueText": "50% des Stils Export offenbart",
+    "caption": "Eine echte Erfassung von Vite auf GitHub , Stil und exportiert mit DevSnapKit . Original anzeigen / Export anzeigen . Öffentliche Seite Styling-Demonstrationen, nicht Kunden-Beglaubigungen.",
+    "links": [
+      {
+        "src": "/seo/examples/og-original.png",
+        "label": "Original anzeigen"
+      },
+      {
+        "src": "/seo/examples/og-styled.png",
+        "label": "Export anzeigen"
+      }
+    ],
+    "source": {
+      "href": "https://github.com/vitejs/vite",
+      "label": "Vite auf GitHub"
+    }
+  }
+}

@@ -4,8 +4,8 @@
   if (window.DevSnapKitAnalytics) return;
   /* i18n:attribution:start */
   const defaultLocale = "en";
-  const localePrefixes = {"en":"","es":"/es"};
-  const paths = ["/screenshot-beautifier/","/og-image-generator/","/product-hunt-image-maker/","/add-text-to-image/","/url-to-launch-image/","/es/","/es/og-image-generator/","/es/url-to-launch-image/"];
+  const localePrefixes = {"en":"","es":"/es","fr":"/fr","de":"/de"};
+  const paths = ["/screenshot-beautifier/","/og-image-generator/","/product-hunt-image-maker/","/add-text-to-image/","/url-to-launch-image/","/es/","/es/og-image-generator/","/es/url-to-launch-image/","/es/screenshot-beautifier/","/es/product-hunt-image-maker/","/es/add-text-to-image/","/fr/","/fr/og-image-generator/","/fr/url-to-launch-image/","/fr/screenshot-beautifier/","/fr/product-hunt-image-maker/","/fr/add-text-to-image/","/de/","/de/og-image-generator/","/de/url-to-launch-image/","/de/screenshot-beautifier/","/de/product-hunt-image-maker/","/de/add-text-to-image/"];
   /* i18n:attribution:end */
   const key = 'dsk_attribution_v1';
   const timeout = 30 * 60 * 1000;

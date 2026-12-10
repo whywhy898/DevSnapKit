@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "title": "Visuels de lancement et mockups | DevSnapKit",
+    "description": "Créez un visuel de lancement depuis une URL publique ou composez une image avec vos captures, des cadres, des fonds et du texte.",
+    "image": "/og-image.png",
+    "imageWidth": 1200,
+    "imageHeight": 630,
+    "imageAlt": "DevSnapKit transforme les URL et les captures d'écran en maquettes de produits polis"
+  },
+  "navigation": {
+    "features": "Caractéristiques",
+    "workflow": "Comment ça marche",
+    "faq": "Foire aux questions"
+  },
+  "hero": {
+    "eyebrow": "ÉTUDE DE LA VISUE ET DU MOCKUP",
+    "title": "Transformez une URL ou une capture en",
+    "description": "Capturez la page publique de votre produit avec l’IA ou importez vos images et composez votre visuel directement dans le navigateur.",
+    "cta": "Ouvrir le Studio",
+    "facts": "Gratuit pour démarrer · Aucun compte nécessaire · Pro est un paiement unique de 9,9 $",
+    "accent": "visuel de lancement"
+  },
+  "benefits": [
+    [
+      "Coller une URL ou modifier localement",
+      "Capture automatique de tout site public avec AI, ou style screenshots locaux avec aucun téléchargement."
+    ],
+    [
+      "Logo & QR inclus dans Gratuit",
+      "Marquez tous les visuels sans payer."
+    ],
+    [
+      "Prêt pour chaque plateforme",
+      "PNG, WebP et JPEG en tailles sociales et OG."
+    ]
+  ],
+  "faq": [
+    [
+      "DevSnapKit est-il gratuit ?",
+      "Oui. Le studio, les cadres d'appareils, les mises en page Duo, les angles 3D, le texte, les chargements de logo, les codes QR, les exportations PNG/WebP/JPEG et 3 entrées gratuites d'IA Launch à partir de captures d'URL sont inclus gratuitement, sans aucune connexion requise. DevSnapKit Pro est un paiement unique de 9,9 USD pour l'accès à vie à 20 entrées quotidiennes d'IA Launch à partir de captures d'URL, de modèles premium, de préréglage d'exportation 4K, d'exportation par lots et d'arrière-plans dégradés premium. Il n'y a pas d'abonnement."
+    ],
+    [
+      "Mes captures d'écran sont-elles téléchargées sur un serveur ?",
+      "Non pour les captures d'écran locales – l'édition et le rendu d'images se produisent à 100% localement dans votre navigateur, de sorte que vos fichiers ne quittent jamais votre appareil. Si vous choisissez le lancement optionnel AI à partir du flux URL, DevSnapKit ne visite que l'URL publique que vous soumettez pour capturer sa capture d’écran et copie de page visible."
+    ],
+    [
+      "Ai-je besoin d'un compte ou de compétences en conception?",
+      "Non. Ouvrez le studio et commencez à éditer; il n'y a rien à inscrire. Captures d'écran de démonstration intégrées vous permettent d'essayer chaque contrôle avant d'apporter votre propre image."
+    ],
+    [
+      "Quelles tailles puis-je exporter?",
+      "Vous pouvez changer la toile entre des formats tels que Open Graph (1200×630), X/Twitter, LinkedIn, 16:9 et YouTube, carré, et Instagram post and story. Exports sont disponibles en PNG, WebP ou JPEG."
+    ],
+    [
+      "DevSnapKit peut-il capturer des captures d'écran à partir d'une URL d'un site Web ?",
+      "Oui. Collez n'importe quelle URL du site public dans AI Lancer depuis URL et DevSnapKit capture automatiquement la capture d’écran héros, extrait la copie de page vérifiée, et rédige un visuel de lancement pour vous – avec 3 captures gratuites incluses (pas de connexion requise) et 20 captures par jour avec Pro. Les pages privées ou connectées ne sont jamais grattées; pour celles-ci, il suffit de télécharger une capture d’écran locale directement dans votre navigateur."
+    ]
+  ],
+  "closing": {
+    "title": "Votre prochaine image de lancement est à quelques clics.",
+    "description": "",
+    "cta": "Ouvrir le Studio"
+  },
+  "workflow": {
+    "title": "Depuis l'URL ou la capture d’écran pour lancer le visuel en trois étapes.",
+    "intro": "Pas de fichier de conception, pas de toile blanche, pas de courbe d'apprentissage.",
+    "steps": [
+      [
+        "Coller une URL ou ajouter une capture d’écran.",
+        "Entrez n'importe quel URL du site Web public pour capturer automatiquement un héros tourné et brouillonner copie avec AI, importer votre propre capture d’écran, ou essayer une démo intégrée."
+      ],
+      [
+        "Comme ça.",
+        "Choisissez un cadre de périphérique, un fond, un angle 3D ou une mise en page Duo, puis ajoutez un titre, votre logo ou un code QR."
+      ],
+      [
+        "Exportation et part.",
+        "Choisissez une taille de toile comme Open Graph, X, LinkedIn, Instagram ou YouTube, et téléchargez votre image."
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "Ce que vous pouvez faire",
+    "title": "Tout ce qu'un visuel de lancement a besoin.",
+    "items": [
+      [
+        "Cadres d'appareils réalistes.",
+        "Placez votre capture d’écran dans un MacBook Pro, Studio Display, iPhone 17 Pro, fenêtre du navigateur Safari ou téléphone de style argile, ou gardez-le sans bord avec des coins arrondis et une ombre douce."
+      ],
+      [
+        "Des mises en page duo pour deux captures d'écran.",
+        "Afficher web et mobile ensemble, ou avant et après, avec les compositions Side by Side, Overlap Stack, Hero Split et Stacked Vertical."
+      ],
+      [
+        "Angles 3D en un seul clic.",
+        "Inclinez un écran plat dans un produit de style studio avec des préréglages en perspective 3D intégrés, puis un rembourrage fin, arrière-plan et ombre."
+      ],
+      [
+        "Édition locale, aucun téléchargement de capture d’écran.",
+        "Le style de capture d’écran manuel et les exportations d'images finales fonctionnent localement dans votre navigateur. Optionnel AI Lancer à partir de l'URL ne récupère que la page Web publique que vous soumettez."
+      ],
+      [
+        "Exportations fortes, jusqu'à 4K.",
+        "Téléchargez gratuitement PNG, WebP ou JPEG à 1x ou 2x. Pro ajoute le préréglage 4K (3840 pixels sur le bord long) et l'exportation par lots de plusieurs tailles de toile à la fois."
+      ],
+      [
+        "Logo gratuit, code QR et texte.",
+        "Téléchargez votre logo, ajoutez un code QR statique qui se connecte à votre site Web, et écrivez les titres directement sur la toile. Tout est inclus dans le plan gratuit."
+      ]
+    ],
+    "image": {
+      "src": "/welcome/feature-mockup.webp",
+      "width": 1562,
+      "height": 1108,
+      "alt": "Une capture d’écran placée à l'intérieur d'un cadre de périphérique portable réaliste dans DevSnapKit"
+    }
+  },
+  "video": {
+    "label": "Découvrez comment capturer un site Web, choisissez une mise en page et exportez dans Studio",
+    "pause": "Pause",
+    "pauseLabel": "Pause la vidéo de démonstration"
+  },
+  "application": {
+    "description": "Construisez des images de lancement à partir de sites Web publics ou de captures d'écran de style avec des cadres, des textes, des logos et des codes QR.",
+    "free": "DevSnapKit gratuit",
+    "pro": "DevSnapKit Pro (accès à vie)",
+    "proDescription": "Payez 9,9 USD une fois pour l'accès Pro à vie, sans abonnement."
+  },
+  "site": {
+    "home": "DevSnapKit maison",
+    "skip": "Passer au contenu",
+    "nav": "Navigation principale",
+    "language": "Langue",
+    "theme": "Thème",
+    "themeAria": "Changer de thème de couleur",
+    "tools": "Outils de capture d’écran",
+    "guides": "Guides en anglais",
+    "pages": {
+      "home": "Accueil",
+      "og-image-generator": "Générateur d’images OG",
+      "url-to-launch-image": "Image de lancement depuis une URL",
+      "screenshot-beautifier": "Retoucher une capture d’écran",
+      "product-hunt-image-maker": "Images pour Product Hunt",
+      "add-text-to-image": "Ajouter du texte à une image"
+    },
+    "footerText": "Style screenshots directement dans votre navigateur.",
+    "footerStudio": "Ouvrir le Studio",
+    "terms": "Conditions d'utilisation (anglais)",
+    "privacy": "Politique de confidentialité (anglais)",
+    "contact": "Personne à contacter",
+    "englishGuides": [
+      {
+        "path": "/website-to-promo-image/",
+        "label": "Website to promo image"
+      },
+      {
+        "path": "/iphone-mockup-generator/",
+        "label": "iPhone mockup generator"
+      },
+      {
+        "path": "/macbook-mockup-generator/",
+        "label": "MacBook mockup generator"
+      },
+      {
+        "path": "/app-store-screenshot-generator/",
+        "label": "App Store screenshot generator"
+      }
+    ]
+  },
+  "form": {
+    "eyebrow": "PARTEZ DE L’URL DE VOTRE PRODUIT",
+    "placeholder": "Saisissez une URL (ex. monproduit.fr)",
+    "label": "URL publique du site",
+    "submit": "Créer avec l’IA",
+    "alternative": "Ou",
+    "upload": "importez une capture dans le Studio"
+  }
+}

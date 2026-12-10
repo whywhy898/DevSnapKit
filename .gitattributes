@@ -9,7 +9,12 @@ public/designed/examples/next-stage/album-cover-provenance.json text eol=lf
 # The locale generator verifies the exact source bytes on every platform.
 /index.html text eol=lf
 public/es/**/*.html text eol=lf
+public/fr/**/*.html text eol=lf
+public/de/**/*.html text eol=lf
 public/og-image-generator/index.html text eol=lf
 public/url-to-launch-image/index.html text eol=lf
+public/screenshot-beautifier/index.html text eol=lf
+public/product-hunt-image-maker/index.html text eol=lf
+public/add-text-to-image/index.html text eol=lf
 public/sitemap.xml text eol=lf
 public/seo/attribution.js text eol=lf

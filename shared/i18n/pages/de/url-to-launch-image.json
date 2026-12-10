@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "title": "Launch-Bild aus einer URL erstellen | DevSnapKit",
+    "description": "Erstelle einen Bildentwurf aus der öffentlichen Website deines Produkts. Passe Screenshot, Text und Layout im Studio an.",
+    "image": "/og-image.png",
+    "imageWidth": 1200,
+    "imageHeight": 630,
+    "imageAlt": "Verwandeln Sie jede Website URL in ein Startbild in Sekunden"
+  },
+  "navigation": {
+    "features": "Merkmale",
+    "workflow": "Wie es funktioniert",
+    "faq": "Häufig gestellte Fragen"
+  },
+  "hero": {
+    "eyebrow": "URL ZUR LAUFENDEN IMAGE",
+    "title": "Erstelle ein Launch-Bild",
+    "description": "Gib die öffentliche Adresse deines Produkts ein. Das Studio erstellt einen Entwurf aus dem Screenshot und den Texten der Seite.",
+    "cta": "Studio öffnen",
+    "facts": "3 kostenlose KI-Erfassungen · Kein Konto erforderlich · Pro $9.9 einmalig für 20/Tag",
+    "accent": "aus einer URL"
+  },
+  "benefits": [
+    [
+      "Öffentliche Webseiten",
+      "Beginnen Sie mit einer URL, die ohne Anmeldung erreichbar ist."
+    ],
+    [
+      "Überprüfung vor der Anwendung",
+      "Passen Sie den erfassten Titel und Layout vor dem Ändern Ihrer Leinwand."
+    ],
+    [
+      "Lokales Upload verfügbar",
+      "Verwenden Sie Ihren eigenen Screenshot, wenn die Website nicht erfasst werden kann."
+    ]
+  ],
+  "faq": [
+    [
+      "Wie funktioniert es, eine URL in ein Startbild zu verwandeln?",
+      "Fügen Sie jede öffentliche Website URL und DevSnapKit öffnet es in einer Cloud-Browser, erfasst Ihren Helden Screenshot, extrahiert überprüft Überschrift und Untertitel Kopie von der Seite, und öffnet einen editierbaren Start visuellen Entwurf im Studio."
+    ],
+    [
+      "Ist URL zum Starten des Bildes frei zu versuchen?",
+      "Ja. Sie erhalten 3 kostenlose KI-Start von URL-Captures ohne Konto oder Kreditkarte erforderlich. DevSnapKit Pro ist eine einmalige Zahlung von $9.9, die 20 tägliche Captures, Premium-Vorlagen, 4K-Export und Batch-ZIP-Export freischaltet."
+    ],
+    [
+      "Kann ich nach der Erfassung die Überschrift und das Schalten der Layouts bearbeiten?",
+      "Ja. Jeder aufgenommene Entwurf öffnet sich im Voll-Browser-Studio, wo Sie Schlagzeilen bearbeiten können, aus fünf Launch-Layouts auswählen, Screenshots austauschen, Ihr Logo oder QR-Code hinzufügen und PNG, WebP oder JPEG exportieren können."
+    ],
+    [
+      "Was ist, wenn meine App hinter einem Anmeldebildschirm ist?",
+      "Private oder login-gated Seiten werden nie verschrottet. Sie können einen lokalen Screenshot direkt in das Studio hochladen, wo alle Rahmungen, Hintergründe und Exporte 100% in Ihrem Browser bleiben."
+    ]
+  ],
+  "closing": {
+    "title": "Verwandeln Sie Ihre Produkt-URL in eine startbereite visuelle.",
+    "description": "",
+    "cta": "Studio öffnen"
+  },
+  "image": {
+    "src": "/seo/examples/lp-url-launch.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Editorial Start visuell aus habitquests.org URL mit einem geneigten Browser-Rahmen, auto-extrahierte Überschrift, CTA-Taste und Markenakzent generiert",
+    "caption": "Real Editorial URL-to-Launch Export aus habitquests.org mit gekipptem Browser-Rahmen und extrahierte Kopie."
+  },
+  "workflow": {
+    "title": "Von der Website zum Bild starten",
+    "intro": "Erstellen Sie einen Entwurf und machen Sie ihn zu Ihrem eigenen in Studio.",
+    "steps": [
+      [
+        "Geben Sie Ihre URL ein",
+        "Fügen Sie die öffentliche URL Ihres Produkts ein."
+      ],
+      [
+        "Überprüfung des Entwurfs",
+        "Überprüfen Sie das aufgenommene Bild und kopieren Sie. Wählen Sie ein Layout und eine Leinwandgröße."
+      ],
+      [
+        "Exportieren Sie Ihr Bild",
+        "Bewerben Sie den Entwurf und laden Sie ein PNG, WebP oder JPEG herunter."
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "STUDIOMERKMALE",
+    "title": "Machen Sie das Startbild zu Ihrem",
+    "items": [
+      [
+        "Editierbare Zusammensetzung",
+        "Sie können nach der Anwendung des Entwurfs Überschriften, Rahmen, Farben und Hintergrund bearbeiten."
+      ],
+      [
+        "Layouts für das Teilen",
+        "Wählen Sie die Abmessungen für Open Graph, Product Hunt, X oder LinkedIn."
+      ],
+      [
+        "Ein Rückfall, wenn die Erfassung fehlschlägt",
+        "Importieren Sie einen lokalen Screenshot oder verwenden Sie den verifizierten Website-Text, wenn verfügbar."
+      ]
+    ]
+  },
+  "form": {
+    "eyebrow": "MIT DEINER PRODUKT-URL STARTEN",
+    "placeholder": "URL eingeben (z. B. meinprodukt.de)",
+    "label": "Öffentliche Website-URL",
+    "submit": "Mit KI erstellen",
+    "alternative": "Oder",
+    "upload": "lade einen Screenshot im Studio"
+  }
+}

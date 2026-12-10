@@ -1,0 +1,249 @@
+{
+  "meta": {
+    "title": "Añade texto a capturas de pantalla | DevSnapKit",
+    "description": "Añade títulos o etiquetas editables a tus capturas. Elige la fuente, el tamaño y la posición y exporta en PNG, WebP o JPEG.",
+    "image": "/seo/examples/text-result.png",
+    "imageWidth": 2400,
+    "imageHeight": 1376,
+    "imageAlt": "Una perspectiva más brillante: un titular añadido encima de una simple captura de pantalla del tiempo en DevSnapKit"
+  },
+  "navigation": {
+    "features": "Características",
+    "workflow": "Cómo funciona",
+    "faq": "Preguntas frecuentes"
+  },
+  "hero": {
+    "eyebrow": "- Un screenshot, sus palabras.",
+    "title": "Añade texto a",
+    "description": "Escribe un titular, una etiqueta o una explicación breve. Ajusta la fuente, el tamaño y la posición en el lienzo.",
+    "cta": "Añadir texto a una captura",
+    "facts": "",
+    "accent": "una captura de pantalla",
+    "small": "Gratis para iniciar. Su imagen permanece en tu navegador."
+  },
+  "benefits": [
+    [
+      "Un titular, claramente tuyo",
+      "Darle a las nuevas palabras un espacio propio."
+    ],
+    [
+      "Se puede editar mientras trabaja",
+      "Cambie el tipo, el tamaño y la ubicación."
+    ],
+    [
+      "Listo para compartir",
+      "Descargue un PNG, WebP o JPEG."
+    ]
+  ],
+  "faq": [
+    [
+      "¿Puedo editar texto después de añadirlo?",
+      "Sí. Haga clic en su texto en el lienzo, o seleccione su entrada en Elementos → Texto y seleccione Editar en lienzo. Se mantiene editable en su sesión de estudio abierto, incluso después de descargar una imagen."
+    ],
+    [
+      "¿El texto se convierte en parte de la imagen?",
+      "En el PNG exportado, WebP, o JPEG, sí. La descarga contiene el visual terminado, sin capas de texto editables."
+    ],
+    [
+      "¿Puedo cambiar las palabras ya en una captura de pantalla?",
+      "No. DevSnapKit añade nuevos cuadros de texto. No reconoce, borra ni reemplaza palabras horneadas en la captura de pantalla. Cambie la aplicación de origen y tome una nueva captura de pantalla para corregir esas palabras."
+    ],
+    [
+      "¿Puedo rotar un cuadro de texto?",
+      "No. Puede mover un cuadro de texto, cambiar su ancho y cambiarlo de estilo. La rotación de texto no es compatible."
+    ],
+    [
+      "¿Y si mi mensaje sale del lienzo?",
+      "Exportar le pide que arregle el cuadro de desbordamiento. Mover hacia adentro, acortar las palabras, reducir su tamaño, o ajustar el ancho de la caja antes de descargar."
+    ],
+    [
+      "¿Es gratis agregar texto a las imágenes?",
+      "Sí. El texto, las subidas de logotipos y los códigos QR están incluidos en Free. Pro añade plantillas premium, presets de exportación de alta resolución, exportación por lotes para varios tamaños de lienzo y fondos de gradiente premium."
+    ]
+  ],
+  "closing": {
+    "title": "Dale algo que decir.",
+    "description": "",
+    "cta": "Añadir texto a una captura"
+  },
+  "workflow": {
+    "title": "Cómo escribir en una captura de pantalla",
+    "intro": "Comience con la parte de la pantalla que desea explicar. Mantenga la imagen original simple, luego dé a sus nuevas palabras un espacio propio.",
+    "steps": []
+  },
+  "features": {
+    "eyebrow": "DETALLES PEQUEÑOS, PALABRAS DE CLARADOR",
+    "title": "Haz que el tipo se sienta como el tuyo.",
+    "items": [
+      [
+        "Dos tipografías incluidas",
+        "Manrope ofrece los pesos 400, 600, 700 y 800 en estilo normal. Gelasio ofrece los pesos 400, 600 y 700 en redonda y cursiva. No se pueden importar tipografías personalizadas."
+      ],
+      [
+        "Un lugar para cada palabra.",
+        "Elija la alineación izquierda, central o derecha. Ajuste el ancho de la caja para controlar los saltos de línea y luego muévala a su lugar."
+      ],
+      [
+        "Encuentra cada cuadro de texto.",
+        "Utilice el selector de texto para seleccionar una casilla, incluso cuando otro objeto lo superponga."
+      ],
+      [
+        "Un cuarto para cambiar de opinión.",
+        "Agregar, mover, reestilar y eliminar texto comparten el mismo historial de deshacer que edita la imagen."
+      ]
+    ],
+    "image": {
+      "src": "/seo/examples/text-result.png",
+      "width": 2400,
+      "height": 1376,
+      "alt": "La captura de pantalla completa y el titular añadido exportados juntos"
+    }
+  },
+  "upload": {
+    "label": "Importar una captura",
+    "title": "Suelta una captura aquí o elige un archivo",
+    "hint": "PNG, WebP o JPEG. La imagen se queda en tu navegador."
+  },
+  "original": {
+    "src": "/seo/examples/text-before-caption.png",
+    "width": 2400,
+    "height": 1376,
+    "alt": "Antes: la captura de pantalla del tiempo en el mismo lienzo de estudio, sin el nuevo titular",
+    "caption": "Captura de pantalla original"
+  },
+  "image": {
+    "src": "/seo/examples/text-result.png",
+    "width": 2400,
+    "height": 1376,
+    "alt": "Después: las mismas tarjetas meteorológicas con un punto de vista más brillante añadido por encima de ellos"
+  },
+  "comparison": {
+    "title": "La misma captura de pantalla, un poco más de significado.",
+    "description": "La misma imagen, el mismo lienzo. Deslice para ver “Una perspectiva más brillante.” aparecen por encima de las tarjetas meteorológicas.",
+    "original": "Antes de añadir texto",
+    "styled": "Titular añadido en DevSnapKit",
+    "label": "Diapositiva para comparar",
+    "rangeLabel": "Revelar la captura de pantalla con texto añadido",
+    "valueText": "50% de la exportación estilizada reveló",
+    "caption": "Clear Skies es una interfaz de muestra. El resultado es una exportación real de Studio.",
+    "links": [
+      {
+        "src": "/seo/examples/text-source.png",
+        "label": "Ver original"
+      },
+      {
+        "src": "/seo/examples/text-result.png",
+        "label": "Ver exportación"
+      }
+    ]
+  },
+  "scenarios": {
+    "title": "¿Qué tiene que decir tu captura de pantalla?",
+    "intro": "Tres maneras de usar una frase propia.",
+    "items": [
+      {
+        "eyebrow": "UNA TUTORIAL",
+        "title": "Introducir el siguiente paso.",
+        "description": "Añade un título corto para decirle a los lectores lo que están a punto de aprender."
+      },
+      {
+        "eyebrow": "ACTUALIZACIÓN DEL PRODUCTO",
+        "title": "Muéstrame lo que cambió.",
+        "description": "Dé a la nueva característica un titular que explique su beneficio. Para previsualizaciones de enlaces, componga una imagen de Gráfico Abierto ."
+      },
+      {
+        "eyebrow": "UNA EXPLICACIÓN RAPIDA",
+        "title": "Señala lo que importa.",
+        "description": "Coloque una etiqueta al lado del detalle que desea que alguien note."
+      }
+    ]
+  },
+  "textGuide": {
+    "demo": {
+      "title": "Cómo añadir texto a una captura de pantalla",
+      "open": "Abrir el vídeo",
+      "play": "Reproducir el tutorial",
+      "expand": "Ampliar el tutorial",
+      "close": "Cerrar el tutorial ampliado",
+      "description": "Una guía silenciosa desde una imagen capturada hasta un título terminado. Utilice el botón superior izquierdo para pausar o reproducir, o el botón inferior derecho para expandir."
+    },
+    "steps": [
+      {
+        "title": "Empieza con una captura de pantalla que ya tienes.",
+        "description": "Comience con una captura de pantalla en su dispositivo. Recorte al área que desea explicar.",
+        "image": {
+          "src": "/seo/examples/text-source.png",
+          "width": 1120,
+          "height": 560,
+          "alt": "La captura de pantalla de código limpio: un sol, una nube y la lluvia en tres tarjetas meteorológicas"
+        },
+        "caption": "Capture sólo el área útil. Todavía no hay titular, por lo que las nuevas palabras serán fáciles de detectar.",
+        "shortcuts": "A continuación, seleccione el área que desea capturar."
+      },
+      {
+        "title": "Lleva tu captura al estudio.",
+        "description": "Suelta tu captura de pantalla en esta página o Importala en Studio. La muestra en el lienzo será reemplazada por tu imagen.",
+        "image": {
+          "src": "/seo/examples/text-flow-upload.webp",
+          "width": 1600,
+          "height": 900,
+          "alt": "El editor real después de importar la captura de pantalla de tiempo limpio, antes de añadir texto"
+        },
+        "caption": "Su captura de pantalla está en el lienzo, listo para su propio título."
+      },
+      {
+        "title": "Añadir un pensamiento claro.",
+        "description": "Elija Añadir texto y escriba un título. En Elementos, seleccione Texto para ajustar su fuente, tamaño, anchura y posición.",
+        "image": {
+          "src": "/seo/examples/text-flow-edit.webp",
+          "width": 1600,
+          "height": 900,
+          "alt": "Una perspectiva más brillante seleccionada en el editor actual, separada de las tarjetas meteorológicas originales"
+        },
+        "caption": "El título es un objeto editable por separado. Las palabras dentro de la captura de pantalla permanecen sin cambios."
+      },
+      {
+        "title": "Descarga toda la idea.",
+        "description": "Abra Exportar, seleccione PNG, WebP o JPEG, revise las dimensiones del píxel y descargue su imagen.",
+        "image": {
+          "src": "/seo/examples/text-result.png",
+          "width": 2400,
+          "height": 1376,
+          "alt": "La descarga real: Una perspectiva más brillante por encima de la captura de pantalla del tiempo, sin controles de edición"
+        },
+        "caption": "Las dimensiones de salida dependen de su lienzo y de la escala de exportación seleccionada."
+      }
+    ],
+    "note": {
+      "title": "Deje que la captura de pantalla respire.",
+      "text": "Mantenga su título corto y deje los controles y valores en la captura de pantalla visibles.",
+      "links": [
+        {
+          "page": "screenshot-beautifier",
+          "label": "Estilo de una captura de pantalla"
+        },
+        {
+          "page": "og-image-generator",
+          "label": "Crear una imagen de gráfico abierto"
+        }
+      ]
+    },
+    "action": {
+      "text": "Ahora pruébalo con tu captura de pantalla.",
+      "label": "Cargar una captura de pantalla para añadir texto"
+    },
+    "related": {
+      "title": "Publicar en LinkedIn o X?",
+      "links": [
+        {
+          "path": "/linkedin-post-image-size/",
+          "label": "Tamaño de la imagen del post de LinkedIn"
+        },
+        {
+          "path": "/twitter-x-post-image-size/",
+          "label": "Tamaño de la imagen del post X"
+        }
+      ]
+    }
+  }
+}

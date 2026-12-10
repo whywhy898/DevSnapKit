@@ -125,18 +125,29 @@
     "guides": "Guías en inglés",
     "englishGuides": [
       {
-        "path": "/product-hunt-image-maker/",
-        "label": "Imágenes para Product Hunt"
+        "path": "/website-to-promo-image/",
+        "label": "Website to promo image"
       },
       {
-        "path": "/add-text-to-image/",
-        "label": "Añadir texto a una imagen"
+        "path": "/iphone-mockup-generator/",
+        "label": "iPhone mockup generator"
+      },
+      {
+        "path": "/macbook-mockup-generator/",
+        "label": "MacBook mockup generator"
+      },
+      {
+        "path": "/app-store-screenshot-generator/",
+        "label": "App Store screenshot generator"
       }
     ],
     "pages": {
       "home": "Inicio",
       "og-image-generator": "Generador de imágenes OG",
-      "url-to-launch-image": "Imágenes de lanzamiento desde URL"
+      "url-to-launch-image": "Imágenes de lanzamiento desde URL",
+      "screenshot-beautifier": "Mejorar capturas de pantalla",
+      "product-hunt-image-maker": "Imágenes para Product Hunt",
+      "add-text-to-image": "Añadir texto a una imagen"
     },
     "footerText": "Capturas y mockups en tu navegador.",
     "footerStudio": "Abrir Studio",

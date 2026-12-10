@@ -1,0 +1,238 @@
+{
+  "meta": {
+    "title": "Mejora tus capturas con marcos y fondos | DevSnapKit",
+    "description": "Añade un marco, un fondo y sombras a tus capturas de pantalla. Ajusta el diseño y exporta la imagen desde tu navegador.",
+    "image": "/seo/examples/github-styled.png",
+    "imageWidth": 1200,
+    "imageHeight": 863,
+    "imageAlt": "Captura del repositorio Vite con marco de navegador y fondo plateado"
+  },
+  "navigation": {
+    "features": "Características",
+    "workflow": "Cómo funciona",
+    "faq": "Preguntas frecuentes"
+  },
+  "hero": {
+    "eyebrow": "STREENSHOT BEAUTIFIER",
+    "title": "Mejora tus capturas de pantalla",
+    "description": "Viste tus capturas para un lanzamiento, una actualización o un tutorial. Edita y exporta directamente desde tu navegador.",
+    "cta": "Mejorar una captura",
+    "facts": "",
+    "accent": "con marcos, fondos y sombras"
+  },
+  "benefits": [
+    [
+      "Procesamiento de imágenes locales",
+      "Su captura de pantalla se queda en tu navegador."
+    ],
+    [
+      "Comience con su propia imagen",
+      "No se requiere ningún archivo de diseño ni lienzo en blanco."
+    ],
+    [
+      "Hecho para actualizaciones diarias",
+      "De un tutorial a su próximo lanzamiento."
+    ]
+  ],
+  "faq": [
+    [
+      "¿Qué es un embellecedor de capturas de pantalla?",
+      "Un embellecedor de capturas de pantalla añade presentación alrededor de una captura de pantalla existente: un fondo, espaciado, esquinas redondeadas, sombras o un marco. DevSnapKit te ayuda a organizar estos elementos en tu navegador."
+    ],
+    [
+      "¿Puedo empezar desde una URL pública?",
+      "Esta página sirve para editar capturas que ya tienes. Los archivos se quedan en tu navegador. Para capturar un sitio público, usa la herramienta de URL o la opción de IA en Studio.",
+      {
+        "page": "url-to-launch-image",
+        "label": "Crear una imagen de lanzamiento desde una URL"
+      }
+    ],
+    [
+      "¿Se cargan mis capturas de pantalla en un servidor?",
+      "La edición de capturas de pantalla y la representación de imágenes ocurren localmente en tu navegador. No es necesario cargar la captura de pantalla a un servidor de representación para darle estilo."
+    ],
+    [
+      "¿Necesito Figma o un experiencia en diseño?",
+      "No. Abra el estudio, elija una imagen y utilice los controles de lienzo y marco. Las capturas de demostración integradas le permiten probar el flujo de trabajo antes de traer su propia imagen."
+    ],
+    [
+      "¿Puedo usarlo para publicaciones sociales y gráficos de lanzamiento?",
+      "Sí. Ajuste la relación de aspecto del lienzo y componga una imagen para su post, tutorial o lanzamiento. Compruebe las especificaciones de imagen actuales de la plataforma de destino antes de publicar."
+    ],
+    [
+      "¿Todas las funciones son gratis?",
+      "DevSnapKit ofrece un editor que puede probar y opciones adicionales de Pro. Compruebe el panel Pro actual en el estudio para las características disponibles y términos de compra antes de comprar."
+    ]
+  ],
+  "closing": {
+    "title": "Dale a tu próxima actualización una mejor imagen.",
+    "description": "",
+    "cta": "Mejorar una captura"
+  },
+  "workflow": {
+    "title": "Una captura de pantalla es todo lo que necesitas.",
+    "intro": "Traer una imagen. Ajustar el aspecto. Exportar algo que estás feliz de compartir.",
+    "steps": [
+      [
+        "Elige tu imagen.",
+        "Importar una captura de pantalla existente o probar una demo integrada para explorar los controles."
+      ],
+      [
+        "Ajusta el estilo.",
+        "Escoge un fondo y márgenes fino, esquinas, sombras y marcos."
+      ],
+      [
+        "Exporta tu imagen.",
+        "Elige tus proporciones de lienzo y descarga una imagen para tu próximo post o actualización."
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "Tu imagen, tu estilo",
+    "title": "Los detalles lo hacen tuyo.",
+    "items": [
+      [
+        "Un trasfondo complementario.",
+        "Elige una paleta de estudio o personaliza el lienzo detrás de tu captura de pantalla."
+      ],
+      [
+        "Espacio para destacar.",
+        "Ajusta el relleno, suaviza las esquinas y afina la sombra alrededor de tu imagen."
+      ],
+      [
+        "El marco correcto.",
+        "Elija un navegador, escritorio o marco de teléfono. Manténgalo sin bordes para una composición más simple."
+      ],
+      [
+        "Un lienzo que encaja.",
+        "Cambiar las relaciones de aspecto para componer una imagen de lanzamiento amplia, un post cuadrado u otro formato. Para previsualizaciones de enlaces, cree una imagen de Gráfico Abierto ."
+      ]
+    ],
+    "image": {
+      "src": "/seo/examples/mdn-styled.webp",
+      "width": 1200,
+      "height": 854,
+      "alt": "Captura de documentación MDN CSS real exportada con un marco de ventana oscuro en DevSnapKit"
+    }
+  },
+  "upload": {
+    "label": "Importar una captura",
+    "title": "Suelta una captura aquí o elige un archivo",
+    "hint": "PNG, WebP o JPEG. La imagen se queda en tu navegador."
+  },
+  "original": {
+    "src": "/seo/examples/github-original.webp",
+    "width": 1280,
+    "height": 800,
+    "alt": "Antes: la captura de pantalla real del repositorio Vite, alineada en el lienzo de comparación",
+    "caption": "Captura de pantalla original"
+  },
+  "image": {
+    "src": "/seo/examples/github-styled.webp",
+    "width": 1200,
+    "height": 863,
+    "alt": "Después: la misma captura de repositorio Vite realmente exportada desde DevSnapKit con un marco estilo Safari y sombra"
+  },
+  "comparison": {
+    "title": "Mira lo que hace un poco de estilo.",
+    "description": "La misma captura de pantalla, con un fondo, sala de respiración y una sombra más suave. Mueva el deslizador para comparar.",
+    "original": "Captura de pantalla original",
+    "styled": "Estilo en DevSnapKit",
+    "label": "Diapositiva para comparar",
+    "rangeLabel": "Revelar la captura de pantalla embellecida",
+    "valueText": "50% de la captura de pantalla embellecida revelada",
+    "caption": "Una captura de pantalla pública con estilo y exportada con DevSnapKit.",
+    "links": [
+      {
+        "src": "/seo/examples/github-original.png",
+        "label": "Ver original"
+      },
+      {
+        "src": "/seo/examples/github-styled.png",
+        "label": "Ver exportación"
+      }
+    ],
+    "source": {
+      "href": "https://github.com/vitejs/vite",
+      "label": "Vite en GitHub"
+    }
+  },
+  "useCases": {
+    "title": "Por el trabajo que quieres mostrar.",
+    "intro": "Tres capturas de pantalla reales con estilo en Studio.",
+    "items": [
+      {
+        "image": {
+          "src": "/seo/examples/github-styled.webp",
+          "width": 1200,
+          "height": 863,
+          "alt": "La captura de pantalla real del repositorio Vite en una exportación de marco de navegador DevSnapKit"
+        },
+        "title": "Una actualización de código abierto.",
+        "description": "Un repositorio público de GitHub captura con un marco estilo Safari, fondo plateado y sombra.",
+        "links": [
+          {
+            "src": "/seo/examples/github-original.png",
+            "label": "Ver original"
+          },
+          {
+            "src": "/seo/examples/github-styled.png",
+            "label": "Ver exportación"
+          }
+        ],
+        "source": {
+          "href": "https://github.com/vitejs/vite",
+          "label": "Vite en GitHub"
+        }
+      },
+      {
+        "image": {
+          "src": "/seo/examples/mdn-styled.webp",
+          "width": 1200,
+          "height": 854,
+          "alt": "La exportación real de DevSnapKit de documentación MDN CSS con un marco de ventana oscuro"
+        },
+        "title": "Un tutorial de desarrollador.",
+        "description": "Captura de documentación MDN con marco de ventana oscuro y fondo de pizarra.",
+        "links": [
+          {
+            "src": "/seo/examples/mdn-original.png",
+            "label": "Ver original"
+          },
+          {
+            "src": "/seo/examples/mdn-styled.png",
+            "label": "Ver exportación"
+          }
+        ],
+        "source": {
+          "href": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/grid-template-columns",
+          "label": "MDN"
+        }
+      },
+      {
+        "image": {
+          "src": "/seo/examples/astro-styled.webp",
+          "width": 1231,
+          "height": 867,
+          "alt": "Captura de pantalla del sitio web Astro real exportado desde DevSnapKit dentro de un marco MacBook"
+        },
+        "title": "Un escaparate del sitio web.",
+        "description": "La captura de la página principal Astro en un marco MacBook con un fondo esmeralda.",
+        "links": [
+          {
+            "src": "/seo/examples/astro-original.png",
+            "label": "Ver original"
+          },
+          {
+            "src": "/seo/examples/astro-styled.png",
+            "label": "Ver exportación"
+          }
+        ],
+        "source": {
+          "href": "https://astro.build/",
+          "label": "Astro"
+        }
+      }
+    ]
+  }
+}

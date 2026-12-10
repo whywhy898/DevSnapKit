@@ -1,0 +1,160 @@
+{
+  "meta": {
+    "title": "Générateur d’images Open Graph | DevSnapKit",
+    "description": "Créez une image Open Graph de 1200×630 pixels avec une capture et un titre. Exportez votre aperçu de lien depuis le navigateur.",
+    "image": "/seo/examples/og-styled.png",
+    "imageWidth": 1200,
+    "imageHeight": 630,
+    "imageAlt": "Une capture d’écran Vite GitHub avec un titre modifiable, style et exporté de DevSnapKit"
+  },
+  "navigation": {
+    "features": "Caractéristiques",
+    "workflow": "Comment ça marche",
+    "faq": "Foire aux questions"
+  },
+  "hero": {
+    "eyebrow": "GÉNÉRATEUR D'OG IMAGE",
+    "title": "Créez une image",
+    "description": "Présentez votre produit avec un titre et une capture dans un visuel de 1 200 × 630 pixels adapté aux aperçus de liens.",
+    "cta": "Créer une image OG",
+    "facts": "",
+    "accent": "Open Graph"
+  },
+  "benefits": [
+    [
+      "Préréglage intégré 1200×630",
+      "Choisissez la taille de la toile Twitter / OG."
+    ],
+    [
+      "Traitement d'images locales",
+      "Votre capture d’écran reste dans votre navigateur."
+    ],
+    [
+      "Texte et historique inclus",
+      "Ajoutez un titre et votre logo — inclus dans Gratuit."
+    ]
+  ],
+  "faq": [
+    [
+      "Quelle taille une image OG devrait-elle être?",
+      "DevSnapKit comprend un préréglage 1200×630 marqué Twitter / OG. Utilisez la documentation actuelle de la plateforme de destination pour décider si cette taille correspond à votre aperçu de lien; les exigences et le recadrage peuvent varier."
+    ],
+    [
+      "Puis-je utiliser une URL de site Web au lieu de télécharger une capture d’écran?",
+      "Utilisez l'URL pour lancer l'image pour capturer une page Web publique et générer un visuel de lancement modifiable. Choisissez la taille Open Graph pour exporter un aperçu de lien."
+    ],
+    [
+      "Puis-je ajouter mon propre titre ?",
+      "Oui. Utilisez Ajouter du texte pour créer une boîte de texte, puis modifiez-la directement sur la toile. Les contrôles de texte incluent police, taille, poids, italique où supporté, couleur et alignement."
+    ],
+    [
+      "Que se passe-t-il si une boîte de texte tombe en dehors de l'image?",
+      "Si une boîte déborde encore, l'exportation est bloquée par un message l'identifiant. Raccourcissez les mots, réduisez la taille ou ajustez la largeur de la boîte avant d'exporter."
+    ],
+    [
+      "Puis-je utiliser mon logo?",
+      "Oui. Les chargements de Logo sont inclus dans Free, avec des commandes de position, d'échelle et d'opacité."
+    ],
+    [
+      "C'est gratuit ?",
+      "Le texte, le logo et les codes QR sont inclus dans Free. Pro ajoute des modèles premium, des préréglages d'exportation haute résolution, une exportation par lots pour plusieurs tailles de toile et des fonds de dégradé premium. Les dimensions finales des pixels sont affichées avant l'exportation."
+    ]
+  ],
+  "closing": {
+    "title": "Votre prochain aperçu de lien peut sembler intentionnel.",
+    "description": "",
+    "cta": "Créer une image OG"
+  },
+  "workflow": {
+    "title": "Comment créer et publier une image OG",
+    "intro": "Transformez une capture d’écran en une image 1200×630 Ouvrir le graphique et l'utiliser dans l'aperçu des liens de votre page.",
+    "steps": [
+      [
+        "Chargez une capture d’écran.",
+        "Prenez une capture d’écran de la page ou de l'application que vous voulez partager et déposez-la dans le générateur ci-dessus."
+      ],
+      [
+        "Ajoutez un titre et un fond.",
+        "Utilisez Ajouter du texte pour créer un titre. Modifiez les mots directement sur la toile et choisissez un arrière-plan qui correspond à votre marque."
+      ],
+      [
+        "Exportez votre image 1200×630.",
+        "Choisissez le préréglage Twitter / OG 1200×630 et téléchargez un PNG ou WebP. Vérifiez quels formats de fichiers votre plateforme d'édition accepte."
+      ],
+      [
+        "Définissez l'image pour les prévisualisations de lien.",
+        "Dans votre CMS, téléchargez l'export et sélectionnez-le comme image de partage social de la page. Si vous modifiez le HTML directement, définissez og:image dans la page <head> à l'URL publique HTTPS de votre image téléchargée."
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "ÉCRAN DE PARTAGER LA CARTE",
+    "title": "Les détails font l'aperçu.",
+    "items": [
+      [
+        "Le préréglage OG est intégré.",
+        "Choisissez Twitter / OG 1200×630 à partir des tailles de toile. C'est un préréglage studio; chaque plate-forme d'édition définit ses propres exigences actuelles."
+      ],
+      [
+        "Tapez directement sur la toile.",
+        "Ajoutez un titre, un sous-titre ou une petite ligne de marque avec un texte de capture d’écran modifiable. Ajustez la police, la taille, le poids, la couleur et l'alignement par boîte de texte."
+      ],
+      [
+        "Un fond qui convient à la marque.",
+        "Choisissez des palettes studio, des couleurs solides, des dégradés ou votre propre image de fond. Les chargements Logo et les codes QR sont inclus dans Free."
+      ],
+      [
+        "Pas de serveur de rendu.",
+        "Le rendu et l'exportation d'images se produisent dans votre navigateur. Votre capture d’écran n'est pas téléchargée vers un service de rendu."
+      ]
+    ],
+    "image": {
+      "src": "/seo/examples/og-styled.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "L'exportation totale de l'Open Graph, avec son titre et sa capture d’écran visible"
+    }
+  },
+  "upload": {
+    "label": "Importer une capture",
+    "title": "Déposez une capture ou choisissez un fichier",
+    "hint": "PNG, WebP ou JPEG. L’image reste dans votre navigateur."
+  },
+  "original": {
+    "src": "/seo/examples/og-original.png",
+    "width": 1280,
+    "height": 800,
+    "alt": "Avant : la capture d’écran non-stylée Vite GitHub",
+    "caption": "Capture d'écran originale"
+  },
+  "image": {
+    "src": "/seo/examples/og-styled.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "Après : la même capture d’écran avec un titre et un fond exportés à 1200×630"
+  },
+  "comparison": {
+    "title": "Même capture d’écran. L'un est un fichier. L'autre est une carte de partage.",
+    "description": "Déposez une capture dans le studio, ajoutez un titre et un arrière-plan, et exportez. Faites glisser pour voir la différence.",
+    "original": "Capture d'écran originale",
+    "styled": "Style en DevSnapKit",
+    "label": "Diapositive à comparer",
+    "rangeLabel": "Révélez l'image Open Graph sous le style",
+    "valueText": "50% de l'exportation de style révélé",
+    "caption": "Une vraie capture de Vite sur GitHub , style et exporté en utilisant DevSnapKit. Voir original / Voir l'exportation . Démonstrations de style de page publique, pas les approbations de client.",
+    "links": [
+      {
+        "src": "/seo/examples/og-original.png",
+        "label": "Afficher l'original"
+      },
+      {
+        "src": "/seo/examples/og-styled.png",
+        "label": "Afficher l'exportation"
+      }
+    ],
+    "source": {
+      "href": "https://github.com/vitejs/vite",
+      "label": "Vit sur GitHub"
+    }
+  }
+}
